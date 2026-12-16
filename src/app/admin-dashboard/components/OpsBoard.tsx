@@ -63,9 +63,18 @@ export default function OpsBoard({ canCancel }: { canCancel: boolean }) {
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
         {kpi.map(([label, v, Icon, hot]) => (
           <div key={label} className={`rounded-2xl border p-4 ${hot ? 'border-danger/40 bg-danger/10' : 'border-border bg-card'}`}>
-            <Icon size={16} className={hot ? 'text-danger' : 'text-primary'} />
-            <p className="mt-2 text-2xl font-extrabold text-foreground">{v}</p>
-            <p className="text-2xs text-muted-foreground">{label}</p>
+            <div className="flex items-start justify-between">
+              <Icon size={16} className={hot ? 'text-danger' : 'text-primary'} />
+              {label.startsWith('Average') && k && k.avgAckSeconds24h > 0 && (
+                <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden className="-rotate-90">
+                  <circle cx="14" cy="14" r="11" fill="none" stroke="currentColor" strokeWidth="3" className="text-border" />
+                  <circle cx="14" cy="14" r="11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className={k.avgAckSeconds24h > 60 ? 'text-danger' : 'text-primary'}
+                    strokeDasharray={`${Math.min(1, k.avgAckSeconds24h / 60) * 69.1} 69.1`} />
+                </svg>
+              )}
+            </div>
+            <p className="mt-3 text-4xl font-extrabold leading-none tracking-tight tabular-nums text-foreground">{v}</p>
+            <p className="mt-1.5 text-2xs text-muted-foreground">{label}</p>
           </div>
         ))}
       </div>

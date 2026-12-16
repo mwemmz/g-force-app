@@ -62,11 +62,19 @@ export default function ClientSOSButton() {
               <button key={t.id} role="radio" aria-checked={type === t.id} onClick={() => setType(t.id)} disabled={count !== null}
                 className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 ease-strong active:scale-[0.97] disabled:opacity-60 ${type === t.id ? 'border-danger bg-danger/10 text-danger' : 'border-border text-muted-foreground hover:text-foreground'}`}><Icon size={15} aria-hidden />{t.label}</button>); })}
           </div>
-          {count === null ? (
-            <button onClick={start} className="min-h-16 w-full rounded-xl bg-danger-solid py-5 text-lg font-extrabold tracking-wide text-white transition-[transform,opacity] duration-150 ease-strong hover:opacity-90 active:scale-[0.97]">SEND EMERGENCY ALERT</button>
-          ) : (
-            <button onClick={stop} className="flex min-h-16 w-full items-center justify-center gap-3 rounded-xl border-2 border-danger py-5 text-lg font-extrabold text-danger transition-transform duration-150 ease-strong active:scale-[0.97]"><X size={20} />Sending in {count}... tap to cancel</button>
-          )}
+          <div className="grid place-items-center py-2">
+            {count === null ? (
+              <button onClick={start} aria-label="Send emergency alert" className="grid h-40 w-40 place-items-center rounded-full bg-danger-solid/15 p-3 transition-transform duration-150 ease-strong active:scale-[0.97]">
+                <span className="grid h-full w-full place-items-center rounded-full bg-danger-solid text-center text-white shadow-[0_6px_20px_rgba(200,30,21,0.35)]">
+                  <span><AlertTriangle size={30} className="mx-auto" aria-hidden /><span className="mt-1 block text-sm font-extrabold tracking-wide">SEND<br />ALERT</span></span>
+                </span>
+              </button>
+            ) : (
+              <button onClick={stop} aria-label="Cancel emergency alert" className="grid h-40 w-40 place-items-center rounded-full border-4 border-danger-solid text-danger transition-transform duration-150 ease-strong active:scale-[0.97]">
+                <span><span className="block text-5xl font-extrabold tabular-nums">{count}</span><span className="mt-1 flex items-center justify-center gap-1 text-xs font-bold"><X size={14} aria-hidden />Tap to cancel</span></span>
+              </button>
+            )}
+          </div>
         </>
       )}
       {msg && <p role="status" className="rounded-lg bg-muted px-3 py-2 text-xs text-foreground">{msg}</p>}

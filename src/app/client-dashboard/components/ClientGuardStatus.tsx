@@ -11,7 +11,18 @@ type Booking = { id: string; status: string; services: string[]; siteName: strin
 export default function ClientGuardStatus() {
   const { data, loading } = usePoll<Booking[]>('/bookings?limit=50&offset=0', 10000);
   const active = data?.find((b) => ['in_progress', 'assigned'].includes(b.status) && b.guard);
+  const count = (f: (b: Booking) => boolean) => (data ?? []).filter(f).length;
+  const tiles: [string, number][] = [['Active', count((b) => b.status === 'in_progress')], ['Waiting', count((b) => ['requested', 'confirmed', 'assigned'].includes(b.status))], ['Completed', count((b) => b.status === 'completed')]];
   return (
+    <div className="space-y-4">
+    <div className="grid grid-cols-3 gap-3" aria-label="Your bookings at a glance">
+      {tiles.map(([label, n]) => (
+        <div key={label} className="rounded-2xl border border-border bg-card p-4">
+          <p className="text-3xl font-extrabold tabular-nums text-foreground">{loading ? '-' : n}</p>
+          <p className="text-xs text-muted-foreground">{label}</p>
+        </div>
+      ))}
+    </div>
     <section className="rounded-2xl border border-border bg-card p-5" aria-label="Assigned guard">
       <h2 className="mb-3 text-lg font-bold text-foreground">Your assigned guard</h2>
       {loading && <p className="text-sm text-muted-foreground">Loading...</p>}
@@ -28,5 +39,6 @@ export default function ClientGuardStatus() {
         </div>
       )}
     </section>
+    </div>
   );
 }
