@@ -4,12 +4,13 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { LayoutDashboard, Shield, Users, ClipboardList, LogOut, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { LayoutDashboard, Shield, Users, ClipboardList, LogOut, X } from 'lucide-react';
 import { api } from '@/lib/api';
 
-interface Props { collapsed: boolean; onToggle: () => void; mobileOpen: boolean; onMobileClose: () => void; role: string; name: string }
+interface Props { mobileOpen: boolean; onMobileClose: () => void; role: string; name: string }
 
-export default function AdminSidebar({ collapsed, onToggle, mobileOpen, onMobileClose, role, name }: Props) {
+// A slim icon rail with round buttons on wide screens; a labelled drawer on phones.
+export default function AdminSidebar({ mobileOpen, onMobileClose, role, name }: Props) {
   const pathname = usePathname();
   const tab = useSearchParams().get('tab') ?? 'overview';
   const items = [
@@ -19,34 +20,38 @@ export default function AdminSidebar({ collapsed, onToggle, mobileOpen, onMobile
     { id: 'reports', label: 'Reports & audit', icon: ClipboardList, href: '/history-audit', active: pathname === '/history-audit' },
   ];
   const signOut = async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; };
+  const initials = name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase();
+  const round = 'grid h-11 w-11 shrink-0 place-items-center rounded-full transition-[transform,background-color,color,box-shadow] duration-150 ease-strong active:scale-[0.97]';
 
   return (
     <>
       {mobileOpen && <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={onMobileClose} aria-hidden />}
-      <aside className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-chrome-border bg-chrome text-white transition-[width,transform] duration-200 ease-strong ${collapsed ? 'md:w-16' : 'md:w-60'} w-60 ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
-        <div className="flex h-16 items-center gap-2 px-4 border-b border-white/10">
-          <Image src="/homepage.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-full object-cover" />
-          {!collapsed && <span className="font-extrabold tracking-tight">G-Force</span>}
-          <button onClick={onMobileClose} className="ml-auto md:hidden p-1" aria-label="Close menu"><X size={18} /></button>
+      <aside className={`fixed inset-y-0 left-0 z-50 flex w-60 flex-col border-r border-chrome-border bg-chrome transition-transform duration-200 ease-strong md:static md:w-[84px] md:translate-x-0 md:items-center ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex h-20 items-center gap-3 px-4 md:px-0">
+          <Image src="/homepage.png" alt="G-Force" width={40} height={40} className="h-10 w-10 shrink-0 rounded-full object-cover" />
+          <span className="font-bold tracking-tight md:hidden">G-Force</span>
+          <button onClick={onMobileClose} className="ml-auto p-1 md:hidden" aria-label="Close menu"><X size={18} /></button>
         </div>
-        <nav className="flex-1 space-y-1 p-3">
+        <nav className="flex-1 space-y-3 px-3 py-2 md:px-0" aria-label="Main">
           {items.map((i) => {
             const Icon = i.icon;
             return (
-              <Link key={i.id} href={i.href} onClick={onMobileClose} aria-current={i.active ? 'page' : undefined}
-                className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors duration-150 ${i.active ? 'bg-white/10 text-white' : 'text-white/75 hover:bg-white/10 hover:text-white'}`}>
-                <Icon size={17} className={`shrink-0 ${i.active ? 'text-primary' : ''}`} aria-hidden />{!collapsed && i.label}
+              <Link key={i.id} href={i.href} onClick={onMobileClose} aria-current={i.active ? 'page' : undefined} aria-label={i.label} title={i.label}
+                className="flex items-center gap-3 md:justify-center">
+                <span className={`${round} ${i.active ? 'bg-primary text-primary-foreground shadow-[0_0_0_4px_rgba(233,168,76,0.18),0_0_24px_rgba(233,168,76,0.35)]' : 'bg-secondary text-muted-foreground hover:text-foreground'}`}><Icon size={18} aria-hidden /></span>
+                <span className={`text-sm font-semibold md:hidden ${i.active ? 'text-foreground' : 'text-muted-foreground'}`}>{i.label}</span>
               </Link>
             );
           })}
         </nav>
-        <div className="border-t border-white/10 p-3 space-y-1">
-          {!collapsed && <p className="px-3 pb-1 text-2xs text-white/75 truncate">{name} · {role}</p>}
-          <button onClick={signOut} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white">
-            <LogOut size={17} className="shrink-0" />{!collapsed && 'Sign out'}
-          </button>
-          <button onClick={onToggle} className="hidden md:flex w-full items-center gap-3 rounded-lg px-3 py-2 text-xs text-white/75 transition-colors duration-150 hover:text-white" aria-label="Collapse menu">
-            {collapsed ? <ChevronRight size={16} /> : <><ChevronLeft size={16} />Collapse</>}
+        <div className="space-y-3 px-3 pb-5 md:px-0">
+          <div className="flex items-center gap-3 md:justify-center" title={`${name} · ${role}`}>
+            <span className={`${round} border border-primary/40 bg-muted text-xs font-bold text-primary`} aria-hidden>{initials}</span>
+            <span className="min-w-0 text-xs text-muted-foreground md:hidden"><span className="block truncate text-foreground">{name}</span>{role}</span>
+          </div>
+          <button onClick={signOut} aria-label="Sign out" title="Sign out" className="flex w-full items-center gap-3 md:justify-center">
+            <span className={`${round} bg-secondary text-muted-foreground hover:text-foreground`}><LogOut size={17} aria-hidden /></span>
+            <span className="text-sm font-semibold text-muted-foreground md:hidden">Sign out</span>
           </button>
         </div>
       </aside>

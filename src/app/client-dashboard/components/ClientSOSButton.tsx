@@ -48,7 +48,7 @@ export default function ClientSOSButton() {
   }
 
   return (
-    <section className="space-y-4 rounded-xl border border-danger/30 bg-card p-5 shadow-[0_1px_2px_rgba(13,24,48,0.06),0_1px_3px_rgba(13,24,48,0.08)]" aria-label="Emergency">
+    <section className="space-y-4 rounded-3xl border border-danger/30 bg-card p-5" aria-label="Emergency">
       <div><h2 className="flex items-center gap-2 text-lg font-extrabold text-foreground"><AlertTriangle size={18} className="text-danger" aria-hidden />Emergency</h2><p className="text-xs text-muted-foreground">Choose what is happening, then press the button. We share your location only when you press it.</p></div>
       {open ? (
         <div role="status" className="rounded-lg border border-danger/40 bg-danger/10 p-4">

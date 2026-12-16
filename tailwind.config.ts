@@ -18,8 +18,8 @@ const config: Config = {
         // Fixed dark navy used for the top bar and side bar in both themes.
         chrome: v('chrome'), 'chrome-border': v('chrome-border'),
       },
-      // One corner scale for the whole app: controls 10px, cards and panels 14px, pills fully round.
-      borderRadius: { none: '0', sm: '6px', DEFAULT: '10px', md: '10px', lg: '10px', xl: '14px', '2xl': '14px', '3xl': '14px', full: '9999px' },
+      // One corner scale for the whole app: controls 12px, cards 20px, large panels 28px, pills fully round.
+      borderRadius: { none: '0', sm: '8px', DEFAULT: '12px', md: '12px', lg: '14px', xl: '16px', '2xl': '20px', '3xl': '28px', full: '9999px' },
       fontSize: { '2xs': ['0.75rem', { lineHeight: '1rem' }] },
       transitionTimingFunction: { strong: 'cubic-bezier(0.23, 1, 0.32, 1)' },
     },

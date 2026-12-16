@@ -12,27 +12,30 @@ function EmergencyBadge() {
   const { data } = usePoll<{ openAlerts: number }>('/ops/count', 8000);
   const n = data?.openAlerts ?? 0;
   return (
-    <Link href="/admin-dashboard" className={`hidden sm:flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-2xs font-extrabold ${n ? 'bg-danger/10 border-danger/30 text-danger' : 'bg-muted border-border text-muted-foreground'}`}>
-      <AlertTriangle size={14} className={n ? 'motion-safe:animate-pulse' : ''} />{n} open {n === 1 ? 'emergency' : 'emergencies'}
+    <Link href="/admin-dashboard" className={`flex min-h-10 items-center gap-1.5 rounded-full border px-4 py-1.5 text-2xs font-extrabold ${n ? 'border-danger/40 bg-danger/10 text-danger' : 'border-border bg-muted text-muted-foreground'}`}>
+      <AlertTriangle size={14} className={n ? 'motion-safe:animate-pulse' : ''} aria-hidden />{n} open {n === 1 ? 'emergency' : 'emergencies'}
     </Link>
   );
 }
 
+// The dashboard sits in one rounded frame on a darker backdrop, as in the reference.
 export default function AdminLayout({ user, children }: Props) {
-  const [collapsed, setCollapsed] = useState(false);
   const [mobile, setMobile] = useState(false);
   return (
-    <div className="min-h-[100dvh] bg-background flex">
-      <Suspense fallback={null}>
-        <AdminSidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} mobileOpen={mobile} onMobileClose={() => setMobile(false)} role={user.role} name={user.fullName} />
-      </Suspense>
-      <div className={`flex-1 flex flex-col min-h-[100dvh] transition-[margin] duration-200 ease-strong ml-0 ${collapsed ? 'md:ml-16' : 'md:ml-60'}`}>
-        <header className="h-16 border-b border-border bg-card flex items-center px-4 md:px-6 gap-3 sticky top-0 z-30">
-          <button onClick={() => setMobile(true)} className="md:hidden grid h-10 w-10 place-items-center rounded-lg border border-border" aria-label="Open menu"><Menu size={20} className="text-primary" /></button>
-          <div className="flex-1" />
-          <EmergencyBadge />
-        </header>
-        <main className="flex-1 overflow-x-hidden p-3 md:p-6">{children}</main>
+    <div className="min-h-[100dvh] bg-[#0b0a09] md:p-4">
+      <div className="flex min-h-[100dvh] overflow-hidden bg-background md:min-h-[calc(100dvh-2rem)] md:rounded-[28px] md:border md:border-border md:shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
+        <Suspense fallback={null}>
+          <AdminSidebar mobileOpen={mobile} onMobileClose={() => setMobile(false)} role={user.role} name={user.fullName} />
+        </Suspense>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex h-20 items-center gap-3 px-4 md:px-8">
+            <button onClick={() => setMobile(true)} className="grid h-11 w-11 place-items-center rounded-full border border-border md:hidden" aria-label="Open menu"><Menu size={20} className="text-primary" /></button>
+            <p className="text-sm font-semibold tracking-wide text-muted-foreground">G-Force control room</p>
+            <div className="flex-1" />
+            <EmergencyBadge />
+          </header>
+          <main className="flex-1 overflow-x-hidden px-4 pb-8 md:px-8">{children}</main>
+        </div>
       </div>
     </div>
   );

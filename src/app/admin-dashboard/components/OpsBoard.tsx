@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AlertTriangle, CalendarClock, Clock, ShieldCheck, Siren } from 'lucide-react';
+import { Clock, ShieldCheck, Siren } from 'lucide-react';
 import { api, errorText, fmtDateTime, fmtDuration } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
 import { serviceLabel } from '@/lib/services';
 import Pill from '@/components/ui/Pill';
+import Ring from '@/components/ui/Ring';
 import { ErrorNote, btnDanger, btnGhost, inputCls } from '@/components/ui/Field';
 
 type Guard = { id: string; fullName: string; role: string; site: string | null; status: string };
@@ -23,6 +24,9 @@ type Overview = {
   alerts: Alert[];
 };
 
+const card = 'rounded-3xl border border-border bg-gradient-to-b from-white/[0.035] to-transparent bg-card p-5';
+const cardTitle = 'text-sm font-bold tracking-wide text-foreground';
+const STAGES: [string, string][] = [['requested', 'Asked'], ['confirmed', 'Confirmed'], ['assigned', 'Assigned'], ['in_progress', 'Live'], ['done', 'Done']];
 const TYPE_LABEL: Record<string, string> = { panic: 'Panic', intruder: 'Intruder', fire: 'Fire', medical: 'Medical', other: 'Other' };
 const ACTION_TEXT: Record<string, string> = {
   'alert.triggered': 'Emergency raised', 'alert.acknowledge': 'Emergency acknowledged', 'alert.dispatch': 'Guard dispatched', 'alert.resolve': 'Emergency resolved',
@@ -45,12 +49,6 @@ export default function OpsBoard({ canCancel }: { canCancel: boolean }) {
     try { await api(path, { body }); await Promise.all([ov.reload(), bk.reload()]); } catch (e) { setErr(errorText(e)); ov.reload(); bk.reload(); }
   };
 
-  const kpi: [string, string | number, React.ElementType, boolean?][] = k ? [
-    ['Open emergencies', k.openAlerts, Siren, k.openAlerts > 0], ['Not yet acknowledged', k.unacknowledged, AlertTriangle, k.unacknowledged > 0],
-    ['Bookings to confirm', k.pendingBookings, CalendarClock], ['Active bookings', k.activeBookings, ShieldCheck],
-    ['Average first response (24h)', fmtDuration(k.avgAckSeconds24h || null), Clock], ['On-call supervisors', k.onCallSupervisors, ShieldCheck, k.onCallSupervisors === 0],
-  ] : [];
-
   return (
     <div className="max-w-screen-2xl mx-auto space-y-6">
       <div>
@@ -60,27 +58,81 @@ export default function OpsBoard({ canCancel }: { canCancel: boolean }) {
       <ErrorNote text={err ?? ov.error} />
       {k && k.onCallSupervisors === 0 && <p className="rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">No supervisor is marked on call, so unanswered emergencies cannot be escalated by SMS. An admin can set this under Staff accounts.</p>}
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
-        {kpi.map(([label, v, Icon, hot]) => (
-          <div key={label} className={`rounded-2xl border p-4 ${hot ? 'border-danger/40 bg-danger/10' : 'border-border bg-card'}`}>
-            <div className="flex items-start justify-between">
-              <Icon size={16} className={hot ? 'text-danger' : 'text-primary'} />
-              {label.startsWith('Average') && k && k.avgAckSeconds24h > 0 && (
-                <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden className="-rotate-90">
-                  <circle cx="14" cy="14" r="11" fill="none" stroke="currentColor" strokeWidth="3" className="text-border" />
-                  <circle cx="14" cy="14" r="11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className={k.avgAckSeconds24h > 60 ? 'text-danger' : 'text-primary'}
-                    strokeDasharray={`${Math.min(1, k.avgAckSeconds24h / 60) * 69.1} 69.1`} />
-                </svg>
-              )}
+      {k && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
+          {/* Response time: the glowing gold disc */}
+          <section className={`${card} xl:col-span-4`} aria-label="Response time">
+            <h2 className={cardTitle}>Response time</h2>
+            <div className="mt-4 flex justify-center py-5">
+              <div className="relative grid h-44 w-44 place-items-center rounded-full bg-[radial-gradient(circle_at_50%_38%,#f8dea8_0%,#d39a47_45%,#4a3314_85%)] shadow-[0_0_60px_rgba(233,168,76,0.35),inset_0_0_30px_rgba(255,240,210,0.45)]">
+                <span className="absolute -inset-3 rounded-full border border-primary/30" aria-hidden />
+                <span className="absolute -inset-6 rounded-full border border-dashed border-primary/20" aria-hidden />
+                <p className="text-4xl font-extrabold tracking-tight text-[#1a1206] tabular-nums">{fmtDuration(k.avgAckSeconds24h || null)}</p>
+              </div>
             </div>
-            <p className="mt-3 text-4xl font-extrabold leading-none tracking-tight tabular-nums text-foreground">{v}</p>
-            <p className="mt-1.5 text-2xs text-muted-foreground">{label}</p>
-          </div>
-        ))}
-      </div>
+            <p className="text-center text-xs text-muted-foreground">Average time to first response, last 24 hours. Unanswered alerts escalate to the on-call supervisor after 60 seconds.</p>
+          </section>
 
-      <section className="rounded-2xl border border-border bg-card p-4" aria-label="Emergencies">
-        <h2 className="mb-3 text-sm font-extrabold text-foreground">Emergencies</h2>
+          <section className={`${card} xl:col-span-4 ${k.openAlerts > 0 ? '!border-danger/40' : ''}`} aria-label="Open emergencies">
+            <div className="flex items-center justify-between"><h2 className={cardTitle}>Open emergencies</h2><Siren size={18} className={k.openAlerts > 0 ? 'text-danger' : 'text-primary'} aria-hidden /></div>
+            <p className={`mt-8 text-7xl font-extrabold leading-none tracking-tight tabular-nums ${k.openAlerts > 0 ? 'text-danger' : 'text-foreground'}`}>{k.openAlerts}</p>
+            <div className="mt-8 flex items-center gap-2" aria-hidden><span className="h-px flex-1 bg-border" /><span className={`h-2.5 w-2.5 rounded-full ${k.openAlerts > 0 ? 'bg-danger-solid motion-safe:animate-pulse' : 'bg-primary'}`} /></div>
+            <p className="mt-3 text-xs text-muted-foreground">{k.unacknowledged} not yet acknowledged{k.escalatedOpen ? ` · ${k.escalatedOpen} escalated by SMS` : ''}</p>
+          </section>
+
+          <section className={`${card} xl:col-span-4`} aria-label="Active bookings">
+            <div className="flex items-center justify-between"><h2 className={cardTitle}>Active bookings</h2><ShieldCheck size={18} className="text-primary" aria-hidden /></div>
+            <p className="mt-8 text-7xl font-extrabold leading-none tracking-tight tabular-nums text-foreground">{k.activeBookings}</p>
+            <div className="mt-8 flex items-center gap-2" aria-hidden><span className="h-px flex-1 bg-border" /><span className="h-2.5 w-2.5 rounded-full bg-primary" /></div>
+            <p className="mt-3 text-xs text-muted-foreground">{k.pendingBookings} waiting for confirmation</p>
+          </section>
+
+          {/* Bookings by stage: gold pill bars */}
+          <section className={`${card} xl:col-span-4`} aria-label="Bookings by stage">
+            <h2 className={cardTitle}>Bookings by stage</h2>
+            <div className="mt-5 flex h-44 items-end justify-between gap-3">
+              {STAGES.map(([id, label]) => {
+                const n = (bk.data ?? []).filter((b) => b.status === id).length;
+                const top = Math.max(1, ...STAGES.map(([sid]) => (bk.data ?? []).filter((b) => b.status === sid).length));
+                return (
+                  <div key={id} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
+                    <span className="text-xs font-bold tabular-nums text-foreground">{n}</span>
+                    <span className="w-5 rounded-full bg-gradient-to-b from-[#f6d9a0] to-[#c98f3f] transition-[height] duration-500 ease-strong" style={{ height: `${Math.max(8, (n / top) * 100)}%` }} />
+                    <span className="text-2xs text-muted-foreground">{label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Guards on duty: ring gauge */}
+          <section className={`${card} xl:col-span-4`} aria-label="Guards on duty">
+            <h2 className={cardTitle}>Guards on duty</h2>
+            <div className="mt-4 flex justify-center">
+              <Ring value={k.activeGuards} max={Math.max(k.activeGuards, (gd.data ?? []).length)} size={176} stroke={14}>
+                <div><p className="text-4xl font-extrabold tabular-nums text-foreground">{k.activeGuards}</p><p className="text-2xs text-muted-foreground">of {Math.max(k.activeGuards, (gd.data ?? []).length)} guards</p></div>
+              </Ring>
+            </div>
+            <p className="mt-3 text-center text-xs text-muted-foreground">{k.onCallSupervisors} supervisor{k.onCallSupervisors === 1 ? '' : 's'} on call</p>
+          </section>
+
+          <section className={`${card} xl:col-span-4`} aria-label="Recent activity">
+            <h2 className={cardTitle}>Recent activity</h2>
+            <ul className="mt-4 space-y-3">
+              {ov.data?.activity.slice(0, 6).map((a) => (
+                <li key={a.id} className="flex items-center gap-3 text-xs">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-secondary text-primary"><Clock size={14} aria-hidden /></span>
+                  <span className="min-w-0"><span className="block truncate font-bold text-foreground">{ACTION_TEXT[a.action] ?? a.action}</span><span className="text-muted-foreground">{fmtDateTime(a.at)}{a.actorName ? ` · ${a.actorName}` : ''}</span></span>
+                </li>
+              ))}
+              {ov.data && ov.data.activity.length === 0 && <li className="text-sm text-muted-foreground">Nothing yet.</li>}
+            </ul>
+          </section>
+        </div>
+      )}
+
+      <section className={card} aria-label="Emergencies">
+        <h2 className={`${cardTitle} mb-3`}>Emergencies</h2>
         {ov.data && ov.data.alerts.length === 0 && <p className="text-sm text-muted-foreground">No open emergencies.</p>}
         <ul className="space-y-3">
           {ov.data?.alerts.map((a) => (
@@ -119,9 +171,9 @@ export default function OpsBoard({ canCancel }: { canCancel: boolean }) {
         </ul>
       </section>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <section className="xl:col-span-2 rounded-2xl border border-border bg-card p-4 overflow-x-auto" aria-label="Bookings">
-          <h2 className="mb-3 text-sm font-extrabold text-foreground">Bookings</h2>
+      <div>
+        <section className={`${card} overflow-x-auto`} aria-label="Bookings">
+          <h2 className={`${cardTitle} mb-3`}>Bookings</h2>
           {bk.data && bk.data.length === 0 && <p className="text-sm text-muted-foreground">No bookings yet.</p>}
           <table className="w-full min-w-[640px] text-left text-xs">
             <thead className="text-muted-foreground"><tr><th className="py-2 pr-3">Client and site</th><th className="pr-3">Services</th><th className="pr-3">Dates</th><th className="pr-3">Status</th><th>Action</th></tr></thead>
@@ -154,18 +206,6 @@ export default function OpsBoard({ canCancel }: { canCancel: boolean }) {
           </table>
         </section>
 
-        <section className="rounded-2xl border border-border bg-card p-4" aria-label="Recent activity">
-          <h2 className="mb-3 text-sm font-extrabold text-foreground">Recent activity</h2>
-          <ul className="space-y-3">
-            {ov.data?.activity.map((a) => (
-              <li key={a.id} className="text-xs">
-                <p className="font-bold text-foreground">{ACTION_TEXT[a.action] ?? a.action}</p>
-                <p className="text-muted-foreground">{fmtDateTime(a.at)}{a.actorName ? ` · ${a.actorName}` : ''}</p>
-              </li>
-            ))}
-            {ov.data && ov.data.activity.length === 0 && <li className="text-sm text-muted-foreground">Nothing yet.</li>}
-          </ul>
-        </section>
       </div>
     </div>
   );
