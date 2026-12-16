@@ -12,9 +12,9 @@ export default function AuthScreen() {
   const card = useRef<HTMLDivElement>(null);
   const start = () => { setMode('signup'); requestAnimationFrame(() => card.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })); };
   return (
-    <div className="theme-lime min-h-[100dvh] bg-[#050606]">
+    <div className="theme-lime min-h-[100dvh] bg-[#03050a]">
       <div className="relative mx-auto flex min-h-[100dvh] max-w-[430px] flex-col overflow-hidden bg-background md:border-x md:border-border">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(420px_300px_at_85%_10%,rgba(205,242,31,0.16),transparent_70%)]" aria-hidden />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(420px_300px_at_85%_10%,rgba(244,180,0,0.14),transparent_70%)]" aria-hidden />
         <svg className="pointer-events-none absolute -right-10 top-10 h-[330px] w-[330px] text-white/[0.05]" viewBox="0 0 100 100" fill="currentColor" aria-hidden><path d="M50 4 12 18v28c0 24 16 41 38 50 22-9 38-26 38-50V18L50 4Z" /></svg>
 
         <header className="relative flex items-center gap-3 px-6 pt-8">

@@ -14,7 +14,7 @@ export const findActive = (data: Booking[] | null | undefined) => data?.find((b)
 export function GuardCard({ booking, loading, className = '' }: { booking?: Booking; loading?: boolean; className?: string }) {
   const g = booking?.guard;
   return (
-    <section aria-label="Assigned guard" className={`rounded-[28px] bg-gradient-to-br from-[#d8f63a] to-[#b9e015] p-5 text-[#0b0c0c] shadow-[0_10px_30px_rgba(205,242,31,0.15)] ${className}`}>
+    <section aria-label="Assigned guard" className={`rounded-[28px] bg-gradient-to-br from-[#ffd23f] to-[#f4b400] p-5 text-[#05080f] shadow-[0_10px_30px_rgba(244,180,0,0.18)] ${className}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium opacity-70">Assigned guard</p>
@@ -28,9 +28,9 @@ export function GuardCard({ booking, loading, className = '' }: { booking?: Book
         ) : !loading && <p className="opacity-70">Their name and number show here once G-Force assigns one to your booking.</p>}
       </div>
       {g ? (
-        <a href={`tel:${g.phone}`} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#0b0c0c] px-5 text-sm font-semibold text-white transition-transform duration-150 ease-strong active:scale-[0.97]"><Phone size={15} aria-hidden />Call guard <ArrowRight size={15} aria-hidden /></a>
+        <a href={`tel:${g.phone}`} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#05080f] px-5 text-sm font-semibold text-white transition-transform duration-150 ease-strong active:scale-[0.97]"><Phone size={15} aria-hidden />Call guard <ArrowRight size={15} aria-hidden /></a>
       ) : (
-        <Link href="/client-dashboard/bookings" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#0b0c0c] px-5 text-sm font-semibold text-white transition-transform duration-150 ease-strong active:scale-[0.97]">Book a service <ArrowRight size={15} aria-hidden /></Link>
+        <Link href="/client-dashboard/bookings" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#05080f] px-5 text-sm font-semibold text-white transition-transform duration-150 ease-strong active:scale-[0.97]">Book a service <ArrowRight size={15} aria-hidden /></Link>
       )}
     </section>
   );

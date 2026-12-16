@@ -38,7 +38,7 @@ export default function AdminSidebar({ mobileOpen, onMobileClose, role, name }: 
             return (
               <Link key={i.id} href={i.href} onClick={onMobileClose} aria-current={i.active ? 'page' : undefined} aria-label={i.label} title={i.label}
                 className="flex items-center gap-3 md:justify-center">
-                <span className={`${round} ${i.active ? 'bg-primary text-primary-foreground shadow-[0_0_0_4px_rgba(233,168,76,0.18),0_0_24px_rgba(233,168,76,0.35)]' : 'bg-secondary text-muted-foreground hover:text-foreground'}`}><Icon size={18} aria-hidden /></span>
+                <span className={`${round} ${i.active ? 'bg-primary text-primary-foreground shadow-[0_0_0_4px_rgba(244,180,0,0.2),0_0_24px_rgba(244,180,0,0.4)]' : 'bg-secondary text-muted-foreground hover:text-foreground'}`}><Icon size={18} aria-hidden /></span>
                 <span className={`text-sm font-semibold md:hidden ${i.active ? 'text-foreground' : 'text-muted-foreground'}`}>{i.label}</span>
               </Link>
             );

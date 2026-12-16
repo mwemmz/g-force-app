@@ -22,7 +22,7 @@ function EmergencyBadge() {
 export default function AdminLayout({ user, children }: Props) {
   const [mobile, setMobile] = useState(false);
   return (
-    <div className="min-h-[100dvh] bg-[#0b0a09] md:p-4">
+    <div className="min-h-[100dvh] bg-[#03050a] md:p-4">
       <div className="flex min-h-[100dvh] overflow-hidden bg-background md:min-h-[calc(100dvh-2rem)] md:rounded-[28px] md:border md:border-border md:shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
         <Suspense fallback={null}>
           <AdminSidebar mobileOpen={mobile} onMobileClose={() => setMobile(false)} role={user.role} name={user.fullName} />

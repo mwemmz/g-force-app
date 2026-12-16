@@ -98,7 +98,7 @@ export default function ClientBookingPanel() {
           <div className="grid gap-2">
             {SERVICES.map((s) => (
               <label key={s.id} className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl border p-3 text-xs ${sel.includes(s.id) ? 'border-primary bg-primary/10' : 'border-border'}`}>
-                <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#cdf21f]" checked={sel.includes(s.id)} onChange={(e) => setSel(e.target.checked ? [...sel, s.id] : sel.filter((x) => x !== s.id))} />
+                <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#f4b400]" checked={sel.includes(s.id)} onChange={(e) => setSel(e.target.checked ? [...sel, s.id] : sel.filter((x) => x !== s.id))} />
                 <span><span className="block font-bold text-foreground">{s.label}</span><span className="text-muted-foreground">{s.desc}</span></span>
               </label>
             ))}

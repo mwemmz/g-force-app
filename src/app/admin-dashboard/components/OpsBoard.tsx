@@ -64,10 +64,10 @@ export default function OpsBoard({ canCancel }: { canCancel: boolean }) {
           <section className={`${card} xl:col-span-4`} aria-label="Response time">
             <h2 className={cardTitle}>Response time</h2>
             <div className="mt-4 flex justify-center py-5">
-              <div className="relative grid h-44 w-44 place-items-center rounded-full bg-[radial-gradient(circle_at_50%_38%,#f8dea8_0%,#d39a47_45%,#4a3314_85%)] shadow-[0_0_60px_rgba(233,168,76,0.35),inset_0_0_30px_rgba(255,240,210,0.45)]">
+              <div className="relative grid h-44 w-44 place-items-center rounded-full bg-[radial-gradient(circle_at_50%_38%,#ffe08a_0%,#f4b400_48%,#4a3500_88%)] shadow-[0_0_60px_rgba(244,180,0,0.4),inset_0_0_30px_rgba(255,244,200,0.45)]">
                 <span className="absolute -inset-3 rounded-full border border-primary/30" aria-hidden />
                 <span className="absolute -inset-6 rounded-full border border-dashed border-primary/20" aria-hidden />
-                <p className="text-4xl font-extrabold tracking-tight text-[#1a1206] tabular-nums">{fmtDuration(k.avgAckSeconds24h || null)}</p>
+                <p className="text-4xl font-extrabold tracking-tight text-[#05080f] tabular-nums">{fmtDuration(k.avgAckSeconds24h || null)}</p>
               </div>
             </div>
             <p className="text-center text-xs text-muted-foreground">Average time to first response, last 24 hours. Unanswered alerts escalate to the on-call supervisor after 60 seconds.</p>
@@ -97,7 +97,7 @@ export default function OpsBoard({ canCancel }: { canCancel: boolean }) {
                 return (
                   <div key={id} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
                     <span className="text-xs font-bold tabular-nums text-foreground">{n}</span>
-                    <span className="w-5 rounded-full bg-gradient-to-b from-[#f6d9a0] to-[#c98f3f] transition-[height] duration-500 ease-strong" style={{ height: `${Math.max(8, (n / top) * 100)}%` }} />
+                    <span className="w-5 rounded-full bg-gradient-to-b from-[#ffd23f] to-[#d99a00] transition-[height] duration-500 ease-strong" style={{ height: `${Math.max(8, (n / top) * 100)}%` }} />
                     <span className="text-2xs text-muted-foreground">{label}</span>
                   </div>
                 );

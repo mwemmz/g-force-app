@@ -3,64 +3,48 @@
 @tailwind utilities;
 
 :root {
-  /* Control room: warm black with gold, after the dashboard reference. */
-  --background: #121110;
-  --foreground: #f4efe6;
-  --primary: #e9a84c;
-  --primary-foreground: #1a1206;
-  --secondary: #26231f;
-  --secondary-foreground: #f4efe6;
-  --accent: #e9a84c;
-  --accent-foreground: #1a1206;
-  --muted: #181614;
-  --muted-foreground: #a39b8d;
-  --card: #1b1917;
-  --card-foreground: #f4efe6;
-  --sidebar: #14120f;
-  --sidebar-foreground: #f4efe6;
-  --border: #2b2926;
-  --input: #181614;
-  --ring: #e9a84c;
+  /* G-Force website palette: navy, gold, and red for emergencies only. */
+  --background: #05080f;
+  --foreground: #eef2f8;
+  --primary: #f4b400;
+  --primary-foreground: #05080f;
+  --secondary: #13203c;
+  --secondary-foreground: #eef2f8;
+  --accent: #f4b400;
+  --accent-foreground: #05080f;
+  --muted: #0d1830;
+  --muted-foreground: #9fb0c8;
+  --card: #0a1322;
+  --card-foreground: #eef2f8;
+  --sidebar: #0a1322;
+  --sidebar-foreground: #eef2f8;
+  --border: #1d2c4a;
+  --input: #0d1830;
+  --ring: #f4b400;
   --radius: 12px;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
-  /* Red is reserved for emergencies and destructive actions. */
   --danger: #ff6b61;
   --danger-solid: #e2231a;
-  --positive: #5fcf9a;
-  --warning: #f0b45a;
-  --info: #8fb4e0;
-
-  --chrome: #14120f;
-  --chrome-border: #2b2926;
-}
-
-.client-dashboard,
-.theme-lime {
-  /* Client app and welcome screen: near-black with lime, after the fitness app reference. */
-  --background: #0e0f0f;
-  --foreground: #ffffff;
-  --primary: #cdf21f;
-  --primary-foreground: #0b0c0c;
-  --secondary: #202222;
-  --secondary-foreground: #ffffff;
-  --accent: #cdf21f;
-  --accent-foreground: #0b0c0c;
-  --muted: #181a1a;
-  --muted-foreground: #9a9f9f;
-  --card: #1a1c1c;
-  --card-foreground: #ffffff;
-  --border: #292c2c;
-  --input: #141616;
-  --ring: #cdf21f;
-  --danger: #ff6b61;
-  --danger-solid: #e2231a;
-  --positive: #cdf21f;
+  --positive: #3ccf91;
   --warning: #f4b400;
   --info: #7fb0e8;
-  --chrome: #0e0f0f;
-  --chrome-border: #292c2c;
+
+  --chrome: #0a1322;
+  --chrome-border: #1d2c4a;
+}
+
+/* The client app and welcome screen use the same navy and gold as the control room. */
+.client-dashboard,
+.theme-lime {
+  --background: #05080f;
+  --card: #0a1322;
+  --muted: #0d1830;
+  --secondary: #13203c;
+  --border: #1d2c4a;
+  --input: #0d1830;
+  --positive: #3ccf91;
 }
 
 @layer base {

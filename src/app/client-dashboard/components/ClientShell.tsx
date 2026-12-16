@@ -8,7 +8,7 @@ import type { PageUser } from '@/server/page-session';
 export default function ClientShell({ user, title, description, home, children }: { user: PageUser; title?: string; description?: string; home?: boolean; eyebrow?: string; wide?: boolean; children: React.ReactNode }) {
   const first = user.fullName.split(' ')[0];
   return (
-    <div className="client-dashboard min-h-[100dvh] bg-[#050606]">
+    <div className="client-dashboard min-h-[100dvh] bg-[#03050a]">
       <div className="mx-auto min-h-[100dvh] max-w-[430px] bg-background md:border-x md:border-border">
         <ClientTopbar clientName={user.fullName} clientType={user.clientType} companyName={user.companyName} />
         <main className="px-5 pb-28 pt-6">
