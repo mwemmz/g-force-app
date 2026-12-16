@@ -1,0 +1,32 @@
+# Deploying to Render with a Neon database
+
+Test data only until the legal review is done (see LEGAL-AND-DATA.md). Neither Render nor Neon hosts in Zambia.
+
+## 1. Neon
+1. Create a project in region **AWS Europe (Frankfurt)** (matches Render's Frankfurt).
+2. Dashboard → Connect → turn **Connection pooling OFF** and copy the connection string (host without `-pooler`, ends with `?sslmode=require`). The pooler rejects some startup settings this app uses.
+3. Turn on MFA for your Neon, GitHub and Render accounts.
+
+## 2. Render
+1. New → **Blueprint** → pick `mwemmz/g-force-app` → Apply.
+2. When asked, paste `DATABASE_URL`. Leave `APP_ORIGIN` empty for now.
+3. After the first deploy, copy the service URL (for example `https://g-force-app.onrender.com`), set `APP_ORIGIN` to it, and redeploy. Until then every sign-in is refused by the CSRF check.
+4. Check `<url>/api/health` returns `{"status":"ok"}`.
+
+Migrations run automatically on each start.
+
+## 3. First admin
+Render service → Shell:
+`npm run user:create` (follow the prompts / see README). The admin must set a new password and enrol MFA on first sign-in.
+
+## 4. Escalation scheduler (every minute)
+Render cron jobs are paid, so either add a Render Cron Job or use a free pinger such as cron-job.org:
+- URL: `<url>/api/internal/escalate`, method POST
+- Header: `Authorization: Bearer <CRON_SECRET>` (copy the value from Render → Environment)
+- Every 1 minute
+
+## 5. Backups
+Neon keeps point-in-time history (length depends on the plan). Also keep a weekly `pg_dump` copy off Neon, and test a restore monthly.
+
+## Not live yet
+SMS escalation (provider not chosen), custom domain, data residency in Zambia.

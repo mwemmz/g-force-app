@@ -1,0 +1,24 @@
+# Render Blueprint for G-Force. Database: Neon (external) — paste its connection string when asked.
+services:
+  - type: web
+    name: g-force-app
+    runtime: node
+    region: frankfurt          # closest Render region to Zambia; pick the same region for Neon (eu-central)
+    plan: starter              # the free plan sleeps after 15 min idle: not acceptable for an emergency system
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run db:migrate && npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: DATABASE_URL        # Neon DIRECT connection string (not the "-pooler" one), ends with ?sslmode=require
+        sync: false
+      - key: APP_ORIGIN          # e.g. https://g-force-app.onrender.com (no trailing slash); set after the first deploy
+        sync: false
+      - key: APP_ENCRYPTION_KEY  # base64 of 32 random bytes; generated once by Render. Back it up: losing it forces MFA re-enrolment.
+        generateValue: true
+      - key: CRON_SECRET         # used by the escalation scheduler
+        generateValue: true

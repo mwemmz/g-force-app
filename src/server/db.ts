@@ -23,8 +23,10 @@ async function connect(): Promise<Db> {
       max: 10,
       statement_timeout: 10_000,
       idle_in_transaction_session_timeout: 15_000,
-      connectionTimeoutMillis: 5_000,
+      connectionTimeoutMillis: 15_000, // Neon may need a few seconds to wake from auto-suspend
     });
+    // An idle connection dropped by the database must not crash the process.
+    pool.on('error', () => undefined);
     db = {
       q: async (sql, params) => (await pool.query(sql, params as unknown[])).rows,
       tx: async (fn) => {
