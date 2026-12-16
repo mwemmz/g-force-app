@@ -4,7 +4,7 @@ services:
     name: g-force-app
     runtime: node
     region: frankfurt          # closest Render region to Zambia; pick the same region for Neon (eu-central)
-    plan: starter              # the free plan sleeps after 15 min idle: not acceptable for an emergency system
+    plan: free                 # free plan sleeps after 15 min idle (first request then takes ~1 min). Test data only; move to starter before real use.
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run db:migrate && npm start
     healthCheckPath: /api/health

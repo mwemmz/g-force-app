@@ -28,5 +28,8 @@ Render cron jobs are paid, so either add a Render Cron Job or use a free pinger 
 ## 5. Backups
 Neon keeps point-in-time history (length depends on the plan). Also keep a weekly `pg_dump` copy off Neon, and test a restore monthly.
 
+## Free plan limits
+The free web service sleeps after 15 minutes without traffic and takes about a minute to wake, and it has no Shell tab. So create the first admin from your own computer instead: set `DATABASE_URL` to the Neon string in a terminal and run the `npm run user:create` command above. The one-minute escalation ping below also keeps the service awake. Move to the Starter plan before any real client uses it.
+
 ## Not live yet
 SMS escalation (provider not chosen), custom domain, data residency in Zambia.
