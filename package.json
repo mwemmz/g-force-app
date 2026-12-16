@@ -1,0 +1,58 @@
+{
+  "name": "gforce-platform",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:schema": "tsx --conditions=react-server scripts/export-schema.ts",
+    "db:migrate": "tsx --conditions=react-server scripts/migrate.ts",
+    "user:create": "tsx --conditions=react-server scripts/create-user.ts",
+    "audit:deps": "npm audit --omit=dev --audit-level=high"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@heroicons/react": "^2.1.5",
+    "@node-rs/argon2": "2.2.2",
+    "lucide-react": "^0.468.0",
+    "next": "15.5.31",
+    "pg": "8.23.1",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "^7.54.2",
+    "recharts": "^2.15.0",
+    "server-only": "0.0.1",
+    "sonner": "^1.7.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/pg": "8.23.1",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "15.5.31",
+    "eslint-config-prettier": "^9.1.0",
+    "postcss": "^8.4.49",
+    "prettier": "^3.4.2",
+    "tailwindcss": "^3.4.16",
+    "tsx": "4.23.16",
+    "typescript": "^5.7.2",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.35"
+    }
+  },
+  "engines": {
+    "node": ">=20.9"
+  }
+}

@@ -1,0 +1,133 @@
+import 'server-only';
+import { z } from 'zod';
+
+// Every request body is parsed once with a strict schema: wrong types and unknown keys are rejected.
+const COMMON_PASSWORDS = new Set([
+  'password1234', 'passw0rd1234', 'qwerty123456', '123456789012', 'letmein12345', 'welcome12345',
+  'administrator', 'gforce123456', 'g-force123456', 'iloveyou1234', 'changeme1234',
+]);
+
+export const email = z.string().trim().toLowerCase().email().max(254);
+export const phone = z
+  .string()
+  .trim()
+  .transform((s) => s.replace(/[\s()-]/g, ''))
+  .refine((s) => /^\+?[0-9]{9,15}$/.test(s), 'Enter a valid phone number');
+export const password = z
+  .string()
+  .min(12, 'Use at least 12 characters')
+  .max(128)
+  .refine((p) => !COMMON_PASSWORDS.has(p.toLowerCase()), 'That password is too common');
+export const uuid = z.string().uuid();
+
+export const loginBody = z.object({ email, password: z.string().min(1).max(128) }).strict();
+export const mfaVerifyBody = z
+  .object({ code: z.string().trim().min(6).max(24) })
+  .strict();
+export const mfaEnableBody = z.object({ code: z.string().trim().regex(/^\d{6}$/) }).strict();
+export const changePasswordBody = z.object({ currentPassword: z.string().min(1).max(128), newPassword: password }).strict();
+
+export const registerBody = z
+  .object({
+    fullName: z.string().trim().min(2).max(120),
+    email,
+    phone,
+    password,
+    clientType: z.enum(['individual', 'corporate']),
+    companyName: z.string().trim().min(2).max(120).optional(),
+    consent: z.literal(true, { message: 'Consent is required to create an account' }),
+  })
+  .strict()
+  .refine((b) => b.clientType !== 'corporate' || !!b.companyName, { message: 'Company name is required', path: ['companyName'] });
+
+export const SERVICE_IDS = ['patrol', 'cctv', 'access', 'k9', 'vip'] as const;
+export const bookingCreateBody = z
+  .object({
+    services: z.array(z.enum(SERVICE_IDS)).min(1).max(5).refine((a) => new Set(a).size === a.length, 'Duplicate services'),
+    siteName: z.string().trim().min(2).max(120),
+    siteAddress: z.string().trim().min(5).max(240),
+    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    guardsRequested: z.number().int().min(1).max(50),
+    notes: z.string().trim().max(1000).optional(),
+  })
+  .strict()
+  .refine((b) => b.endDate >= b.startDate, { message: 'End date must be on or after the start date', path: ['endDate'] });
+
+export const bookingTransitionBody = z
+  .object({
+    action: z.enum(['confirm', 'assign', 'start', 'complete', 'cancel']),
+    guardId: uuid.optional(),
+  })
+  .strict();
+
+export const alertCreateBody = z
+  .object({
+    type: z.enum(['panic', 'intruder', 'fire', 'medical', 'other']),
+    addressText: z.string().trim().max(240).optional(),
+    lat: z.number().min(-90).max(90).optional(),
+    lng: z.number().min(-180).max(180).optional(),
+  })
+  .strict()
+  .refine((b) => (b.lat === undefined) === (b.lng === undefined), 'Send both coordinates or neither');
+
+export const alertTransitionBody = z
+  .object({
+    action: z.enum(['acknowledge', 'dispatch', 'resolve', 'false_alarm']),
+    guardId: uuid.optional(),
+    note: z.string().trim().max(500).optional(),
+  })
+  .strict();
+
+export const GUARD_ROLES = ['patrol', 'access', 'cctv', 'k9', 'supervisor'] as const;
+export const guardCreateBody = z
+  .object({
+    fullName: z.string().trim().min(2).max(120),
+    phone,
+    role: z.enum(GUARD_ROLES),
+    site: z.string().trim().max(120).optional(),
+  })
+  .strict();
+export const guardUpdateBody = z
+  .object({
+    fullName: z.string().trim().min(2).max(120).optional(),
+    phone: phone.optional(),
+    role: z.enum(GUARD_ROLES).optional(),
+    site: z.string().trim().max(120).nullable().optional(),
+    status: z.enum(['active', 'inactive']).optional(),
+  })
+  .strict()
+  .refine((b) => Object.keys(b).length > 0, 'Nothing to update');
+
+export const staffCreateBody = z
+  .object({
+    fullName: z.string().trim().min(2).max(120),
+    email,
+    phone: phone.optional(),
+    role: z.enum(['operator', 'supervisor', 'admin']),
+  })
+  .strict();
+export const staffUpdateBody = z
+  .object({
+    status: z.enum(['active', 'disabled']).optional(),
+    onCall: z.boolean().optional(),
+    resetMfa: z.literal(true).optional(),
+    resetPassword: z.literal(true).optional(),
+  })
+  .strict()
+  .refine((b) => Object.keys(b).length > 0, 'Nothing to update');
+
+export const listQuery = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    offset: z.coerce.number().int().min(0).max(10_000).default(0),
+    status: z.string().max(20).optional(),
+  })
+  .strict();
+export const reportQuery = z
+  .object({
+    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    format: z.enum(['json', 'csv']).default('json'),
+  })
+  .strict();

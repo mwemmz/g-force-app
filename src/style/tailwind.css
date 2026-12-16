@@ -1,0 +1,181 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #030706; /* Noir */
+  --foreground: #F9F5ED; /* Bone */
+  --primary: #6196aa;    /* Steel */
+  --primary-foreground: #030706;
+  --secondary: #20394a;  /* Denim */
+  --secondary-foreground: #F9F5ED;
+  --accent: #6196aa;     /* Steel */
+  --accent-foreground: #030706;
+  --muted: #12222d;      /* Dark Denim */
+  --muted-foreground: #C9CCC3; /* Concrete */
+  --card: #0c161d;       /* Noir-Denim Dark Surface */
+  --card-foreground: #F9F5ED;
+  --sidebar: #20394a;    /* Denim Left Panel */
+  --sidebar-foreground: #F9F5ED;
+  --border: #20394a;     /* Denim Border */
+  --input: #12222d;
+  --ring: #6196aa;
+  --radius: 0.75rem;
+  --font-sans: 'Manrope', sans-serif;
+
+  --positive: #10B981;
+  --positive-bg: #064e3b;
+  --warning: #F59E0B;
+  --warning-bg: #78350f;
+  --danger: #EF4444;     /* Bold High-Alert RED for Emergency & SOS */
+  --danger-bg: #7f1d1d;
+  --info: #6196aa;
+  --info-bg: #20394a;
+}
+
+.client-dashboard {
+  --background: #f5faf8;
+  --foreground: #19312d;
+  --primary: #197d70;
+  --primary-foreground: #ffffff;
+  --secondary: #dceee9;
+  --secondary-foreground: #19312d;
+  --accent: #d28a33;
+  --accent-foreground: #ffffff;
+  --muted: #edf5f2;
+  --muted-foreground: #66807b;
+  --card: #ffffff;
+  --card-foreground: #19312d;
+  --border: #d7e7e2;
+  --input: #f8fcfb;
+  --ring: #197d70;
+  --positive: #16805e;
+  --positive-bg: #e3f5ed;
+  --warning: #b86b09;
+  --warning-bg: #fff2d8;
+  --danger: #d9363e;
+  --danger-bg: #fee8e8;
+  --info: #367c9c;
+  --info-bg: #e6f2f7;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, h5, h6, p {
+    margin: 0;
+  }
+}
+
+@layer utilities {
+  .font-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .text-hero-xl {
+    font-size: clamp(2rem, 4vw, 3.5rem);
+  }
+
+  .sos-pulse {
+    animation: sos-pulse 1.8s ease-in-out infinite;
+  }
+
+  @keyframes sos-pulse {
+    0%, 100% {
+      box-shadow: 0 0 0 0 rgba(230, 57, 70, 0.7);
+    }
+    50% {
+      box-shadow: 0 0 0 20px rgba(230, 57, 70, 0);
+    }
+  }
+
+  .sos-ring {
+    animation: sos-ring 1.8s ease-in-out infinite;
+  }
+
+  @keyframes sos-ring {
+    0% { transform: scale(1); opacity: 0.8; }
+    100% { transform: scale(2.2); opacity: 0; }
+  }
+
+  .alert-blink {
+    animation: alert-blink 2s step-end infinite;
+  }
+
+  @keyframes alert-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .fade-in {
+    animation: fade-in 0.3s ease-out;
+  }
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .slide-up {
+    animation: slide-up 0.25s ease-out;
+  }
+
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .skeleton-shimmer {
+    background: linear-gradient(90deg, var(--muted) 25%, #2d333b 50%, var(--muted) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: var(--border);
+    border-radius: 2px;
+  }
+
+  .map-placeholder {
+    background: radial-gradient(ellipse at center, #1a2535 0%, #0d1117 100%);
+  }
+
+  .grid-dots {
+    background-image: radial-gradient(circle, #30363d 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+}

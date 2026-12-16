@@ -1,0 +1,94 @@
+import 'server-only';
+import { getDb } from '../db';
+import { audit } from '../audit';
+import { can } from '../authz';
+import type { Session } from '../auth';
+import { HttpError, conflict, forbidden, notFound, tooMany } from '../http';
+
+const COLS = `b.id, b.status, b.services, b.site_name, b.site_address,
+  to_char(b.start_date,'YYYY-MM-DD') as start_date, to_char(b.end_date,'YYYY-MM-DD') as end_date,
+  b.guards_requested, b.notes, b.created_at, b.updated_at, b.assigned_guard_id,
+  u.full_name as client_name, u.client_type, u.company_name, g.full_name as guard_name, g.phone as guard_phone`;
+const FROM = `from bookings b join users u on u.id = b.client_id left join guards g on g.id = b.assigned_guard_id`;
+
+type Row = Record<string, any>;
+const shape = (r: Row, staff: boolean) => ({
+  id: r.id, status: r.status, services: r.services, siteName: r.site_name, siteAddress: r.site_address,
+  startDate: r.start_date, endDate: r.end_date, guardsRequested: r.guards_requested, notes: r.notes,
+  createdAt: r.created_at, updatedAt: r.updated_at,
+  ...(staff ? { client: { name: r.client_name, type: r.client_type, company: r.company_name } } : {}),
+  guard: r.assigned_guard_id ? { id: r.assigned_guard_id, name: r.guard_name, phone: r.guard_phone } : null,
+});
+
+export async function createBooking(s: Session, b: {
+  services: string[]; siteName: string; siteAddress: string; startDate: string; endDate: string; guardsRequested: number; notes?: string;
+}, ip: string) {
+  const db = await getDb();
+  const recent = await db.q<{ n: number }>(`select count(*)::int as n from bookings where client_id = $1 and created_at > now() - interval '1 hour'`, [s.userId]);
+  if (recent[0].n >= 10) throw tooMany('You have sent many requests. Please wait before sending another.');
+  return db.tx(async (q) => {
+    const rows = await q<Row>(
+      `insert into bookings (client_id, services, site_name, site_address, start_date, end_date, guards_requested, notes)
+       values ($1,$2::text[],$3,$4,$5,$6,$7,$8) returning id`,
+      [s.userId, b.services, b.siteName, b.siteAddress, b.startDate, b.endDate, b.guardsRequested, b.notes ?? null],
+    );
+    await audit(q, { actor: { id: s.userId, role: s.role }, action: 'booking.created', entity: 'booking', entityId: rows[0].id, ip, meta: { services: b.services } });
+    const out = await q<Row>(`select ${COLS} ${FROM} where b.id = $1`, [rows[0].id]);
+    return shape(out[0], false);
+  });
+}
+
+export async function listBookings(s: Session, o: { limit: number; offset: number; status?: string }) {
+  const db = await getDb();
+  const staff = can(s.role, 'booking:read_all');
+  const where: string[] = [];
+  const p: unknown[] = [];
+  if (!staff) { p.push(s.userId); where.push(`b.client_id = $${p.length}`); } // clients only ever see their own rows
+  if (o.status) { p.push(o.status); where.push(`b.status = $${p.length}`); }
+  p.push(o.limit, o.offset);
+  const rows = await db.q<Row>(
+    `select ${COLS} ${FROM} ${where.length ? 'where ' + where.join(' and ') : ''} order by b.created_at desc limit $${p.length - 1} offset $${p.length}`, p,
+  );
+  return rows.map((r) => shape(r, staff));
+}
+
+export async function transitionBooking(s: Session, id: string, a: { action: string; guardId?: string }, ip: string) {
+  const db = await getDb();
+  const cur = (await db.q<Row>('select id, client_id, status from bookings where id = $1', [id]))[0];
+  const isOwner = cur && cur.client_id === s.userId;
+  if (!cur || (s.role === 'client' && !isOwner)) throw notFound(); // do not reveal other clients' records
+  if (s.role === 'client') {
+    if (!(a.action === 'cancel' && cur.status === 'requested')) throw forbidden();
+  } else {
+    if (!can(s.role, 'booking:transition')) throw forbidden();
+    if (a.action === 'cancel' && !can(s.role, 'booking:cancel_any')) throw forbidden();
+  }
+  const rules: Record<string, { from: string[]; to: string }> = {
+    confirm: { from: ['requested'], to: 'confirmed' },
+    assign: { from: ['confirmed'], to: 'assigned' },
+    start: { from: ['assigned'], to: 'in_progress' },
+    complete: { from: ['in_progress'], to: 'done' },
+    cancel: { from: ['requested', 'confirmed', 'assigned', 'in_progress'], to: 'cancelled' },
+  };
+  const rule = rules[a.action];
+  if (!rule.from.includes(cur.status)) throw conflict(`This booking is ${cur.status.replace('_', ' ')}, so it cannot be changed that way.`);
+  let guardId: string | null = null;
+  if (a.action === 'assign') {
+    if (!a.guardId) throw new HttpError(400, 'validation', 'Choose a guard.');
+    const g = await db.q('select 1 from guards where id = $1 and status = $2', [a.guardId, 'active']);
+    if (!g.length) throw new HttpError(400, 'validation', 'That guard is not available.');
+    guardId = a.guardId;
+  }
+  return db.tx(async (q) => {
+    // The WHERE on the current status makes the change safe against two people acting at once.
+    const upd = await q(
+      `update bookings set status = $3, assigned_guard_id = coalesce($4, assigned_guard_id), updated_at = now()
+        where id = $1 and status = $2 returning id`,
+      [id, cur.status, rule.to, guardId],
+    );
+    if (!upd.length) throw conflict('Someone else just changed this booking. Refresh and try again.');
+    await audit(q, { actor: { id: s.userId, role: s.role }, action: `booking.${a.action}`, entity: 'booking', entityId: id, ip, meta: { from: cur.status, to: rule.to, guardId } });
+    const out = await q<Row>(`select ${COLS} ${FROM} where b.id = $1`, [id]);
+    return shape(out[0], s.role !== 'client');
+  });
+}

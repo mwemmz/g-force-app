@@ -1,0 +1,75 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, Flame, HeartPulse, ShieldAlert, X } from 'lucide-react';
+import { api, errorText, fmtDateTime } from '@/lib/api';
+import { usePoll } from '@/lib/usePoll';
+import Pill from '@/components/ui/Pill';
+
+type Alert = { id: string; type: string; status: string; triggeredAt: string; acknowledgedAt: string | null; guard: { name: string } | null };
+const TYPES = [
+  { id: 'panic', label: 'Panic', icon: AlertTriangle }, { id: 'intruder', label: 'Intruder', icon: ShieldAlert },
+  { id: 'fire', label: 'Fire', icon: Flame }, { id: 'medical', label: 'Medical', icon: HeartPulse },
+] as const;
+const OPEN = ['triggered', 'acknowledged', 'dispatched'];
+
+export default function ClientSOSButton() {
+  const { data, reload } = usePoll<Alert[]>('/alerts?limit=5&offset=0', 4000);
+  const [type, setType] = useState<string>('panic');
+  const [count, setCount] = useState<number | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const open = data?.find((a) => OPEN.includes(a.status));
+
+  const stop = () => { if (timer.current) clearInterval(timer.current); timer.current = null; setCount(null); };
+  useEffect(() => stop, []);
+
+  async function send() {
+    setMsg(null);
+    // Location is only read now, because the person pressed the button. If it is refused, the alert still goes.
+    const pos = await new Promise<GeolocationPosition | null>((res) => {
+      if (!navigator.geolocation) return res(null);
+      navigator.geolocation.getCurrentPosition(res, () => res(null), { enableHighAccuracy: true, timeout: 5000, maximumAge: 10000 });
+    });
+    try {
+      await api('/alerts', { body: { type, ...(pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude } : {}) } });
+      setMsg('Help has been alerted. Stay where it is safe. The control room can see your alert.');
+      reload();
+    } catch (e) { setMsg(errorText(e) + ' If you are in danger, call the emergency line directly.'); }
+  }
+
+  function start() {
+    setCount(3);
+    let n = 3;
+    timer.current = setInterval(() => {
+      n -= 1;
+      if (n <= 0) { stop(); send(); } else setCount(n);
+    }, 1000);
+  }
+
+  return (
+    <section className="rounded-2xl border border-danger/30 bg-card p-5 space-y-4" aria-label="Emergency">
+      <div><h2 className="text-lg font-extrabold text-foreground">Emergency</h2><p className="text-xs text-muted-foreground">Choose what is happening, then press the button. We share your location only when you press it.</p></div>
+      {open ? (
+        <div role="status" className="rounded-xl border border-danger/40 bg-danger/10 p-4">
+          <div className="flex items-center gap-2"><Pill status={open.status} /><span className="text-xs text-muted-foreground">Raised {fmtDateTime(open.triggeredAt)}</span></div>
+          <p className="mt-2 text-sm font-bold text-foreground">{open.status === 'triggered' ? 'Waiting for the control room to pick this up...' : open.status === 'acknowledged' ? 'The control room has your alert and is arranging help.' : `A guard${open.guard ? ` (${open.guard.name})` : ''} is on the way.`}</p>
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Type of emergency">
+            {TYPES.map((t) => { const Icon = t.icon; return (
+              <button key={t.id} role="radio" aria-checked={type === t.id} onClick={() => setType(t.id)} disabled={count !== null}
+                className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${type === t.id ? 'border-danger bg-danger/10 text-danger' : 'border-border text-muted-foreground'}`}><Icon size={15} />{t.label}</button>); })}
+          </div>
+          {count === null ? (
+            <button onClick={start} className="w-full rounded-2xl bg-danger py-5 text-lg font-extrabold text-white shadow-lg shadow-danger/30 active:scale-[0.98]">SEND EMERGENCY ALERT</button>
+          ) : (
+            <button onClick={stop} className="flex w-full items-center justify-center gap-3 rounded-2xl border-2 border-danger py-5 text-lg font-extrabold text-danger"><X size={20} />Sending in {count}... tap to cancel</button>
+          )}
+        </>
+      )}
+      {msg && <p role="status" className="text-xs text-foreground">{msg}</p>}
+    </section>
+  );
+}

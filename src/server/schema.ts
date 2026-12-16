@@ -1,0 +1,156 @@
+// Database schema. Each migration is a list of single statements (works on Postgres and the embedded dev database).
+// `npm run db:schema` writes the same SQL to db/schema.sql for DBAs.
+
+export const MIGRATIONS: { id: string; statements: string[] }[] = [
+  {
+    id: '001_init',
+    statements: [
+      `create table users (
+        id uuid primary key default gen_random_uuid(),
+        email text not null,
+        full_name text not null check (char_length(full_name) between 2 and 120),
+        phone text check (phone is null or phone ~ '^\\+?[0-9]{9,15}$'),
+        role text not null check (role in ('client','operator','supervisor','admin')),
+        client_type text check (client_type in ('individual','corporate')),
+        company_name text check (company_name is null or char_length(company_name) <= 120),
+        password_hash text not null,
+        must_change_password boolean not null default false,
+        status text not null default 'active' check (status in ('active','disabled')),
+        on_call boolean not null default false,
+        mfa_secret_enc text,
+        mfa_pending_enc text,
+        mfa_enabled_at timestamptz,
+        mfa_last_step bigint,
+        consent_at timestamptz,
+        consent_version text,
+        created_at timestamptz not null default now(),
+        updated_at timestamptz not null default now(),
+        check ((role = 'client' and client_type is not null) or (role <> 'client'))
+      )`,
+      `create unique index users_email_lower on users (lower(email))`,
+      `create table recovery_codes (
+        id uuid primary key default gen_random_uuid(),
+        user_id uuid not null references users(id) on delete cascade,
+        code_hash text not null,
+        used_at timestamptz
+      )`,
+      `create index recovery_codes_user on recovery_codes (user_id)`,
+      `create table sessions (
+        id uuid primary key default gen_random_uuid(),
+        user_id uuid not null references users(id) on delete cascade,
+        token_hash text not null unique,
+        mfa_verified boolean not null default false,
+        created_at timestamptz not null default now(),
+        last_seen_at timestamptz not null default now(),
+        expires_at timestamptz not null,
+        ip text,
+        user_agent text
+      )`,
+      `create index sessions_user on sessions (user_id)`,
+      `create table auth_attempts (
+        id integer generated always as identity primary key,
+        kind text not null,
+        key text not null,
+        ok boolean not null,
+        at timestamptz not null default now()
+      )`,
+      `create index auth_attempts_lookup on auth_attempts (kind, key, at)`,
+      `create table guards (
+        id uuid primary key default gen_random_uuid(),
+        full_name text not null check (char_length(full_name) between 2 and 120),
+        phone text not null check (phone ~ '^\\+?[0-9]{9,15}$'),
+        role text not null default 'patrol' check (role in ('patrol','access','cctv','k9','supervisor')),
+        site text check (site is null or char_length(site) <= 120),
+        status text not null default 'active' check (status in ('active','inactive')),
+        created_at timestamptz not null default now(),
+        updated_at timestamptz not null default now()
+      )`,
+      `create table bookings (
+        id uuid primary key default gen_random_uuid(),
+        client_id uuid not null references users(id),
+        status text not null default 'requested'
+          check (status in ('requested','confirmed','assigned','in_progress','done','cancelled')),
+        services text[] not null check (cardinality(services) between 1 and 5),
+        site_name text not null check (char_length(site_name) between 2 and 120),
+        site_address text not null check (char_length(site_address) between 5 and 240),
+        start_date date not null,
+        end_date date not null,
+        guards_requested integer not null check (guards_requested between 1 and 50),
+        notes text check (notes is null or char_length(notes) <= 1000),
+        assigned_guard_id uuid references guards(id),
+        created_at timestamptz not null default now(),
+        updated_at timestamptz not null default now(),
+        check (end_date >= start_date)
+      )`,
+      `create index bookings_client on bookings (client_id, created_at desc)`,
+      `create index bookings_status on bookings (status, created_at desc)`,
+      `create table alerts (
+        id uuid primary key default gen_random_uuid(),
+        client_id uuid not null references users(id),
+        type text not null check (type in ('panic','intruder','fire','medical','other')),
+        status text not null default 'triggered'
+          check (status in ('triggered','acknowledged','dispatched','resolved','false_alarm')),
+        address_text text check (address_text is null or char_length(address_text) <= 240),
+        lat double precision check (lat is null or lat between -90 and 90),
+        lng double precision check (lng is null or lng between -180 and 180),
+        triggered_at timestamptz not null default now(),
+        acknowledged_at timestamptz,
+        acknowledged_by uuid references users(id),
+        dispatched_at timestamptz,
+        assigned_guard_id uuid references guards(id),
+        resolved_at timestamptz,
+        resolved_by uuid references users(id),
+        resolution_note text check (resolution_note is null or char_length(resolution_note) <= 500),
+        escalated_at timestamptz
+      )`,
+      `create index alerts_open on alerts (status, triggered_at desc)`,
+      `create index alerts_client on alerts (client_id, triggered_at desc)`,
+      `create table sms_outbox (
+        id uuid primary key default gen_random_uuid(),
+        to_phone text not null,
+        body text not null check (char_length(body) <= 320),
+        kind text not null,
+        related_id uuid,
+        status text not null default 'queued' check (status in ('queued','sent','failed')),
+        provider text,
+        attempts integer not null default 0,
+        created_at timestamptz not null default now()
+      )`,
+      `create table audit_log (
+        id integer generated always as identity primary key,
+        at timestamptz not null default now(),
+        actor_id uuid,
+        actor_role text,
+        action text not null,
+        entity text,
+        entity_id text,
+        ip text,
+        meta jsonb not null default '{}'::jsonb
+      )`,
+      `create index audit_log_at on audit_log (at desc)`,
+      // The audit log is append-only: any UPDATE, DELETE or TRUNCATE is rejected by the database itself.
+      `create function audit_no_mutate() returns trigger language plpgsql as $$
+        begin raise exception 'audit_log is append-only'; end $$`,
+      `create trigger audit_no_row_mutate before update or delete on audit_log
+        for each row execute function audit_no_mutate()`,
+      `create trigger audit_no_truncate before truncate on audit_log
+        for each statement execute function audit_no_mutate()`,
+      // On Supabase the data API roles must never see these tables: the app talks to Postgres directly.
+      `do $$
+        declare t text;
+        begin
+          for t in select tablename from pg_tables where schemaname = 'public' loop
+            execute format('alter table public.%I enable row level security', t);
+          end loop;
+          if exists (select 1 from pg_roles where rolname = 'anon') then
+            execute 'revoke all on all tables in schema public from anon';
+            execute 'revoke all on all functions in schema public from anon';
+          end if;
+          if exists (select 1 from pg_roles where rolname = 'authenticated') then
+            execute 'revoke all on all tables in schema public from authenticated';
+            execute 'revoke all on all functions in schema public from authenticated';
+          end if;
+        end $$`,
+    ],
+  },
+];

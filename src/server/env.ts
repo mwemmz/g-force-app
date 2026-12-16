@@ -1,0 +1,56 @@
+import 'server-only';
+import { z } from 'zod';
+
+// All configuration is read once and validated. Production fails closed on anything missing.
+const isProd = process.env.NODE_ENV === 'production';
+// `next build` loads route modules without runtime configuration. The checks below still run when the server starts.
+const building = process.env.NEXT_PHASE === 'phase-production-build';
+const isTest = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
+
+const schema = z.object({
+  DATABASE_URL: z.string().url().optional(),
+  DATABASE_SSL: z.enum(['require', 'disable']).optional(),
+  APP_ENCRYPTION_KEY: z.string().optional(), // base64 of 32 random bytes
+  APP_ORIGIN: z.string().optional(), // comma-separated list of allowed origins, e.g. https://app.example.com
+  CRON_SECRET: z.string().min(32).optional(),
+  SMS_PROVIDER: z.enum(['stub']).default('stub'),
+  SEED_DEMO: z.enum(['true', 'false']).optional(),
+});
+
+const raw = schema.parse(process.env);
+
+// Test-only fixed key. It can never be used in production (see check below).
+const DEV_KEY = Buffer.alloc(32, 7).toString('base64');
+
+function encryptionKey(): Buffer {
+  if (building) return Buffer.alloc(32);
+  const v = raw.APP_ENCRYPTION_KEY ?? (isProd ? undefined : DEV_KEY);
+  if (!v) throw new Error('APP_ENCRYPTION_KEY is required in production');
+  const key = Buffer.from(v, 'base64');
+  if (key.length !== 32) throw new Error('APP_ENCRYPTION_KEY must be base64 of exactly 32 bytes');
+  if (isProd && v === DEV_KEY) throw new Error('APP_ENCRYPTION_KEY must not be the development key');
+  return key;
+}
+
+function allowedOrigins(): string[] {
+  if (building) return [];
+  const v = raw.APP_ORIGIN;
+  if (v) return v.split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
+  if (isProd) throw new Error('APP_ORIGIN is required in production');
+  return ['http://localhost:3000', 'http://localhost:4028', 'http://127.0.0.1:3000', 'http://127.0.0.1:4028'];
+}
+
+if (isProd && !building && !raw.DATABASE_URL) throw new Error('DATABASE_URL is required in production');
+
+export const env = {
+  isProd,
+  isTest,
+  databaseUrl: raw.DATABASE_URL,
+  databaseSsl: raw.DATABASE_SSL ?? (isProd ? 'require' : 'disable'),
+  encryptionKey: encryptionKey(),
+  allowedOrigins: allowedOrigins(),
+  cronSecret: raw.CRON_SECRET,
+  smsProvider: raw.SMS_PROVIDER,
+  // Demo data is only ever created in the embedded development database, never in production.
+  seedDemo: !isProd && !isTest && !raw.DATABASE_URL && raw.SEED_DEMO !== 'false',
+};

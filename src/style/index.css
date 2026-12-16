@@ -1,0 +1,37 @@
+import React from 'react';
+
+type StatusVariant =
+  | 'active' |'inactive' |'pending' |'confirmed' |'cancelled' |'emergency' |'acknowledged' |'resolved' |'dispatched' |'suspended' |'completed' |'individual' |'corporate';
+
+const variantMap: Record<StatusVariant, string> = {
+  active: 'bg-positive/15 text-positive border border-positive/25',
+  inactive: 'bg-muted text-muted-foreground border border-border',
+  pending: 'bg-warning/15 text-warning border border-warning/25',
+  confirmed: 'bg-info/15 text-info border border-info/25',
+  cancelled: 'bg-danger/10 text-danger border border-danger/20',
+  emergency: 'bg-danger text-white border border-danger font-bold animate-pulse shadow-md shadow-danger/30',
+  acknowledged: 'bg-warning/15 text-warning border border-warning/25',
+  resolved: 'bg-positive/15 text-positive border border-positive/25',
+  dispatched: 'bg-info/15 text-info border border-info/25',
+  suspended: 'bg-muted text-muted-foreground border border-border',
+  completed: 'bg-positive/15 text-positive border border-positive/25',
+  individual: 'bg-accent/15 text-accent border border-accent/25',
+  corporate: 'bg-info/15 text-info border border-info/25',
+};
+
+interface StatusBadgeProps {
+  status: StatusVariant;
+  label?: string;
+  size?: 'sm' | 'md';
+}
+
+export default function StatusBadge({ status, label, size = 'sm' }: StatusBadgeProps) {
+  const displayLabel = label ?? status.charAt(0).toUpperCase() + status.slice(1);
+  const sizeClass = size === 'sm' ? 'text-2xs px-1.5 py-0.5' : 'text-xs px-2 py-1';
+
+  return (
+    <span className={`inline-flex items-center rounded-full font-600 capitalize ${sizeClass} ${variantMap[status]}`}>
+      {displayLabel}
+    </span>
+  );
+}
