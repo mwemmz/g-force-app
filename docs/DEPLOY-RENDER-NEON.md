@@ -17,7 +17,7 @@ Migrations run automatically on each start.
 
 ## 3. First admin
 Render service → Shell:
-`npm run user:create` (follow the prompts / see README). The admin must set a new password and enrol MFA on first sign-in.
+`npm run user:create -- --email you@example.com --name "Your Name" --role admin` (it prints a one-time password). The admin must set a new password and enrol MFA on first sign-in.
 
 ## 4. Escalation scheduler (every minute)
 Render cron jobs are paid, so either add a Render Cron Job or use a free pinger such as cron-job.org:
