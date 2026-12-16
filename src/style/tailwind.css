@@ -35,16 +35,28 @@
   --chrome-border: #1d2c4a;
 }
 
-/* The client app and welcome screen use the same navy and gold as the control room. */
-.client-dashboard,
-.theme-lime {
-  --background: #05080f;
-  --card: #0a1322;
-  --muted: #0d1830;
-  --secondary: #13203c;
-  --border: #1d2c4a;
-  --input: #0d1830;
-  --positive: #3ccf91;
+/* The client app is light, like the G Force website: easy to read in daylight, with the navy bar on top. */
+.client-dashboard {
+  --background: #f4f7fc;
+  --foreground: #1a2437;
+  --primary: #13203c;
+  --primary-foreground: #ffffff;
+  --secondary: #e6ecf6;
+  --secondary-foreground: #1a2437;
+  --accent: #13203c;
+  --accent-foreground: #ffffff;
+  --muted: #eef2f9;
+  --muted-foreground: #5b6b84;
+  --card: #ffffff;
+  --card-foreground: #1a2437;
+  --border: #dbe3f0;
+  --input: #ffffff;
+  --ring: #13203c;
+  --danger: #c81e15;
+  --danger-solid: #c81e15;
+  --positive: #177245;
+  --warning: #8a5a00;
+  --info: #2b5f9e;
 }
 
 @layer base {

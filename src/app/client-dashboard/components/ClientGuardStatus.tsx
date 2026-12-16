@@ -2,54 +2,45 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Phone, Shield } from 'lucide-react';
+import { Phone, Shield, ShieldOff } from 'lucide-react';
 import { usePoll } from '@/lib/usePoll';
 import { serviceLabel } from '@/lib/services';
+import Pill from '@/components/ui/Pill';
 
-export type Booking = { id: string; status: string; services: string[]; siteName: string; startDate: string; endDate: string; guard: { name: string; phone: string } | null };
+export type Booking = { id: string; status: string; services: string[]; siteName: string; startDate: string; endDate: string; guardsRequested?: number; guard: { name: string; phone: string } | null };
 
 export const findActive = (data: Booking[] | null | undefined) => data?.find((b) => ['in_progress', 'assigned'].includes(b.status) && b.guard);
 
-// The big lime card for the guard who is looking after the client's site.
-export function GuardCard({ booking, loading, className = '' }: { booking?: Booking; loading?: boolean; className?: string }) {
+// Who is guarding the site right now: the first thing a client wants to know.
+export function GuardCard({ booking, loading }: { booking?: Booking; loading?: boolean }) {
   const g = booking?.guard;
   return (
-    <section aria-label="Assigned guard" className={`rounded-[28px] bg-gradient-to-br from-[#ffd23f] to-[#f4b400] p-5 text-[#05080f] shadow-[0_10px_30px_rgba(244,180,0,0.18)] ${className}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium opacity-70">Assigned guard</p>
-          <h2 className="mt-1 text-2xl font-bold leading-tight">{loading ? 'Loading...' : g ? g.name : 'No guard yet'}</h2>
+    <section aria-label="Assigned guard" className="rounded-2xl border border-border bg-card p-5">
+      <div className="flex items-start gap-4">
+        <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-full ${g ? 'bg-positive/15 text-positive' : 'bg-muted text-muted-foreground'}`}>{g ? <Shield size={22} aria-hidden /> : <ShieldOff size={22} aria-hidden />}</span>
+        <div className="min-w-0 flex-1">
+          {loading ? <p className="text-sm text-muted-foreground">Checking...</p> : g && booking ? (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-wider text-positive">Guard assigned</p>
+              <h2 className="text-lg font-bold text-foreground">{g.name}</h2>
+              <p className="text-sm text-muted-foreground">{booking.siteName} · {booking.services.map(serviceLabel).join(', ')}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2"><Pill status={booking.status} /><span className="text-xs text-muted-foreground">{booking.startDate} to {booking.endDate}</span></div>
+              <a href={`tel:${g.phone}`} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition-[transform,opacity] duration-150 ease-strong hover:opacity-90 active:scale-[0.97]"><Phone size={15} aria-hidden />Call {g.name.split(" ")[0]}</a><p className="mt-1 text-xs text-muted-foreground">{g.phone}</p>
+            </>
+          ) : (
+            <>
+              <h2 className="text-lg font-bold text-foreground">No guard assigned yet</h2>
+              <p className="text-sm text-muted-foreground">When G-Force assigns a guard to your booking, their name and phone number will appear here.</p>
+              <Link href="/client-dashboard/bookings" className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-border px-4 text-sm font-bold text-foreground transition-[transform,background-color] duration-150 ease-strong hover:bg-muted active:scale-[0.97]">Request a guard</Link>
+            </>
+          )}
         </div>
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/50"><Shield size={20} aria-hidden /></span>
       </div>
-      <div className="mt-5 min-h-[3.5rem] space-y-1 text-sm">
-        {g && booking ? (
-          <><p className="font-medium">{booking.siteName}</p><p className="opacity-70">{booking.services.map(serviceLabel).join(', ')} · until {booking.endDate}</p></>
-        ) : !loading && <p className="opacity-70">Their name and number show here once G-Force assigns one to your booking.</p>}
-      </div>
-      {g ? (
-        <a href={`tel:${g.phone}`} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#05080f] px-5 text-sm font-semibold text-white transition-transform duration-150 ease-strong active:scale-[0.97]"><Phone size={15} aria-hidden />Call guard <ArrowRight size={15} aria-hidden /></a>
-      ) : (
-        <Link href="/client-dashboard/bookings" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#05080f] px-5 text-sm font-semibold text-white transition-transform duration-150 ease-strong active:scale-[0.97]">Book a service <ArrowRight size={15} aria-hidden /></Link>
-      )}
     </section>
   );
 }
 
-// The assigned-guard screen.
 export default function ClientGuardStatus() {
   const { data, loading } = usePoll<Booking[]>('/bookings?limit=50&offset=0', 10000);
-  const active = findActive(data);
-  return (
-    <div className="space-y-5">
-      <GuardCard booking={active} loading={loading} />
-      {active?.guard && (
-        <dl className="grid grid-cols-2 gap-3">
-          {[['Site', active.siteName], ['Status', active.status === 'in_progress' ? 'On duty' : 'Assigned'], ['From', active.startDate], ['Until', active.endDate]].map(([k, v]) => (
-            <div key={k} className="rounded-2xl border border-border bg-card p-4"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-1 text-sm font-semibold text-foreground">{v}</dd></div>
-          ))}
-        </dl>
-      )}
-    </div>
-  );
+  return <GuardCard booking={findActive(data)} loading={loading} />;
 }

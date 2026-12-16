@@ -16,5 +16,5 @@ export const statusLabel = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c
 
 export default function Pill({ status, tone, children }: { status?: string; tone?: keyof typeof TONES; children?: React.ReactNode }) {
   const t = TONES[tone ?? STATUS_TONE[status ?? ''] ?? 'mute'];
-  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-bold ${t}`}>{children ?? statusLabel(status ?? '')}</span>;
+  return <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-2xs font-bold ${t}`}>{children ?? statusLabel(status ?? '')}</span>;
 }

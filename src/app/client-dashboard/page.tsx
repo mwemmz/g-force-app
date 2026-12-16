@@ -5,7 +5,7 @@ import { pageUser, requirePage } from '@/server/page-session';
 export default async function ClientDashboardPage() {
   const u = pageUser(await requirePage({ client: true }));
   return (
-    <ClientShell user={u} home description="Your site is protected. Press the red button if you need help.">
+    <ClientShell user={u} title={`Welcome, ${u.fullName.split(' ')[0]}`} description="See who is guarding your site, and reach the control room if you need help.">
       <ClientHome />
     </ClientShell>
   );
