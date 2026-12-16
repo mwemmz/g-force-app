@@ -13,13 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # TODO(security): pin both actions to a full commit SHA (supply-chain hardening). Look up each SHA once with:
-      #   gh api repos/actions/checkout/git/ref/tags/v4 --jq .object.sha
-      #   gh api repos/actions/setup-node/git/ref/tags/v4 --jq .object.sha
-      - uses: actions/checkout@v4
+      # Actions are pinned to full commit SHAs (supply chain). To upgrade, look up the new tag's SHA and update the comment.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm

@@ -1,4 +1,5 @@
 import 'server-only';
+import { randomInt } from 'node:crypto';
 import { hash, verify } from '@node-rs/argon2';
 import QRCode from 'qrcode';
 import { env } from './env';
@@ -111,7 +112,7 @@ const TOO_MANY = new AuthError(429, 'rate_limited', 'Too many attempts. Please w
 const BAD_LOGIN = new AuthError(401, 'invalid_credentials', 'Incorrect email or password.');
 
 async function prune(q: Q) {
-  if (Math.random() < 0.02) await q(`delete from auth_attempts where at < now() - interval '2 days'`);
+  if (randomInt(50) === 0) await q(`delete from auth_attempts where at < now() - interval '2 days'`);
 }
 
 // ---------------- login ----------------
