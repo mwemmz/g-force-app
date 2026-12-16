@@ -13,7 +13,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
-        value: 22
+        value: "22"
       - key: DATABASE_URL        # Neon DIRECT connection string (not the "-pooler" one), ends with ?sslmode=require
         sync: false
       - key: APP_ORIGIN          # e.g. https://g-force-app.onrender.com (no trailing slash); set after the first deploy
