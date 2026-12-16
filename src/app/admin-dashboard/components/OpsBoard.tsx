@@ -47,6 +47,23 @@ export default function OpsBoard({ canCancel }: { canCancel: boolean }) {
     try { await api(path, { body }); await Promise.all([ov.reload(), bk.reload()]); } catch (e) { setErr(errorText(e)); ov.reload(); bk.reload(); }
   };
 
+  const actions = (b: Booking) => (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {b.status === 'requested' && <button className={btnGhost} onClick={() => act(`/bookings/${b.id}/transition`, { action: 'confirm' })}>Confirm</button>}
+      {b.status === 'confirmed' && (
+        <>
+          <select aria-label="Guard to assign" className={`${inputCls} !w-auto !py-1 text-xs`} value={pick[b.id] ?? ''} onChange={(e) => setPick({ ...pick, [b.id]: e.target.value })}>
+            <option value="">Guard</option>{guards.map((g) => <option key={g.id} value={g.id}>{g.fullName}</option>)}
+          </select>
+          <button className={btnGhost} disabled={!pick[b.id]} onClick={() => act(`/bookings/${b.id}/transition`, { action: 'assign', guardId: pick[b.id] })}>Assign</button>
+        </>
+      )}
+      {b.status === 'assigned' && <button className={btnGhost} onClick={() => act(`/bookings/${b.id}/transition`, { action: 'start' })}>Start</button>}
+      {b.status === 'in_progress' && <button className={btnGhost} onClick={() => act(`/bookings/${b.id}/transition`, { action: 'complete' })}>Complete</button>}
+      {canCancel && ['requested', 'confirmed', 'assigned'].includes(b.status) && <button className={btnGhost} onClick={() => { if (confirm('Cancel this booking?')) act(`/bookings/${b.id}/transition`, { action: 'cancel' }); }}>Cancel</button>}
+    </div>
+  );
+
   return (
     <div className="max-w-screen-2xl mx-auto space-y-6">
       <div>
@@ -114,10 +131,20 @@ export default function OpsBoard({ canCancel }: { canCancel: boolean }) {
       </section>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <section className={`${card} overflow-x-auto xl:col-span-2`} aria-label="Bookings">
+        <section className={`${card} xl:col-span-2`} aria-label="Bookings">
           <h2 className={`${cardTitle} mb-3`}>Bookings</h2>
           {bk.data && bk.data.length === 0 && <p className="text-sm text-muted-foreground">No bookings yet.</p>}
-          <table className="w-full min-w-[640px] text-left text-xs">
+          <ul className="space-y-3 md:hidden">
+            {bk.data?.map((b) => (
+              <li key={b.id} className="rounded-xl border border-border bg-muted/40 p-3 text-xs">
+                <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="text-sm font-bold text-foreground">{b.client.company ?? b.client.name}</p><p className="text-muted-foreground">{b.siteName}</p></div><Pill status={b.status} /></div>
+                <p className="mt-2 text-muted-foreground">{b.services.map(serviceLabel).join(', ')} · {b.guardsRequested} guard{b.guardsRequested > 1 ? 's' : ''}</p>
+                <p className="text-muted-foreground">{b.startDate} to {b.endDate}{b.guard ? ` · ${b.guard.name}` : ''}</p>
+                <div className="mt-3">{actions(b)}</div>
+              </li>
+            ))}
+          </ul>
+          <table className="hidden w-full text-left text-xs md:table">
             <thead className="text-muted-foreground"><tr><th className="py-2 pr-3">Client and site</th><th className="pr-3">Services</th><th className="pr-3">Dates</th><th className="pr-3">Status</th><th>Action</th></tr></thead>
             <tbody>
               {bk.data?.map((b) => (
@@ -126,22 +153,7 @@ export default function OpsBoard({ canCancel }: { canCancel: boolean }) {
                   <td className="pr-3 text-muted-foreground">{b.services.map(serviceLabel).join(', ')}<br />{b.guardsRequested} guard{b.guardsRequested > 1 ? 's' : ''}</td>
                   <td className="pr-3 text-muted-foreground whitespace-nowrap">{b.startDate}<br />to {b.endDate}</td>
                   <td className="pr-3"><Pill status={b.status} />{b.guard && <p className="mt-1 text-muted-foreground">{b.guard.name}</p>}</td>
-                  <td>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {b.status === 'requested' && <button className={btnGhost} onClick={() => act(`/bookings/${b.id}/transition`, { action: 'confirm' })}>Confirm</button>}
-                      {b.status === 'confirmed' && (
-                        <>
-                          <select aria-label="Guard to assign" className={`${inputCls} !w-auto !py-1 text-xs`} value={pick[b.id] ?? ''} onChange={(e) => setPick({ ...pick, [b.id]: e.target.value })}>
-                            <option value="">Guard</option>{guards.map((g) => <option key={g.id} value={g.id}>{g.fullName}</option>)}
-                          </select>
-                          <button className={btnGhost} disabled={!pick[b.id]} onClick={() => act(`/bookings/${b.id}/transition`, { action: 'assign', guardId: pick[b.id] })}>Assign</button>
-                        </>
-                      )}
-                      {b.status === 'assigned' && <button className={btnGhost} onClick={() => act(`/bookings/${b.id}/transition`, { action: 'start' })}>Start</button>}
-                      {b.status === 'in_progress' && <button className={btnGhost} onClick={() => act(`/bookings/${b.id}/transition`, { action: 'complete' })}>Complete</button>}
-                      {canCancel && ['requested', 'confirmed', 'assigned'].includes(b.status) && <button className={btnGhost} onClick={() => { if (confirm('Cancel this booking?')) act(`/bookings/${b.id}/transition`, { action: 'cancel' }); }}>Cancel</button>}
-                    </div>
-                  </td>
+                  <td>{actions(b)}</td>
                 </tr>
               ))}
             </tbody>
