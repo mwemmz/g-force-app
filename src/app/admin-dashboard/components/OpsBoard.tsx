@@ -54,7 +54,7 @@ export default function OpsBoard({ canCancel }: { canCancel: boolean }) {
   return (
     <div className="max-w-screen-2xl mx-auto space-y-6">
       <div>
-        <span className="flex items-center gap-1.5 text-xs text-danger font-bold uppercase tracking-wider"><span className="w-2.5 h-2.5 rounded-full bg-danger animate-pulse" />Control room</span>
+        <span className="flex items-center gap-1.5 text-xs text-danger font-bold uppercase tracking-wider"><span className="w-2.5 h-2.5 rounded-full bg-danger-solid motion-safe:animate-pulse" />Control room</span>
         <h1 className="text-2xl font-extrabold text-foreground tracking-tight">Operations</h1>
       </div>
       <ErrorNote text={err ?? ov.error} />

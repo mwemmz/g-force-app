@@ -48,10 +48,10 @@ export default function ClientSOSButton() {
   }
 
   return (
-    <section className="rounded-2xl border border-danger/30 bg-card p-5 space-y-4" aria-label="Emergency">
-      <div><h2 className="text-lg font-extrabold text-foreground">Emergency</h2><p className="text-xs text-muted-foreground">Choose what is happening, then press the button. We share your location only when you press it.</p></div>
+    <section className="space-y-4 rounded-xl border border-danger/30 bg-card p-5 shadow-[0_1px_2px_rgba(13,24,48,0.06),0_1px_3px_rgba(13,24,48,0.08)]" aria-label="Emergency">
+      <div><h2 className="flex items-center gap-2 text-lg font-extrabold text-foreground"><AlertTriangle size={18} className="text-danger" aria-hidden />Emergency</h2><p className="text-xs text-muted-foreground">Choose what is happening, then press the button. We share your location only when you press it.</p></div>
       {open ? (
-        <div role="status" className="rounded-xl border border-danger/40 bg-danger/10 p-4">
+        <div role="status" className="rounded-lg border border-danger/40 bg-danger/10 p-4">
           <div className="flex items-center gap-2"><Pill status={open.status} /><span className="text-xs text-muted-foreground">Raised {fmtDateTime(open.triggeredAt)}</span></div>
           <p className="mt-2 text-sm font-bold text-foreground">{open.status === 'triggered' ? 'Waiting for the control room to pick this up...' : open.status === 'acknowledged' ? 'The control room has your alert and is arranging help.' : `A guard${open.guard ? ` (${open.guard.name})` : ''} is on the way.`}</p>
         </div>
@@ -60,16 +60,16 @@ export default function ClientSOSButton() {
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Type of emergency">
             {TYPES.map((t) => { const Icon = t.icon; return (
               <button key={t.id} role="radio" aria-checked={type === t.id} onClick={() => setType(t.id)} disabled={count !== null}
-                className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${type === t.id ? 'border-danger bg-danger/10 text-danger' : 'border-border text-muted-foreground'}`}><Icon size={15} />{t.label}</button>); })}
+                className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 ease-strong active:scale-[0.97] disabled:opacity-60 ${type === t.id ? 'border-danger bg-danger/10 text-danger' : 'border-border text-muted-foreground hover:text-foreground'}`}><Icon size={15} aria-hidden />{t.label}</button>); })}
           </div>
           {count === null ? (
-            <button onClick={start} className="w-full rounded-2xl bg-danger py-5 text-lg font-extrabold text-white shadow-lg shadow-danger/30 active:scale-[0.98]">SEND EMERGENCY ALERT</button>
+            <button onClick={start} className="min-h-16 w-full rounded-xl bg-danger-solid py-5 text-lg font-extrabold tracking-wide text-white transition-[transform,opacity] duration-150 ease-strong hover:opacity-90 active:scale-[0.97]">SEND EMERGENCY ALERT</button>
           ) : (
-            <button onClick={stop} className="flex w-full items-center justify-center gap-3 rounded-2xl border-2 border-danger py-5 text-lg font-extrabold text-danger"><X size={20} />Sending in {count}... tap to cancel</button>
+            <button onClick={stop} className="flex min-h-16 w-full items-center justify-center gap-3 rounded-xl border-2 border-danger py-5 text-lg font-extrabold text-danger transition-transform duration-150 ease-strong active:scale-[0.97]"><X size={20} />Sending in {count}... tap to cancel</button>
           )}
         </>
       )}
-      {msg && <p role="status" className="text-xs text-foreground">{msg}</p>}
+      {msg && <p role="status" className="rounded-lg bg-muted px-3 py-2 text-xs text-foreground">{msg}</p>}
     </section>
   );
 }

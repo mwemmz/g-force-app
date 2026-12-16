@@ -12,6 +12,8 @@ Before -> after (baseline compare): 0 new, 1 resolved by code, 1 false positive 
 
 Dependencies: `npm audit --omit=dev` found 0 vulnerabilities. Dev-only advisories remain in the eslint 8 chain.
 
-Not run: gitleaks (git history), osv-scanner, semgrep, trivy/actionlint/zizmor, OWASP ZAP, `authz_matrix.py` and `active_check.py` (access control is covered by the in-repo role x endpoint and IDOR tests instead), any test of the deployed Render site, independent penetration test.
+Also run: zizmor (offline) on the CI workflow, no findings; detect-secrets over all files, 9 hits, all false positives (code alphabets, fake test passwords, a public TOTP test vector); a grep of git history for common key and private-key patterns, no matches.
+
+Not run: gitleaks (git history), osv-scanner, semgrep, trivy, OWASP ZAP, `authz_matrix.py` and `active_check.py` (access control is covered by the in-repo role x endpoint and IDOR tests instead), any test of the deployed Render site, independent penetration test.
 
 Residual risk: see `SECURITY-REPORT.md` (hosting and data residency, SMS provider, email verification and password reset not built, rate limiting depends on the proxy's `X-Forwarded-For`). This record is not a claim that the system is secure.

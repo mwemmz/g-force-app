@@ -3,60 +3,61 @@
 @tailwind utilities;
 
 :root {
-  --background: #030706; /* Noir */
-  --foreground: #F9F5ED; /* Bone */
-  --primary: #6196aa;    /* Steel */
-  --primary-foreground: #030706;
-  --secondary: #20394a;  /* Denim */
-  --secondary-foreground: #F9F5ED;
-  --accent: #6196aa;     /* Steel */
-  --accent-foreground: #030706;
-  --muted: #12222d;      /* Dark Denim */
-  --muted-foreground: #C9CCC3; /* Concrete */
-  --card: #0c161d;       /* Noir-Denim Dark Surface */
-  --card-foreground: #F9F5ED;
-  --sidebar: #20394a;    /* Denim Left Panel */
-  --sidebar-foreground: #F9F5ED;
-  --border: #20394a;     /* Denim Border */
-  --input: #12222d;
-  --ring: #6196aa;
-  --radius: 0.75rem;
-  --font-sans: 'Manrope', sans-serif;
+  /* Control room and sign-in: dark navy, taken from the G Force website palette. */
+  --background: #05080f;
+  --foreground: #eef2f8;
+  --primary: #f4b400;            /* gold: the single interactive accent on dark */
+  --primary-foreground: #05080f;
+  --secondary: #13203c;
+  --secondary-foreground: #eef2f8;
+  --accent: #f4b400;
+  --accent-foreground: #05080f;
+  --muted: #0d1830;
+  --muted-foreground: #9fb0c8;
+  --card: #0a1322;
+  --card-foreground: #eef2f8;
+  --sidebar: #0a1322;
+  --sidebar-foreground: #eef2f8;
+  --border: #1d2c4a;
+  --input: #0d1830;
+  --ring: #f4b400;
+  --radius: 10px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
-  --positive: #10B981;
-  --positive-bg: #064e3b;
-  --warning: #F59E0B;
-  --warning-bg: #78350f;
-  --danger: #EF4444;     /* Bold High-Alert RED for Emergency & SOS */
-  --danger-bg: #7f1d1d;
-  --info: #6196aa;
-  --info-bg: #20394a;
+  /* Red is reserved for emergencies and destructive actions. */
+  --danger: #ff6b61;             /* text and borders on dark */
+  --danger-solid: #e2231a;       /* fills that carry white text */
+  --positive: #3ccf91;
+  --warning: #f4b400;
+  --info: #7fb0e8;
+
+  --chrome: #0a1322;
+  --chrome-border: #1d2c4a;
 }
 
 .client-dashboard {
-  --background: #f5faf8;
-  --foreground: #19312d;
-  --primary: #197d70;
+  /* Client app: light content under the same navy bar, like the website. */
+  --background: #f4f7fc;
+  --foreground: #1a2437;
+  --primary: #13203c;
   --primary-foreground: #ffffff;
-  --secondary: #dceee9;
-  --secondary-foreground: #19312d;
-  --accent: #d28a33;
+  --secondary: #e6ecf6;
+  --secondary-foreground: #1a2437;
+  --accent: #13203c;
   --accent-foreground: #ffffff;
-  --muted: #edf5f2;
-  --muted-foreground: #66807b;
+  --muted: #eef2f9;
+  --muted-foreground: #5b6b84;
   --card: #ffffff;
-  --card-foreground: #19312d;
-  --border: #d7e7e2;
-  --input: #f8fcfb;
-  --ring: #197d70;
-  --positive: #16805e;
-  --positive-bg: #e3f5ed;
-  --warning: #b86b09;
-  --warning-bg: #fff2d8;
-  --danger: #d9363e;
-  --danger-bg: #fee8e8;
-  --info: #367c9c;
-  --info-bg: #e6f2f7;
+  --card-foreground: #1a2437;
+  --border: #dbe3f0;
+  --input: #ffffff;
+  --ring: #13203c;
+  --danger: #c81e15;
+  --danger-solid: #c81e15;
+  --positive: #177245;
+  --warning: #8a5a00;
+  --info: #2b5f9e;
 }
 
 @layer base {
@@ -70,11 +71,18 @@
     color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
     -moz-osx-font-smoothing: grayscale;
   }
 
   html {
     scroll-behavior: smooth;
+  }
+
+  /* Visible keyboard focus everywhere. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 
   h1, h2, h3, h4, h5, h6, p {
@@ -123,7 +131,7 @@
   }
 
   .fade-in {
-    animation: fade-in 0.3s ease-out;
+    animation: fade-in 0.2s var(--ease-out);
   }
 
   @keyframes fade-in {
@@ -132,7 +140,7 @@
   }
 
   .slide-up {
-    animation: slide-up 0.25s ease-out;
+    animation: slide-up 0.22s var(--ease-out);
   }
 
   @keyframes slide-up {
@@ -177,5 +185,15 @@
   .grid-dots {
     background-image: radial-gradient(circle, #30363d 1px, transparent 1px);
     background-size: 24px 24px;
+  }
+}
+
+/* Reduced motion: no movement, keep fades. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

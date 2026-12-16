@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 export default function NotFound() {
   return (
-    <main className="min-h-screen grid place-items-center bg-background px-6 text-center">
+    <main className="min-h-[100dvh] grid place-items-center bg-background px-6 text-center">
       <div>
         <p className="text-sm font-semibold text-primary">404</p>
         <h1 className="mt-2 text-3xl font-bold text-foreground">Page not found</h1>

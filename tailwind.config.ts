@@ -1,15 +1,30 @@
 import type { Config } from 'tailwindcss';
 
+// Colours come from CSS variables so each screen can switch theme. This helper keeps Tailwind's opacity
+// shorthand (bg-danger/10) working with them.
+const v = (name: string): string => `color-mix(in srgb, var(--${name}) calc(<alpha-value> * 100%), transparent)`;
+
 const config: Config = {
   content: ['./src/**/*.{js,ts,jsx,tsx,mdx}'],
-  theme: { extend: {
-    colors: {
-      background: 'var(--background)', foreground: 'var(--foreground)', primary: 'var(--primary)', 'primary-foreground': 'var(--primary-foreground)',
-      secondary: 'var(--secondary)', 'secondary-foreground': 'var(--secondary-foreground)', muted: 'var(--muted)', 'muted-foreground': 'var(--muted-foreground)',
-      card: 'var(--card)', 'card-foreground': 'var(--card-foreground)', border: 'var(--border)', input: 'var(--input)', ring: 'var(--ring)',
-      positive: 'var(--positive)', warning: 'var(--warning)', danger: 'var(--danger)', info: 'var(--info)'
-    }, borderRadius: { DEFAULT: 'var(--radius)' }
-  } }, plugins: []
+  // Hover styles apply only on devices that really hover, so a tap on a phone never leaves a stuck hover state.
+  future: { hoverOnlyWhenSupported: true },
+  theme: {
+    extend: {
+      colors: {
+        background: v('background'), foreground: v('foreground'), primary: v('primary'), 'primary-foreground': v('primary-foreground'),
+        secondary: v('secondary'), 'secondary-foreground': v('secondary-foreground'), muted: v('muted'), 'muted-foreground': v('muted-foreground'),
+        card: v('card'), 'card-foreground': v('card-foreground'), border: v('border'), input: v('input'), ring: v('ring'),
+        positive: v('positive'), warning: v('warning'), danger: v('danger'), 'danger-solid': v('danger-solid'), info: v('info'),
+        // Fixed dark navy used for the top bar and side bar in both themes.
+        chrome: v('chrome'), 'chrome-border': v('chrome-border'),
+      },
+      // One corner scale for the whole app: controls 10px, cards and panels 14px, pills fully round.
+      borderRadius: { none: '0', sm: '6px', DEFAULT: '10px', md: '10px', lg: '10px', xl: '14px', '2xl': '14px', '3xl': '14px', full: '9999px' },
+      fontSize: { '2xs': ['0.75rem', { lineHeight: '1rem' }] },
+      transitionTimingFunction: { strong: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+    },
+  },
+  plugins: [],
 };
 
 export default config;
