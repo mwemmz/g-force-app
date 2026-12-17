@@ -39,7 +39,7 @@ export default function MfaScreen({ step: first, name }: { step: Step; name: str
   return (
     <div className="relative isolate flex min-h-[100dvh] items-center justify-center bg-background p-6">
       <Image src={IMG.mfa.src} alt="" fill priority sizes="100vw" className="-z-20 object-cover" style={{ objectPosition: IMG.mfa.position }} />
-      <div aria-hidden className="absolute inset-0 -z-10 bg-[#05080f]/80" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[#05080f]/45" />
       <div className="w-full max-w-md bg-card border border-border rounded-2xl p-6 sm:p-8 space-y-5">
         <div>
           <h1 className="text-xl font-extrabold text-foreground">

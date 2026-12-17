@@ -7,7 +7,7 @@ export default function PageHero({ img, title, sub, children, className = '' }: 
   return (
     <header className={`relative isolate flex min-h-[132px] items-end justify-between gap-4 overflow-hidden rounded-xl border border-white/10 bg-[#070d1b] p-4 lg:min-h-[180px] lg:p-6 ${className}`}>
       <Image src={img.src} alt="" fill sizes="(min-width: 1024px) 70vw, 100vw" className="-z-20 object-cover" style={{ objectPosition: img.position }} />
-      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-[#070d1b]/95 via-[#070d1b]/65 to-[#070d1b]/10" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-[#070d1b]/80 via-[#070d1b]/35 to-transparent" />
       <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-t from-[#070d1b]/80 to-transparent" />
       <div className="min-w-0">
         <h1 className="font-display text-xl sm:text-2xl font-extrabold leading-tight tracking-tight text-white lg:text-4xl">{title}</h1>
