@@ -12,6 +12,7 @@
     "db:schema": "tsx --conditions=react-server scripts/export-schema.ts",
     "db:migrate": "tsx --conditions=react-server scripts/migrate.ts",
     "user:create": "tsx --conditions=react-server scripts/create-user.ts",
+    "seed:demo": "tsx --conditions=react-server scripts/seed-demo.ts",
     "audit:deps": "npm audit --omit=dev --audit-level=high"
   },
   "dependencies": {
