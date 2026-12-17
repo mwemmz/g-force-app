@@ -8,30 +8,31 @@ import { avg, firstResponse, fmtSec, initials, isoDay, type Alert } from '@/lib/
 import { WeekBars } from '@/components/charts';
 import { findActive, type Booking } from './ClientGuardStatus';
 import ClientSOSButton from './ClientSOSButton';
+import PhotoPanel from '@/components/PhotoPanel';
 
 const DAY = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const COVER = ['in_progress', 'assigned'];
 
 type Tone = 'white' | 'dark' | 'gold';
 const TONE: Record<Tone, string> = {
-  white: 'bg-white text-[#0a1322]',
-  dark: 'bg-[#1a2b52] text-white',
-  gold: 'bg-[#f4b400] text-[#05080f]',
+  white: 'gf-panel text-white',
+  dark: 'gf-panel text-white',
+  gold: 'gf-panel text-white',
 };
 function StatCard({ tone, icon: Icon, label, value, sub, href }: { tone: Tone; icon: React.ElementType; label: string; value: string; sub: string; href: string }) {
-  const chip = tone === 'dark' ? 'bg-white text-[#0a1322]' : 'bg-[#0a1322] text-[#f4b400]';
+  const chip = 'bg-[#f4b400]/15 text-[#f4b400]';
   return (
-    <Link href={href} className={`flex min-h-[132px] flex-col justify-between rounded-3xl p-4 transition-transform duration-150 ease-strong active:scale-[0.97] ${TONE[tone]}`}>
+    <Link href={href} className={`flex min-h-[132px] flex-col justify-between rounded-xl p-4 transition-transform duration-150 ease-strong active:scale-[0.97] ${TONE[tone]}`}>
       <div className="flex items-center gap-2.5">
-        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${chip}`}><Icon size={17} aria-hidden /></span>
+        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${chip}`}><Icon size={17} aria-hidden /></span>
         <span className="min-w-0 text-sm font-bold leading-tight">{label}</span>
       </div>
       <div className="flex items-end justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate font-display text-2xl font-extrabold leading-tight">{value}</p>
-          <p className={`truncate text-2xs ${tone === 'dark' ? 'text-white/70' : 'text-black/60'}`}>{sub}</p>
+          <p className={`truncate font-display text-2xl font-extrabold leading-tight ${tone === 'gold' ? 'text-[#f4b400]' : ''}`}>{value}</p>
+          <p className={`truncate text-2xs text-white/60`}>{sub}</p>
         </div>
-        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${tone === 'dark' ? 'bg-white/10 text-white' : 'bg-black/10'}`}><ArrowUpRight size={14} aria-hidden /></span>
+        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/10 text-white`}><ArrowUpRight size={14} aria-hidden /></span>
       </div>
     </Link>
   );
@@ -59,15 +60,15 @@ export default function ClientHome({ name }: { name: string }) {
 
   return (
     <div className="space-y-6 lg:grid lg:grid-cols-3 lg:items-start lg:gap-6 lg:space-y-0">
-      <section aria-label="Protection this week" className="gf-panel p-4 pb-5 lg:col-span-2 lg:p-6">
+      <PhotoPanel label="Protection this week" src="/images/home.jpg" position="70% 30%" className="p-4 pb-5 lg:col-span-2 lg:p-6">
         <div className="flex items-center justify-between">
           <Link href="/client-dashboard/profile" aria-label="Your profile" className="grid h-11 w-11 place-items-center rounded-full bg-[#f4b400] text-sm font-extrabold text-[#05080f] transition-transform duration-150 ease-strong active:scale-[0.94]">{initials(name)}</Link>
-          <Link href="/client-dashboard/alerts" aria-label="Alerts" className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#0a1322] transition-transform duration-150 ease-strong active:scale-[0.94]"><Bell size={19} aria-hidden /></Link>
+          <Link href="/client-dashboard/alerts" aria-label="Alerts" className="grid h-11 w-11 place-items-center rounded-lg border border-white/20 bg-black/30 text-white transition-transform duration-150 ease-strong active:scale-[0.94]"><Bell size={19} aria-hidden /></Link>
         </div>
         <div className="mt-4 flex items-center gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[#0a1322]"><Shield size={20} aria-hidden /></span>
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-white/20 bg-black/30 text-white"><Shield size={20} aria-hidden /></span>
           <div className="min-w-0">
-            <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-white">{b.loading ? '...' : `${onDuty} guard${onDuty === 1 ? '' : 's'} on duty`}</h1>
+            <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-white lg:text-4xl">{b.loading ? '...' : `${onDuty} guard${onDuty === 1 ? '' : 's'} on duty`}</h1>
             <p className="flex items-center gap-1.5 text-2xs text-muted-foreground"><span className="grid h-4 w-4 place-items-center rounded-full bg-white/15"><Clock size={9} aria-hidden /></span>Hello, {first}. {weekAlerts} alert{weekAlerts === 1 ? '' : 's'} in the last 7 days</p>
           </div>
         </div>
@@ -76,10 +77,10 @@ export default function ClientHome({ name }: { name: string }) {
           <p className="mt-3 flex items-center justify-center gap-4 text-2xs text-muted-foreground"><span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-white" />Guards on duty</span><span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#f4b400]" />Alerts</span></p>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <a href="#emergency-sos" className="flex h-14 items-center gap-3 rounded-full bg-danger-solid pl-3 pr-4 text-sm font-extrabold text-white transition-transform duration-150 ease-strong active:scale-[0.97]"><span className="grid h-9 w-9 place-items-center rounded-full bg-black/25"><Siren size={18} aria-hidden /></span>Emergency</a>
-          <Link href="/client-dashboard/bookings#request" className="flex h-14 items-center gap-3 rounded-full bg-white pl-3 pr-4 text-sm font-extrabold text-[#0a1322] transition-transform duration-150 ease-strong active:scale-[0.97]"><span className="grid h-9 w-9 place-items-center rounded-full bg-[#0a1322] text-[#f4b400]"><Plus size={18} aria-hidden /></span>Book guard</Link>
+          <a href="#emergency-sos" className="flex h-14 items-center gap-3 rounded-lg bg-danger-solid pl-3 pr-4 text-sm font-extrabold text-white transition-transform duration-150 ease-strong active:scale-[0.97]"><span className="grid h-9 w-9 place-items-center rounded-md bg-black/25"><Siren size={18} aria-hidden /></span>Emergency</a>
+          <Link href="/client-dashboard/bookings#request" className="flex h-14 items-center gap-3 rounded-lg bg-[#f4b400] pl-3 pr-4 text-sm font-extrabold text-[#05080f] transition-transform duration-150 ease-strong active:scale-[0.97]"><span className="grid h-9 w-9 place-items-center rounded-md bg-black/15 text-[#05080f]"><Plus size={18} aria-hidden /></span>Book guard</Link>
         </div>
-      </section>
+      </PhotoPanel>
 
       <div id="emergency-sos" className="scroll-mt-6 lg:col-span-1"><ClientSOSButton /></div>
 

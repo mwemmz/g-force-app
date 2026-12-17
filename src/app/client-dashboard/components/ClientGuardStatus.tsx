@@ -1,5 +1,6 @@
 'use client';
 
+import PhotoPanel from '@/components/PhotoPanel';
 import React from 'react';
 import Link from 'next/link';
 import { CalendarClock, MapPin, MessageSquare, Phone, ShieldCheck, ShieldOff, Siren } from 'lucide-react';
@@ -12,11 +13,11 @@ export type Booking = { id: string; status: string; services: string[]; siteName
 export const findActive = (data: Booking[] | null | undefined) => data?.find((b) => ['in_progress', 'assigned'].includes(b.status) && b.guard);
 
 const day = (s: string) => Math.round(+new Date(`${s}T00:00:00`) / 864e5);
-const pill = 'flex h-14 items-center justify-center gap-2 rounded-full text-base font-extrabold transition-transform duration-150 ease-strong active:scale-[0.97]';
+const pill = 'flex h-14 items-center justify-center gap-2 rounded-lg text-base font-extrabold transition-transform duration-150 ease-strong active:scale-[0.97]';
 
 function Tile({ tone, label, value, sub }: { tone: 'white' | 'dark' | 'gold'; label: string; value: string; sub: string }) {
-  const c = tone === 'white' ? 'bg-white text-[#0a1322]' : tone === 'gold' ? 'bg-[#f4b400] text-[#05080f]' : 'bg-[#1a2b52] text-white';
-  return <div className={`rounded-3xl p-4 ${c}`}><p className="text-2xs font-bold opacity-70">{label}</p><p className="mt-3 font-display text-4xl font-extrabold leading-none">{value}</p><p className="mt-1 text-2xs opacity-70">{sub}</p></div>;
+  const c = tone === 'gold' ? 'gf-panel text-[#f4b400]' : 'gf-panel text-white';
+  return <div className={`rounded-xl p-4 ${c}`}><p className="text-2xs font-bold opacity-70">{label}</p><p className="mt-3 font-display text-4xl font-extrabold leading-none">{value}</p><p className="mt-1 text-2xs opacity-70">{sub}</p></div>;
 }
 
 // Guard profile: who is on your site, how to reach them, how far into the booking you are, and what they have handled for you.
@@ -33,7 +34,7 @@ export default function ClientGuardStatus() {
         <span className="grid h-12 w-12 place-items-center rounded-full bg-white/10 text-muted-foreground"><ShieldOff size={22} aria-hidden /></span>
         <h1 className="mt-4 text-2xl font-extrabold text-white">No guard assigned yet</h1>
         <p className="mt-1 text-sm text-muted-foreground">When G-Force assigns a guard to your booking, their name and phone number will appear here.</p>
-        <Link href="/client-dashboard/bookings#request" className="mt-5 inline-flex h-12 items-center rounded-full bg-white px-6 text-sm font-extrabold text-[#0a1322] transition-transform duration-150 ease-strong active:scale-[0.97]">Request a guard</Link>
+        <Link href="/client-dashboard/bookings#request" className="mt-5 inline-flex h-12 items-center rounded-lg bg-white px-6 text-sm font-extrabold text-[#0a1322] transition-transform duration-150 ease-strong active:scale-[0.97]">Request a guard</Link>
       </section>
     );
   }
@@ -50,9 +51,9 @@ export default function ClientGuardStatus() {
 
   return (
     <div className="space-y-6 lg:grid lg:grid-cols-5 lg:items-start lg:gap-6 lg:space-y-0">
-      <section aria-label="Assigned guard" className="gf-panel p-5 lg:col-span-3 lg:p-8">
+      <PhotoPanel label="Assigned guard" src="/images/guard.jpg" position="60% 35%" className="p-5 lg:col-span-3 lg:p-8">
         <div className="flex items-center gap-4 lg:gap-6">
-          <span className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-[#f4b400] text-2xl font-extrabold text-[#05080f] ring-4 ring-[#f4b400]/25 lg:h-28 lg:w-28 lg:text-4xl">{initials(g.name)}</span>
+          <span className="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-[#f4b400] text-2xl font-extrabold text-[#05080f] ring-4 ring-[#f4b400]/25 lg:h-28 lg:w-28 lg:text-4xl">{initials(g.name)}</span>
           <div className="min-w-0">
             <p className="inline-flex items-center gap-2 rounded-full bg-positive/15 px-3 py-1 text-2xs font-bold text-positive"><i className="h-2 w-2 animate-pulse rounded-full bg-positive" />On duty at your site</p>
             <h1 className="mt-2 text-2xl font-extrabold leading-tight text-white lg:text-4xl">{g.name}</h1>
@@ -62,16 +63,16 @@ export default function ClientGuardStatus() {
 
         <div className="mt-6 grid grid-cols-2 gap-3">
           <a href={`tel:${g.phone}`} className={`${pill} bg-[#f4b400] text-[#05080f]`}><Phone size={18} aria-hidden />Call {first}</a>
-          <a href={`sms:${g.phone}`} className={`${pill} bg-white text-[#0a1322]`}><MessageSquare size={18} aria-hidden />Message</a>
+          <a href={`sms:${g.phone}`} className={`${pill} border border-white/25 bg-black/30 text-white`}><MessageSquare size={18} aria-hidden />Message</a>
         </div>
         <p className="mt-2 text-center text-xs text-muted-foreground">{g.phone}</p>
 
-        <div className="mt-6 rounded-3xl bg-white/[0.07] p-4 lg:p-5">
+        <div className="mt-6 rounded-xl bg-white/[0.07] p-4 lg:p-5">
           <div className="flex items-center justify-between gap-3 text-sm"><span className="flex items-center gap-2 font-bold text-white"><CalendarClock size={16} aria-hidden />Shift period</span><span className="text-muted-foreground">{shortDate(main.startDate)} to {shortDate(main.endDate)}</span></div>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10" role="img" aria-label={`${pct} percent of the booking period has passed`}><div className="h-full rounded-full bg-[#f4b400]" style={{ width: `${pct}%` }} /></div>
           <div className="mt-3 flex flex-wrap gap-2">{main.services.map((s) => <span key={s} className="rounded-full bg-white/10 px-3 py-1 text-2xs font-bold text-white">{serviceLabel(s)}</span>)}</div>
         </div>
-      </section>
+      </PhotoPanel>
 
       <div className="space-y-6 lg:col-span-2">
         <div className="grid grid-cols-3 gap-3">

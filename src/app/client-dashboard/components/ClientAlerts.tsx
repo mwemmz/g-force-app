@@ -41,15 +41,15 @@ export default function ClientAlerts() {
         <LineChart pts={pts} fmtV={(n) => fmtSec(Math.round(n))} fmtT={fmtT} summary={`First response time for ${answered.length} answered alert${answered.length === 1 ? '' : 's'} in this period.`} empty="No answered alerts in this period." />
       </div>
 
-      <div role="group" aria-label="Time range" className="mt-3 flex gap-1 rounded-full bg-white/10 p-1.5">
-        {RANGES.map(([id]) => <button key={id} aria-pressed={range === id} onClick={() => setRange(id)} className={`min-h-9 flex-1 rounded-full text-2xs font-bold transition-[background-color,color,transform] duration-150 ease-strong active:scale-[0.96] ${range === id ? 'bg-[#f4b400] text-[#05080f]' : 'text-white/80'}`}>{id}</button>)}
+      <div role="group" aria-label="Time range" className="mt-3 flex gap-1 rounded-lg bg-white/10 p-1.5">
+        {RANGES.map(([id]) => <button key={id} aria-pressed={range === id} onClick={() => setRange(id)} className={`min-h-9 flex-1 rounded-md text-2xs font-bold transition-[background-color,color,transform] duration-150 ease-strong active:scale-[0.96] ${range === id ? 'bg-[#f4b400] text-[#05080f]' : 'text-white/80'}`}>{id}</button>)}
       </div>
 
       </div>
 
       <div className="lg:col-span-2">
       <div role="tablist" aria-label="Details" className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:mt-0">
-        {TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-10 shrink-0 rounded-full px-5 text-sm font-bold transition-[background-color,transform] duration-150 ease-strong active:scale-[0.96] ${tab === t ? 'bg-[#f4b400] text-[#05080f]' : 'bg-white text-[#0a1322]'}`}>{t}</button>)}
+        {TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-10 shrink-0 rounded-lg px-5 text-sm font-bold transition-[background-color,transform] duration-150 ease-strong active:scale-[0.96] ${tab === t ? 'bg-[#f4b400] text-[#05080f]' : 'bg-white text-[#0a1322]'}`}>{t}</button>)}
       </div>
 
       <div role="tabpanel" className="mt-2">

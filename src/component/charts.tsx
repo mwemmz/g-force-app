@@ -11,8 +11,8 @@ export function WeekBars({ labels, white, gold, todayIndex, summary }: { labels:
       {labels.map((l, i) => (
         <div key={i} className="flex flex-1 flex-col items-center gap-2">
           <div className="flex h-24 items-end gap-1 lg:h-44 lg:gap-1.5" aria-hidden>
-            <span className="w-2.5 rounded-full bg-white lg:w-4" style={{ height: h(white[i]), opacity: white[i] ? 1 : 0.22 }} />
-            <span className="w-2.5 rounded-full bg-[#f4b400] lg:w-4" style={{ height: h(gold[i]), opacity: gold[i] ? 1 : 0.22 }} />
+            <span className="w-2 rounded-[2px] bg-white/90 lg:w-3" style={{ height: h(white[i]), opacity: white[i] ? 1 : 0.22 }} />
+            <span className="w-2 rounded-[2px] bg-[#f4b400] lg:w-3" style={{ height: h(gold[i]), opacity: gold[i] ? 1 : 0.22 }} />
           </div>
           <span aria-hidden className={`text-2xs ${i === todayIndex ? 'font-bold text-white' : 'text-muted-foreground'}`}>{l}</span>
         </div>

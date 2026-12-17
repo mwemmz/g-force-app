@@ -1,5 +1,6 @@
 'use client';
 
+import PhotoPanel from '@/components/PhotoPanel';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, CalendarPlus, Phone, Shield } from 'lucide-react';
@@ -14,7 +15,7 @@ type Booking = { id: string; status: string; services: string[]; siteName: strin
 const BUCKETS = { all: null, active: ['in_progress', 'assigned'], waiting: ['requested', 'confirmed'], past: ['done', 'cancelled'] } as const;
 const VIEWS = [['all', 'All'], ['active', 'Active'], ['waiting', 'Waiting'], ['past', 'Past']] as const;
 const today = () => new Date().toISOString().slice(0, 10);
-const pill = 'inline-flex h-12 items-center justify-center rounded-full text-sm font-extrabold transition-transform duration-150 ease-strong active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50';
+const pill = 'inline-flex h-12 items-center justify-center rounded-lg text-sm font-extrabold transition-transform duration-150 ease-strong active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50';
 
 // Elapsed share of the booking period, 0 to 1, from the dates it already has.
 const progress = (s: string, e: string) => { const t = isoDay(new Date()); if (t < s) return 0; if (t > e) return 1; const a = +new Date(s), b = +new Date(e), n = +new Date(t); return b === a ? 1 : (n - a) / (b - a); };
@@ -45,31 +46,31 @@ export default function ClientBookingPanel() {
     if (!confirm('Cancel this request?')) return;
     try { await api(`/bookings/${id}/transition`, { body: { action: 'cancel' } }); reload(); } catch (e) { setErr(errorText(e)); }
   }
-  const tile = 'flex flex-col items-center gap-2 rounded-2xl py-3 text-xs font-bold text-white transition-transform duration-150 ease-strong active:scale-[0.96]';
+  const tile = 'flex flex-col items-center gap-2 rounded-xl py-3 text-xs font-bold text-white transition-transform duration-150 ease-strong active:scale-[0.96]';
 
   return (
     <div className="space-y-6 lg:grid lg:grid-cols-5 lg:items-start lg:gap-6 lg:space-y-0">
-      <section aria-label="Overview" className="gf-panel p-4 pb-5 lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:p-6">
+      <PhotoPanel label="Overview" src="/images/bookings.jpg" position="60% 40%" className="p-4 pb-5 lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:p-6">
         <div className="flex items-center gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[#0a1322]"><Shield size={20} aria-hidden /></span>
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-white/20 bg-black/30 text-white"><Shield size={20} aria-hidden /></span>
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-white">{active.length} guard{active.length === 1 ? '' : 's'} on duty</h1>
             <p className="text-2xs text-muted-foreground">{open} open request{open === 1 ? '' : 's'}</p>
           </div>
         </div>
-        <div className="mt-5 grid grid-cols-3 gap-2 rounded-3xl bg-white/[0.07] p-2">
-          <Link href="/client-dashboard#emergency-sos" className={tile}><span className="grid h-11 w-11 place-items-center rounded-full bg-danger-solid"><AlertTriangle size={19} aria-hidden /></span>Emergency</Link>
-          <a href="#request" className={tile}><span className="grid h-11 w-11 place-items-center rounded-full bg-[#f4b400] text-[#05080f]"><CalendarPlus size={19} aria-hidden /></span>Request</a>
-          {callGuard ? <a href={`tel:${callGuard}`} className={tile}><span className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#0a1322]"><Phone size={19} aria-hidden /></span>Call guard</a>
-            : <Link href="/client-dashboard/assigned-guard" className={tile}><span className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#0a1322]"><Shield size={19} aria-hidden /></span>My guard</Link>}
+        <div className="mt-5 grid grid-cols-3 gap-2 rounded-xl bg-white/[0.07] p-2">
+          <Link href="/client-dashboard#emergency-sos" className={tile}><span className="grid h-11 w-11 place-items-center rounded-lg bg-danger-solid"><AlertTriangle size={19} aria-hidden /></span>Emergency</Link>
+          <a href="#request" className={tile}><span className="grid h-11 w-11 place-items-center rounded-lg bg-[#f4b400] text-[#05080f]"><CalendarPlus size={19} aria-hidden /></span>Request</a>
+          {callGuard ? <a href={`tel:${callGuard}`} className={tile}><span className="grid h-11 w-11 place-items-center rounded-lg bg-white/10 text-white"><Phone size={19} aria-hidden /></span>Call guard</a>
+            : <Link href="/client-dashboard/assigned-guard" className={tile}><span className="grid h-11 w-11 place-items-center rounded-lg bg-white/10 text-white"><Shield size={19} aria-hidden /></span>My guard</Link>}
         </div>
-      </section>
+      </PhotoPanel>
 
       <section aria-label="Your bookings" className="lg:col-span-3 lg:col-start-3 lg:row-span-2 lg:row-start-1">
         <div className="mb-3 space-y-3 px-1">
           <h2 className="text-lg font-extrabold text-white">Your bookings</h2>
           <div className="flex gap-2" role="tablist" aria-label="Show bookings">
-            {VIEWS.map(([id, label]) => <button key={id} role="tab" aria-selected={view === id} onClick={() => setView(id)} className={`min-h-10 rounded-full px-4 text-xs font-bold transition-[background-color,color,transform] duration-150 ease-strong active:scale-[0.96] ${view === id ? 'bg-[#f4b400] text-[#05080f]' : 'bg-white text-[#0a1322]'}`}>{label}</button>)}
+            {VIEWS.map(([id, label]) => <button key={id} role="tab" aria-selected={view === id} onClick={() => setView(id)} className={`min-h-10 rounded-lg px-4 text-xs font-bold transition-[background-color,color,transform] duration-150 ease-strong active:scale-[0.96] ${view === id ? 'bg-[#f4b400] text-[#05080f]' : 'border border-white/20 bg-black/30 text-white'}`}>{label}</button>)}
           </div>
         </div>
         <ErrorNote text={error} />
@@ -77,20 +78,20 @@ export default function ClientBookingPanel() {
         <ul className="grid gap-3 xl:grid-cols-2">
           {shown.map((b) => {
             const live = ['in_progress', 'assigned'].includes(b.status);
-            const ink = live ? 'text-[#05080f]' : 'text-[#0a1322]';
+            const ink = 'text-white';
             return (
-              <li key={b.id} className={`rounded-3xl p-4 ${ink} ${live ? 'bg-[#f4b400]' : 'bg-gradient-to-b from-[#f1f4fa] to-[#c3ccdd]'}`}>
+              <li key={b.id} className={`rounded-xl p-4 ${ink} gf-panel ${live ? '!border-[#f4b400]/60' : ''}`}>
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#0a1322] text-[#f4b400]"><Shield size={18} aria-hidden /></span>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#f4b400]/15 text-[#f4b400]"><Shield size={18} aria-hidden /></span>
                   <div className="min-w-0 flex-1"><p className="truncate text-sm font-extrabold">{b.siteName}</p><p className="truncate text-2xs opacity-70">{b.guardsRequested} guard{b.guardsRequested > 1 ? 's' : ''} · {b.services.map(serviceLabel).join(', ')}</p></div>
-                  <span className="shrink-0 rounded-full bg-[#0a1322] px-3 py-1 text-2xs font-bold text-white">{statusLabel(b.status)}</span>
+                  <span className={`shrink-0 rounded-md px-2.5 py-1 text-2xs font-bold ${live ? 'bg-[#f4b400] text-[#05080f]' : 'bg-white/10 text-white'}`}>{statusLabel(b.status)}</span>
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-black/15 pt-3">
+                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-3">
                   <div><p className="text-2xs opacity-70">Period</p><p className="text-sm font-extrabold">{shortDate(b.startDate)} to {shortDate(b.endDate)}</p></div>
                   <div className="text-right"><p className="text-2xs opacity-70">Guard</p><p className="truncate text-sm font-extrabold">{b.guard ? b.guard.name : 'Not yet'}</p></div>
                 </div>
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/15" role="img" aria-label={`${Math.round(progress(b.startDate, b.endDate) * 100)} percent of the booking period has passed`}><div className="h-full rounded-full bg-[#0a1322]" style={{ width: `${Math.round(progress(b.startDate, b.endDate) * 100)}%` }} /></div>
-                {b.status === 'requested' && <button onClick={() => cancel(b.id)} className="mt-3 inline-flex min-h-10 items-center rounded-full bg-[#0a1322] px-4 text-xs font-bold text-white transition-transform duration-150 ease-strong active:scale-[0.96]">Cancel request</button>}
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10" role="img" aria-label={`${Math.round(progress(b.startDate, b.endDate) * 100)} percent of the booking period has passed`}><div className="h-full rounded-full bg-[#f4b400]" style={{ width: `${Math.round(progress(b.startDate, b.endDate) * 100)}%` }} /></div>
+                {b.status === 'requested' && <button onClick={() => cancel(b.id)} className="mt-3 inline-flex min-h-10 items-center rounded-lg border border-white/25 px-4 text-xs font-bold text-white transition-transform duration-150 ease-strong active:scale-[0.96]">Cancel request</button>}
               </li>
             );
           })}
@@ -103,7 +104,7 @@ export default function ClientBookingPanel() {
           <legend className="mb-2 text-xs font-bold text-foreground">Services</legend>
           <div className="grid gap-2">
             {SERVICES.map((s) => (
-              <label key={s.id} className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl border p-3 text-xs ${sel.includes(s.id) ? 'border-[#f4b400] bg-[#f4b400]/10' : 'border-white/15'}`}>
+              <label key={s.id} className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border p-3 text-xs ${sel.includes(s.id) ? 'border-[#f4b400] bg-[#f4b400]/10' : 'border-white/15'}`}>
                 <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#f4b400]" checked={sel.includes(s.id)} onChange={(e) => setSel(e.target.checked ? [...sel, s.id] : sel.filter((x) => x !== s.id))} />
                 <span><span className="block font-bold text-foreground">{s.label}</span><span className="text-muted-foreground">{s.desc}</span></span>
               </label>
@@ -122,7 +123,7 @@ export default function ClientBookingPanel() {
         <Field label="Notes (optional)"><textarea className={inputCls} rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} maxLength={500} /></Field>
         {est > 0 && <p className="text-xs text-muted-foreground">Rough estimate: about {kwacha(est)} per month (about ${Math.round(est / 20).toLocaleString('en-US')}). The final quote comes from G-Force after review.</p>}
         <ErrorNote text={err} />
-        {done && <p role="status" className="rounded-2xl border border-positive/30 bg-positive/10 px-3 py-2 text-xs text-positive">Request sent. The G-Force team will confirm it.</p>}
+        {done && <p role="status" className="rounded-xl border border-positive/30 bg-positive/10 px-3 py-2 text-xs text-positive">Request sent. The G-Force team will confirm it.</p>}
         <button className={`${pill} w-full bg-[#f4b400] text-[#05080f]`} disabled={busy || sel.length === 0 || !f.endDate}>{busy ? 'Sending...' : 'Send request'}</button>
       </form>
     </div>
