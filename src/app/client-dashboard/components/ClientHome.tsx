@@ -9,8 +9,10 @@ import { avg, firstResponse, fmtSec, initials, type Alert } from '@/lib/clientDa
 import { findActive, type Booking } from './ClientGuardStatus';
 import ClientSOSButton from './ClientSOSButton';
 import type { Pin } from '@/components/SiteMap';
+import Image from 'next/image';
+import { IMG } from '@/lib/imagery';
 
-const SiteMap = dynamic(() => import('@/components/SiteMap'), { ssr: false, loading: () => <div className="h-full w-full animate-pulse bg-[#0a1322]" /> });
+const SiteMap = dynamic(() => import('@/components/SiteMap'), { ssr: false, loading: () => <div className="h-full w-full bg-[#0a1322]" /> });
 
 type Ev = { at: number; icon: React.ElementType; text: string; sub?: string; tone: 'red' | 'gold' | 'green' | 'plain' };
 const TONE = { red: 'bg-danger-solid/20 text-danger', gold: 'bg-[#f4b400]/15 text-[#f4b400]', green: 'bg-positive/15 text-positive', plain: 'bg-white/10 text-white' };
@@ -49,6 +51,7 @@ export default function ClientHome({ name }: { name: string }) {
   return (
     <div className="space-y-5">
       <section aria-label="Map of your site" className="relative h-[62vh] min-h-[420px] overflow-hidden rounded-xl border border-white/10 lg:h-[540px]">
+        <Image src={IMG.mapBackdrop.src} alt="" fill priority sizes="100vw" className="object-cover opacity-60" style={{ objectPosition: IMG.mapBackdrop.position }} />
         <SiteMap pins={pins} label="Map showing your site and recent alerts" className="absolute inset-0" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#070d1b]/90 to-transparent" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#070d1b]/95 to-transparent" />

@@ -1,6 +1,7 @@
 'use client';
 
 import PhotoPanel from '@/components/PhotoPanel';
+import { IMG } from '@/lib/imagery';
 import React from 'react';
 import Link from 'next/link';
 import { CalendarClock, MapPin, MessageSquare, Phone, ShieldCheck, ShieldOff, Siren } from 'lucide-react';
@@ -51,7 +52,7 @@ export default function ClientGuardStatus() {
 
   return (
     <div className="space-y-6 lg:grid lg:grid-cols-5 lg:items-start lg:gap-6 lg:space-y-0">
-      <PhotoPanel label="Assigned guard" src="/images/guard.jpg" position="60% 35%" className="p-5 lg:col-span-3 lg:p-8">
+      <PhotoPanel label="Assigned guard" src={IMG.guard.src} position={IMG.guard.position} className="p-5 lg:col-span-3 lg:p-8">
         <div className="flex items-center gap-4 lg:gap-6">
           <span className="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-[#f4b400] text-2xl font-extrabold text-[#05080f] ring-4 ring-[#f4b400]/25 lg:h-28 lg:w-28 lg:text-4xl">{initials(g.name)}</span>
           <div className="min-w-0">

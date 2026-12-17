@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import { api, errorText } from '@/lib/api';
 import { LogOut } from 'lucide-react';
+import PageHero from '@/components/PageHero';
+import { IMG } from '@/lib/imagery';
 import { ErrorNote, Field, inputCls } from '@/components/ui/Field';
 import type { PageUser } from '@/server/page-session';
 
@@ -17,12 +19,11 @@ export default function ProfilePanel({ user }: { user: PageUser }) {
   }
   return (
     <>
+      <PageHero img={IMG.profile} title={user.fullName} sub={`${user.clientType ?? 'client'} client${user.companyName ? ` · ${user.companyName}` : ''}`}>
+        <div className="grid h-14 w-14 place-items-center rounded-xl bg-[#f4b400] font-extrabold text-[#05080f]">{user.fullName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</div>
+      </PageHero>
       <div className="gf-panel space-y-3 p-5">
-        <div className="flex items-center gap-4">
-          <div className="grid h-14 w-14 place-items-center rounded-full bg-[#f4b400] text-[#05080f] font-extrabold">{user.fullName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</div>
-          <div><h1 className="text-lg font-bold text-foreground">{user.fullName}</h1><p className="text-sm text-muted-foreground capitalize">{user.clientType ?? 'client'} client{user.companyName ? ` · ${user.companyName}` : ''}</p></div>
-        </div>
-        <dl className="grid gap-2 border-t border-border pt-3 text-sm sm:grid-cols-2">
+        <dl className="grid gap-2 text-sm sm:grid-cols-2">
           <div><dt className="text-xs text-muted-foreground">Email</dt><dd className="text-foreground">{user.email}</dd></div>
           <div><dt className="text-xs text-muted-foreground">Phone</dt><dd className="text-foreground">{user.phone ?? '-'}</dd></div>
         </dl>

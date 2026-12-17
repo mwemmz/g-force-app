@@ -1,5 +1,7 @@
 'use client';
 
+import Image from 'next/image';
+import { IMG } from '@/lib/imagery';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, errorText } from '@/lib/api';
@@ -35,7 +37,9 @@ export default function MfaScreen({ step: first, name }: { step: Step; name: str
   const signOut = async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; };
 
   return (
-    <div className="min-h-[100dvh] bg-background flex items-center justify-center p-6">
+    <div className="relative isolate flex min-h-[100dvh] items-center justify-center bg-background p-6">
+      <Image src={IMG.mfa.src} alt="" fill priority sizes="100vw" className="-z-20 object-cover" style={{ objectPosition: IMG.mfa.position }} />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[#05080f]/80" />
       <div className="w-full max-w-md bg-card border border-border rounded-2xl p-6 sm:p-8 space-y-5">
         <div>
           <h1 className="text-xl font-extrabold text-foreground">

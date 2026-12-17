@@ -3,6 +3,7 @@
 import PhotoPanel from '@/components/PhotoPanel';
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
+import { IMG } from '@/lib/imagery';
 import Link from 'next/link';
 import { AlertTriangle, CalendarPlus, Phone, Shield } from 'lucide-react';
 import { api, errorText, kwacha } from '@/lib/api';
@@ -59,7 +60,7 @@ export default function ClientBookingPanel() {
 
   return (
     <div className="space-y-6 lg:grid lg:grid-cols-5 lg:items-start lg:gap-6 lg:space-y-0">
-      <PhotoPanel label="Overview" src="/images/bookings.jpg" position="60% 40%" className="p-4 pb-5 lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:p-6">
+      <PhotoPanel label="Overview" src={IMG.bookings.src} position={IMG.bookings.position} className="p-4 pb-5 lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:p-6">
         <div className="flex items-center gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-white/20 bg-black/30 text-white"><Shield size={20} aria-hidden /></span>
           <div className="min-w-0 flex-1">

@@ -1,5 +1,7 @@
 'use client';
 
+import PageHero from '@/components/PageHero';
+import { IMG } from '@/lib/imagery';
 import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { usePoll } from '@/lib/usePoll';
@@ -31,11 +33,10 @@ export default function ClientAlerts() {
   return (
     <div className="lg:grid lg:grid-cols-5 lg:items-start lg:gap-10">
       <div className="lg:col-span-3">
-      <div className="flex items-center gap-3">
-        <Image src="/homepage.png" alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-full object-cover" />
-        <div className="min-w-0 flex-1"><h1 className="truncate text-xl font-extrabold text-white">Emergency alerts</h1><p className="text-2xs text-muted-foreground">How fast the control room answers you</p></div>
-        <div className="text-right"><p className="font-display text-3xl font-extrabold leading-tight text-white">{loading ? '...' : fmtSec(mean)}</p><p className="flex items-center justify-end gap-1.5 text-2xs text-muted-foreground"><i className="h-1.5 w-1.5 rounded-full bg-[#f4b400]" />average response</p></div>
-      </div>
+      <PageHero img={IMG.alerts} title="Emergency alerts" sub="How fast the control room answers you">
+        <p className="font-display text-3xl font-extrabold leading-tight text-white lg:text-5xl">{loading ? '...' : fmtSec(mean)}</p>
+        <p className="flex items-center justify-end gap-1.5 text-2xs text-white/70"><i className="h-1.5 w-1.5 rounded-full bg-[#f4b400]" />average response</p>
+      </PageHero>
 
       <div className="mt-5">
         <LineChart pts={pts} fmtV={(n) => fmtSec(Math.round(n))} fmtT={fmtT} summary={`First response time for ${answered.length} answered alert${answered.length === 1 ? '' : 's'} in this period.`} empty="No answered alerts in this period." />

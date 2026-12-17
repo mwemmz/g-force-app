@@ -5,12 +5,22 @@ import { useSearchParams } from 'next/navigation';
 import OpsBoard from './OpsBoard';
 import GuardsPanel from './GuardsPanel';
 import UsersPanel from './UsersPanel';
+import PageHero from '@/components/PageHero';
+import { IMG } from '@/lib/imagery';
 
 export default function AdminDashboardClient({ role, canWriteGuards, canCancel }: { role: string; canWriteGuards: boolean; canCancel: boolean }) {
   const tab = useSearchParams().get('tab') ?? 'overview';
   const [, force] = useState(0);
   useEffect(() => { force((n) => n + 1); }, [tab]);
-  if (tab === 'guards') return <GuardsPanel canWrite={canWriteGuards} />;
-  if (tab === 'users' && role === 'admin') return <UsersPanel />;
-  return <OpsBoard canCancel={canCancel} />;
+  const guards = tab === 'guards';
+  const users = tab === 'users' && role === 'admin';
+  const hero = users ? <PageHero img={IMG.users} title="Team accounts" sub="Create staff, reset sign-in and set who is on call" />
+    : guards ? <PageHero img={IMG.guards} title="Guards" sub="Everyone on the roster and where they are posted" />
+    : <PageHero img={IMG.opsBoard} title="Control room" sub="Live alerts, bookings and response times" />;
+  return (
+    <div className="space-y-5">
+      {hero}
+      {users ? <UsersPanel /> : guards ? <GuardsPanel canWrite={canWriteGuards} /> : <OpsBoard canCancel={canCancel} />}
+    </div>
+  );
 }
