@@ -7,7 +7,6 @@ import SignupForm from './SignupForm';
 
 // G-Force theme: deep navy with gold as the accent. Red is kept for emergencies elsewhere in the app.
 const DARK = { '--background': '#05080f', '--card': '#0a1322', '--input': '#0d1830', '--muted': '#0d1830', '--border': '#1d2c4a', '--muted-foreground': '#9fb0c8', '--foreground': '#eef2f8' } as React.CSSProperties;
-const SERIF = 'Georgia, "Times New Roman", ui-serif, serif';
 
 // Form on the left, image and headline on the right. On a phone the image becomes a banner above the form.
 export default function AuthScreen() {
@@ -31,7 +30,7 @@ export default function AuthScreen() {
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#05080f] via-[#0a1322]/55 to-[#0a1322]/10 lg:via-[#0a1322]/40 lg:to-transparent" />
         <div aria-hidden className="absolute inset-y-0 left-0 hidden w-40 bg-gradient-to-r from-[#05080f] to-transparent lg:block" />
         <div className="absolute inset-x-0 bottom-0 p-5 pb-6 lg:p-12 lg:pb-14">
-          <h1 style={{ fontFamily: SERIF }} className="max-w-xl bg-gradient-to-b from-white via-[#e6ecf6] to-[#8fa3c4] bg-clip-text pb-2 text-4xl font-normal leading-[1] tracking-[-0.035em] text-transparent sm:text-5xl lg:text-6xl xl:text-[72px]">Security,<br />one tap away.</h1>
+          <h1 className="max-w-xl bg-gradient-to-b from-white via-[#e6ecf6] to-[#8fa3c4] bg-clip-text pb-2 text-4xl font-extrabold leading-[1] tracking-[-0.04em] text-transparent sm:text-5xl lg:text-6xl xl:text-[72px]">Security,<br />one tap away.</h1>
           <p className="mt-4 hidden max-w-md text-base leading-relaxed text-white/70 lg:block">Book guards, see who is on your site, and alert the control room in an emergency. Staffed day and night.</p>
         </div>
       </aside>

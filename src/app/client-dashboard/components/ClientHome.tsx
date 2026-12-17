@@ -28,7 +28,7 @@ function StatCard({ tone, icon: Icon, label, value, sub, href }: { tone: Tone; i
       </div>
       <div className="flex items-end justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-xl font-extrabold leading-tight">{value}</p>
+          <p className="truncate font-display text-2xl font-extrabold leading-tight">{value}</p>
           <p className={`truncate text-2xs ${tone === 'dark' ? 'text-white/70' : 'text-black/60'}`}>{sub}</p>
         </div>
         <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${tone === 'dark' ? 'bg-white/10 text-white' : 'bg-black/10'}`}><ArrowUpRight size={14} aria-hidden /></span>

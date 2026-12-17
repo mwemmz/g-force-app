@@ -83,7 +83,7 @@ export default function OpsBoard({ canCancel }: { canCancel: boolean }) {
           ].map(({ label, value, note, hot, warn, icon: Icon }) => (
             <div key={label} className={`rounded-2xl border p-4 ${hot ? 'border-danger/40 bg-danger/10' : 'border-border bg-card'}`}>
               <div className="flex items-center justify-between text-xs text-muted-foreground"><span>{label}</span><Icon size={15} className={hot ? 'text-danger' : warn ? 'text-warning' : 'text-primary'} aria-hidden /></div>
-              <p className={`mt-2 text-3xl font-extrabold tabular-nums ${hot ? 'text-danger' : 'text-foreground'}`}>{value}</p>
+              <p className={`mt-2 font-display text-4xl font-extrabold tabular-nums ${hot ? 'text-danger' : 'text-foreground'}`}>{value}</p>
               <p className="mt-0.5 text-2xs text-muted-foreground">{note}</p>
             </div>
           ))}

@@ -34,7 +34,7 @@ export default function ClientAlerts() {
       <div className="flex items-center gap-3">
         <Image src="/homepage.png" alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-full object-cover" />
         <div className="min-w-0 flex-1"><h1 className="truncate text-xl font-extrabold text-white">Emergency alerts</h1><p className="text-2xs text-muted-foreground">How fast the control room answers you</p></div>
-        <div className="text-right"><p className="text-2xl font-extrabold leading-tight text-white">{loading ? '...' : fmtSec(mean)}</p><p className="flex items-center justify-end gap-1.5 text-2xs text-muted-foreground"><i className="h-1.5 w-1.5 rounded-full bg-[#f4b400]" />average response</p></div>
+        <div className="text-right"><p className="font-display text-3xl font-extrabold leading-tight text-white">{loading ? '...' : fmtSec(mean)}</p><p className="flex items-center justify-end gap-1.5 text-2xs text-muted-foreground"><i className="h-1.5 w-1.5 rounded-full bg-[#f4b400]" />average response</p></div>
       </div>
 
       <div className="mt-5">

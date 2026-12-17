@@ -16,7 +16,7 @@ const pill = 'flex h-14 items-center justify-center gap-2 rounded-full text-base
 
 function Tile({ tone, label, value, sub }: { tone: 'white' | 'dark' | 'gold'; label: string; value: string; sub: string }) {
   const c = tone === 'white' ? 'bg-white text-[#0a1322]' : tone === 'gold' ? 'bg-[#f4b400] text-[#05080f]' : 'bg-[#1a2b52] text-white';
-  return <div className={`rounded-3xl p-4 ${c}`}><p className="text-2xs font-bold opacity-70">{label}</p><p className="mt-3 text-3xl font-extrabold leading-none">{value}</p><p className="mt-1 text-2xs opacity-70">{sub}</p></div>;
+  return <div className={`rounded-3xl p-4 ${c}`}><p className="text-2xs font-bold opacity-70">{label}</p><p className="mt-3 font-display text-4xl font-extrabold leading-none">{value}</p><p className="mt-1 text-2xs opacity-70">{sub}</p></div>;
 }
 
 // Guard profile: who is on your site, how to reach them, how far into the booking you are, and what they have handled for you.
