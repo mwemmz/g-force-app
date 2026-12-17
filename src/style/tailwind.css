@@ -35,28 +35,30 @@
   --chrome-border: #1d2c4a;
 }
 
-/* The client app is light, like the G Force website: easy to read in daylight, with the navy bar on top. */
+/* The client app: deep navy panels, gold accents, white buttons. Red stays for emergencies only. */
 .client-dashboard {
-  --background: #f4f7fc;
-  --foreground: #1a2437;
-  --primary: #13203c;
-  --primary-foreground: #ffffff;
-  --secondary: #e6ecf6;
-  --secondary-foreground: #1a2437;
-  --accent: #13203c;
-  --accent-foreground: #ffffff;
-  --muted: #eef2f9;
-  --muted-foreground: #5b6b84;
-  --card: #ffffff;
-  --card-foreground: #1a2437;
-  --border: #dbe3f0;
-  --input: #ffffff;
-  --ring: #13203c;
-  --danger: #c81e15;
-  --danger-solid: #c81e15;
-  --positive: #177245;
-  --warning: #8a5a00;
-  --info: #2b5f9e;
+  --background: #070d1b;
+  --foreground: #f2f5fb;
+  --primary: #f4b400;
+  --primary-foreground: #05080f;
+  --secondary: #1a2b52;
+  --secondary-foreground: #f2f5fb;
+  --accent: #f4b400;
+  --accent-foreground: #05080f;
+  --muted: #14233f;
+  --muted-foreground: #a3b3cc;
+  --card: #101c36;
+  --card-foreground: #f2f5fb;
+  --border: #2a3d68;
+  --input: #0d1830;
+  --ring: #f4b400;
+  --danger: #ff7a70;
+  --danger-solid: #e2231a;
+  --positive: #3ccf91;
+  --warning: #f4b400;
+  --info: #8bb8ee;
+  background-image: linear-gradient(180deg, #11224d 0%, #0a1430 38%, #070d1b 100%);
+  background-attachment: fixed;
 }
 
 @layer base {
@@ -86,6 +88,15 @@
 
   h1, h2, h3, h4, h5, h6, p {
     margin: 0;
+  }
+}
+
+@layer components {
+  /* Large rounded panel used on the client screens. */
+  .gf-panel {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 28px;
   }
 }
 

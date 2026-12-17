@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import { api, errorText } from '@/lib/api';
-import { ErrorNote, Field, btnPrimary, inputCls } from '@/components/ui/Field';
+import { LogOut } from 'lucide-react';
+import { ErrorNote, Field, inputCls } from '@/components/ui/Field';
 import type { PageUser } from '@/server/page-session';
 
 export default function ProfilePanel({ user }: { user: PageUser }) {
@@ -16,10 +17,10 @@ export default function ProfilePanel({ user }: { user: PageUser }) {
   }
   return (
     <>
-      <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+      <div className="gf-panel space-y-3 p-5">
         <div className="flex items-center gap-4">
-          <div className="grid h-14 w-14 place-items-center rounded-full bg-primary/15 text-primary font-extrabold">{user.fullName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</div>
-          <div><h2 className="text-lg font-bold text-foreground">{user.fullName}</h2><p className="text-sm text-muted-foreground capitalize">{user.clientType ?? 'client'} client{user.companyName ? ` · ${user.companyName}` : ''}</p></div>
+          <div className="grid h-14 w-14 place-items-center rounded-full bg-[#f4b400] text-[#05080f] font-extrabold">{user.fullName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</div>
+          <div><h1 className="text-lg font-bold text-foreground">{user.fullName}</h1><p className="text-sm text-muted-foreground capitalize">{user.clientType ?? 'client'} client{user.companyName ? ` · ${user.companyName}` : ''}</p></div>
         </div>
         <dl className="grid gap-2 border-t border-border pt-3 text-sm sm:grid-cols-2">
           <div><dt className="text-xs text-muted-foreground">Email</dt><dd className="text-foreground">{user.email}</dd></div>
@@ -27,14 +28,15 @@ export default function ProfilePanel({ user }: { user: PageUser }) {
         </dl>
         <p className="text-xs text-muted-foreground">G-Force keeps only your name, phone, email and site details, plus your location when you press an emergency button. To correct or remove your data, contact the G-Force office.</p>
       </div>
-      <form onSubmit={save} className="rounded-2xl border border-border bg-card p-5 space-y-4">
+      <form onSubmit={save} className="gf-panel space-y-4 p-5">
         <h2 className="text-lg font-bold text-foreground">Change password</h2>
         <Field label="Current password"><input className={inputCls} type="password" autoComplete="current-password" required value={cur} onChange={(e) => setCur(e.target.value)} maxLength={128} /></Field>
         <Field label="New password" hint="At least 12 characters. Other devices will be signed out."><input className={inputCls} type="password" autoComplete="new-password" required value={pw} onChange={(e) => setPw(e.target.value)} maxLength={128} /></Field>
         <ErrorNote text={err} />
         {ok && <p role="status" className="text-xs text-positive">Password changed.</p>}
-        <button className={btnPrimary}>Change password</button>
+        <button className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#f4b400] text-sm font-extrabold text-[#05080f] transition-transform duration-150 ease-strong active:scale-[0.97]">Change password</button>
       </form>
+      <button onClick={async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; }} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-sm font-extrabold text-[#0a1322] transition-transform duration-150 ease-strong active:scale-[0.97]"><LogOut size={17} aria-hidden />Sign out</button>
     </>
   );
 }

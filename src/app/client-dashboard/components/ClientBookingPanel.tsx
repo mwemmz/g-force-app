@@ -1,17 +1,23 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
+import { AlertTriangle, CalendarPlus, Phone, Shield } from 'lucide-react';
 import { api, errorText, kwacha } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
 import { SERVICES, serviceLabel } from '@/lib/services';
-import Pill from '@/components/ui/Pill';
-
-import { ErrorNote, Field, btnGhost, btnPrimary, inputCls } from '@/components/ui/Field';
+import { isoDay, shortDate } from '@/lib/clientData';
+import { statusLabel } from '@/components/ui/Pill';
+import { ErrorNote, Field, inputCls } from '@/components/ui/Field';
 
 type Booking = { id: string; status: string; services: string[]; siteName: string; siteAddress: string; startDate: string; endDate: string; guardsRequested: number; guard: { name: string; phone: string } | null };
 const BUCKETS = { all: null, active: ['in_progress', 'assigned'], waiting: ['requested', 'confirmed'], past: ['done', 'cancelled'] } as const;
 const VIEWS = [['all', 'All'], ['active', 'Active'], ['waiting', 'Waiting'], ['past', 'Past']] as const;
 const today = () => new Date().toISOString().slice(0, 10);
+const pill = 'inline-flex h-12 items-center justify-center rounded-full text-sm font-extrabold transition-transform duration-150 ease-strong active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50';
+
+// Elapsed share of the booking period, 0 to 1, from the dates it already has.
+const progress = (s: string, e: string) => { const t = isoDay(new Date()); if (t < s) return 0; if (t > e) return 1; const a = +new Date(s), b = +new Date(e), n = +new Date(t); return b === a ? 1 : (n - a) / (b - a); };
 
 export default function ClientBookingPanel() {
   const { data, error, reload } = usePoll<Booking[]>('/bookings?limit=50&offset=0', 10000);
@@ -23,7 +29,10 @@ export default function ClientBookingPanel() {
   const [view, setView] = useState<'all' | 'active' | 'waiting' | 'past'>('all');
   const all = data ?? [];
   const shown = all.filter((b) => { const g = BUCKETS[view]; return !g || (g as readonly string[]).includes(b.status); });
+  const active = all.filter((b) => ['in_progress', 'assigned'].includes(b.status) && b.guard);
+  const open = all.filter((b) => ['requested', 'confirmed', 'assigned', 'in_progress'].includes(b.status)).length;
   const est = sel.reduce((n, id) => n + (SERVICES.find((s) => s.id === id)?.priceK ?? 0), 0) * f.guardsRequested;
+  const callGuard = active[0]?.guard?.phone;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(null); setDone(false); setBusy(true);
@@ -36,46 +45,66 @@ export default function ClientBookingPanel() {
     if (!confirm('Cancel this request?')) return;
     try { await api(`/bookings/${id}/transition`, { body: { action: 'cancel' } }); reload(); } catch (e) { setErr(errorText(e)); }
   }
+  const tile = 'flex flex-col items-center gap-2 rounded-2xl py-3 text-xs font-bold text-white transition-transform duration-150 ease-strong active:scale-[0.96]';
 
   return (
     <div className="space-y-6">
-      <section aria-label="Bookings" className="rounded-2xl border border-border bg-card p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-bold text-foreground">Your bookings</h2>
-          <div className="flex gap-1" role="tablist" aria-label="Show bookings">
-            {VIEWS.map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={view === id} onClick={() => setView(id)}
-                className={`min-h-9 rounded-lg px-3 text-xs font-bold transition-[background-color,color,transform] duration-150 ease-strong active:scale-[0.97] ${view === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}>{label}</button>
-            ))}
+      <section aria-label="Overview" className="gf-panel p-4 pb-5">
+        <div className="flex items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[#0a1322]"><Shield size={20} aria-hidden /></span>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-white">{active.length} guard{active.length === 1 ? '' : 's'} on duty</h1>
+            <p className="text-2xs text-muted-foreground">{open} open request{open === 1 ? '' : 's'}</p>
+          </div>
+        </div>
+        <div className="mt-5 grid grid-cols-3 gap-2 rounded-3xl bg-white/[0.07] p-2">
+          <Link href="/client-dashboard#emergency-sos" className={tile}><span className="grid h-11 w-11 place-items-center rounded-full bg-danger-solid"><AlertTriangle size={19} aria-hidden /></span>Emergency</Link>
+          <a href="#request" className={tile}><span className="grid h-11 w-11 place-items-center rounded-full bg-[#f4b400] text-[#05080f]"><CalendarPlus size={19} aria-hidden /></span>Request</a>
+          {callGuard ? <a href={`tel:${callGuard}`} className={tile}><span className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#0a1322]"><Phone size={19} aria-hidden /></span>Call guard</a>
+            : <Link href="/client-dashboard/assigned-guard" className={tile}><span className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#0a1322]"><Shield size={19} aria-hidden /></span>My guard</Link>}
+        </div>
+      </section>
+
+      <section aria-label="Your bookings">
+        <div className="mb-3 space-y-3 px-1">
+          <h2 className="text-lg font-extrabold text-white">Your bookings</h2>
+          <div className="flex gap-2" role="tablist" aria-label="Show bookings">
+            {VIEWS.map(([id, label]) => <button key={id} role="tab" aria-selected={view === id} onClick={() => setView(id)} className={`min-h-10 rounded-full px-4 text-xs font-bold transition-[background-color,color,transform] duration-150 ease-strong active:scale-[0.96] ${view === id ? 'bg-[#f4b400] text-[#05080f]' : 'bg-white text-[#0a1322]'}`}>{label}</button>)}
           </div>
         </div>
         <ErrorNote text={error} />
-        {data && shown.length === 0 && <p className="text-sm text-muted-foreground">Nothing here yet.</p>}
-        <ul className="divide-y divide-border">
-          {shown.map((b) => (
-            <li key={b.id} className="py-3 first:pt-0 last:pb-0">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-foreground">{b.siteName}</p>
-                  <p className="text-xs text-muted-foreground">{b.services.map(serviceLabel).join(', ')} · {b.guardsRequested} guard{b.guardsRequested > 1 ? 's' : ''}</p>
-                  <p className="text-xs text-muted-foreground">{b.startDate} to {b.endDate}{b.guard ? ` · Guard: ${b.guard.name}` : ''}</p>
+        {data && shown.length === 0 && <p className="gf-panel p-5 text-sm text-muted-foreground">Nothing here yet.</p>}
+        <ul className="space-y-3">
+          {shown.map((b) => {
+            const live = ['in_progress', 'assigned'].includes(b.status);
+            const ink = live ? 'text-[#05080f]' : 'text-[#0a1322]';
+            return (
+              <li key={b.id} className={`rounded-3xl p-4 ${ink} ${live ? 'bg-[#f4b400]' : 'bg-gradient-to-b from-[#f1f4fa] to-[#c3ccdd]'}`}>
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#0a1322] text-[#f4b400]"><Shield size={18} aria-hidden /></span>
+                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-extrabold">{b.siteName}</p><p className="truncate text-2xs opacity-70">{b.guardsRequested} guard{b.guardsRequested > 1 ? 's' : ''} · {b.services.map(serviceLabel).join(', ')}</p></div>
+                  <span className="shrink-0 rounded-full bg-[#0a1322] px-3 py-1 text-2xs font-bold text-white">{statusLabel(b.status)}</span>
                 </div>
-                <Pill status={b.status} />
-              </div>
-              {b.status === 'requested' && <button className={`${btnGhost} mt-2`} onClick={() => cancel(b.id)}>Cancel request</button>}
-            </li>
-          ))}
+                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-black/15 pt-3">
+                  <div><p className="text-2xs opacity-70">Period</p><p className="text-sm font-extrabold">{shortDate(b.startDate)} to {shortDate(b.endDate)}</p></div>
+                  <div className="text-right"><p className="text-2xs opacity-70">Guard</p><p className="truncate text-sm font-extrabold">{b.guard ? b.guard.name : 'Not yet'}</p></div>
+                </div>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/15" role="img" aria-label={`${Math.round(progress(b.startDate, b.endDate) * 100)} percent of the booking period has passed`}><div className="h-full rounded-full bg-[#0a1322]" style={{ width: `${Math.round(progress(b.startDate, b.endDate) * 100)}%` }} /></div>
+                {b.status === 'requested' && <button onClick={() => cancel(b.id)} className="mt-3 inline-flex min-h-10 items-center rounded-full bg-[#0a1322] px-4 text-xs font-bold text-white transition-transform duration-150 ease-strong active:scale-[0.96]">Cancel request</button>}
+              </li>
+            );
+          })}
         </ul>
       </section>
 
-      <form onSubmit={submit} className="space-y-4 rounded-2xl border border-border bg-card p-5">
-        <h2 className="text-base font-semibold text-foreground">Request a service</h2>
+      <form id="request" onSubmit={submit} className="gf-panel scroll-mt-6 space-y-4 p-5">
+        <h2 className="text-lg font-extrabold text-white">Request a service</h2>
         <fieldset>
           <legend className="mb-2 text-xs font-bold text-foreground">Services</legend>
           <div className="grid gap-2">
             {SERVICES.map((s) => (
-              <label key={s.id} className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl border p-3 text-xs ${sel.includes(s.id) ? 'border-primary bg-primary/10' : 'border-border'}`}>
-                <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#13203c]" checked={sel.includes(s.id)} onChange={(e) => setSel(e.target.checked ? [...sel, s.id] : sel.filter((x) => x !== s.id))} />
+              <label key={s.id} className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl border p-3 text-xs ${sel.includes(s.id) ? 'border-[#f4b400] bg-[#f4b400]/10' : 'border-white/15'}`}>
+                <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#f4b400]" checked={sel.includes(s.id)} onChange={(e) => setSel(e.target.checked ? [...sel, s.id] : sel.filter((x) => x !== s.id))} />
                 <span><span className="block font-bold text-foreground">{s.label}</span><span className="text-muted-foreground">{s.desc}</span></span>
               </label>
             ))}
@@ -93,8 +122,8 @@ export default function ClientBookingPanel() {
         <Field label="Notes (optional)"><textarea className={inputCls} rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} maxLength={500} /></Field>
         {est > 0 && <p className="text-xs text-muted-foreground">Rough estimate: about {kwacha(est)} per month (about ${Math.round(est / 20).toLocaleString('en-US')}). The final quote comes from G-Force after review.</p>}
         <ErrorNote text={err} />
-        {done && <p role="status" className="rounded-xl border border-positive/30 bg-positive/10 px-3 py-2 text-xs text-positive">Request sent. The G-Force team will confirm it.</p>}
-        <button className={btnPrimary} disabled={busy || sel.length === 0 || !f.endDate}>{busy ? 'Sending...' : 'Send request'}</button>
+        {done && <p role="status" className="rounded-2xl border border-positive/30 bg-positive/10 px-3 py-2 text-xs text-positive">Request sent. The G-Force team will confirm it.</p>}
+        <button className={`${pill} w-full bg-[#f4b400] text-[#05080f]`} disabled={busy || sel.length === 0 || !f.endDate}>{busy ? 'Sending...' : 'Send request'}</button>
       </form>
     </div>
   );

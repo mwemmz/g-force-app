@@ -4,17 +4,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { CalendarCheck, ChevronsLeft, ChevronsRight, ClipboardList, Home, LayoutDashboard, LogOut, Menu, Shield, UserRound, Users, X } from 'lucide-react';
+import { Activity, CalendarCheck, ChevronsLeft, ChevronsRight, ClipboardList, Home, LayoutDashboard, LogOut, Menu, Shield, UserRound, Users, X } from 'lucide-react';
 import { api } from '@/lib/api';
+import ClientTabBar from './ClientTabBar';
 
 type Item = { id: string; label: string; icon: React.ElementType; href: string; active: boolean };
-interface Props { variant: 'client' | 'admin'; name: string; role?: string; subtitle?: string | null; badge?: React.ReactNode; children: React.ReactNode }
+interface Props { variant: 'client' | 'admin'; name: string; role?: string; subtitle?: string | null; badge?: React.ReactNode; hideTabs?: boolean; children: React.ReactNode }
 
 const KEY = 'gf.nav.collapsed';
 
 // One app shell for clients and staff: a side panel that collapses on wide screens,
 // and a hamburger row with a slide-in menu on phones.
-export default function AppShell({ variant, name, role, subtitle, badge, children }: Props) {
+export default function AppShell({ variant, name, role, subtitle, badge, hideTabs, children }: Props) {
   const pathname = usePathname();
   const tab = useSearchParams().get('tab') ?? 'overview';
   const [collapsed, setCollapsed] = useState(false);
@@ -38,6 +39,7 @@ export default function AppShell({ variant, name, role, subtitle, badge, childre
   const items: Item[] = variant === 'client' ? [
     { id: 'home', label: 'Home', icon: Home, href: '/client-dashboard', active: pathname === '/client-dashboard' },
     { id: 'bookings', label: 'Bookings', icon: CalendarCheck, href: '/client-dashboard/bookings', active: pathname === '/client-dashboard/bookings' },
+    { id: 'alerts', label: 'Alerts', icon: Activity, href: '/client-dashboard/alerts', active: pathname === '/client-dashboard/alerts' },
     { id: 'guard', label: 'My guard', icon: Shield, href: '/client-dashboard/assigned-guard', active: pathname === '/client-dashboard/assigned-guard' },
     { id: 'profile', label: 'Profile', icon: UserRound, href: '/client-dashboard/profile', active: pathname === '/client-dashboard/profile' },
   ] : [
@@ -51,16 +53,16 @@ export default function AppShell({ variant, name, role, subtitle, badge, childre
 
   return (
     <div className={`${variant === 'client' ? 'client-dashboard ' : ''}min-h-[100dvh] bg-background`}>
-      {/* Phone top row: menu, brand, quick action */}
-      <div className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-chrome-border bg-chrome px-3 text-white md:hidden">
+      {/* Phone top row: menu, brand, quick action. Clients get a floating tab bar instead. */}
+      {variant === 'admin' && <div className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-chrome-border bg-chrome px-3 text-white md:hidden">
         <button onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} className="grid h-11 w-11 place-items-center rounded-lg transition-colors duration-150 hover:bg-white/10"><Menu size={22} /></button>
-        <Link href={variant === 'client' ? '/client-dashboard' : '/admin-dashboard'} className="flex items-center gap-2"><Image src="/homepage.png" alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover" /><span className="font-extrabold tracking-tight">G-Force</span></Link>
+        <Link href="/admin-dashboard" className="flex items-center gap-2"><Image src="/homepage.png" alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover" /><span className="font-extrabold tracking-tight">G-Force</span></Link>
         <div className="flex-1" />
         {badge}
-      </div>
+      </div>}
 
       {open && <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setOpen(false)} aria-hidden />}
-      <aside aria-label="Menu" className={`fixed inset-y-0 left-0 z-50 flex w-[17.5rem] flex-col border-r border-chrome-border bg-chrome text-white transition-[transform,width] duration-200 ease-strong md:translate-x-0 ${collapsed ? 'md:w-[72px]' : 'md:w-60'} ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside aria-label="Menu" className={`fixed inset-y-0 left-0 z-50 flex w-[17.5rem] flex-col border-r border-chrome-border bg-chrome text-white transition-[transform,width] duration-200 ease-strong md:translate-x-0 ${variant === 'client' ? 'max-md:hidden ' : ''}${collapsed ? 'md:w-[72px]' : 'md:w-60'} ${open ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className={`flex h-16 items-center gap-2 border-b border-white/10 px-4 ${collapsed ? 'md:justify-center md:px-0' : ''}`}>
           <Image src="/homepage.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-full object-cover" />
           <span className={`font-extrabold tracking-tight ${label}`}>G-Force</span>
@@ -83,11 +85,12 @@ export default function AppShell({ variant, name, role, subtitle, badge, childre
         </div>
       </aside>
 
-      <div className={`flex min-h-[calc(100dvh-3.5rem)] flex-col transition-[margin] duration-200 ease-strong md:min-h-[100dvh] ${collapsed ? 'md:ml-[72px]' : 'md:ml-60'}`}>
+      <div className={`flex ${variant === 'admin' ? 'min-h-[calc(100dvh-3.5rem)]' : 'min-h-[100dvh]'} flex-col transition-[margin] duration-200 ease-strong md:min-h-[100dvh] ${collapsed ? 'md:ml-[72px]' : 'md:ml-60'}`}>
         {/* Wide-screen header: only shows something when there is a status badge to show */}
         {badge && <div className="sticky top-0 z-20 hidden h-14 items-center justify-end border-b border-border bg-card px-6 md:flex">{badge}</div>}
         {children}
       </div>
+      {variant === 'client' && !hideTabs && <ClientTabBar items={items.map((i) => ({ ...i }))} />}
     </div>
   );
 }
