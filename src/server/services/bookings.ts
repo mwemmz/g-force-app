@@ -7,30 +7,30 @@ import { HttpError, conflict, forbidden, notFound, tooMany } from '../http';
 
 const COLS = `b.id, b.status, b.services, b.site_name, b.site_address,
   to_char(b.start_date,'YYYY-MM-DD') as start_date, to_char(b.end_date,'YYYY-MM-DD') as end_date,
-  b.guards_requested, b.notes, b.created_at, b.updated_at, b.assigned_guard_id,
+  b.guards_requested, b.notes, b.site_lat, b.site_lng, b.created_at, b.updated_at, b.assigned_guard_id,
   u.full_name as client_name, u.client_type, u.company_name, g.full_name as guard_name, g.phone as guard_phone`;
 const FROM = `from bookings b join users u on u.id = b.client_id left join guards g on g.id = b.assigned_guard_id`;
 
 type Row = Record<string, any>;
 const shape = (r: Row, staff: boolean) => ({
   id: r.id, status: r.status, services: r.services, siteName: r.site_name, siteAddress: r.site_address,
-  startDate: r.start_date, endDate: r.end_date, guardsRequested: r.guards_requested, notes: r.notes,
+  startDate: r.start_date, endDate: r.end_date, guardsRequested: r.guards_requested, notes: r.notes, siteLat: r.site_lat, siteLng: r.site_lng,
   createdAt: r.created_at, updatedAt: r.updated_at,
   ...(staff ? { client: { name: r.client_name, type: r.client_type, company: r.company_name } } : {}),
   guard: r.assigned_guard_id ? { id: r.assigned_guard_id, name: r.guard_name, phone: r.guard_phone } : null,
 });
 
 export async function createBooking(s: Session, b: {
-  services: string[]; siteName: string; siteAddress: string; startDate: string; endDate: string; guardsRequested: number; notes?: string;
+  services: string[]; siteName: string; siteAddress: string; startDate: string; endDate: string; guardsRequested: number; notes?: string; siteLat?: number; siteLng?: number;
 }, ip: string) {
   const db = await getDb();
   const recent = await db.q<{ n: number }>(`select count(*)::int as n from bookings where client_id = $1 and created_at > now() - interval '1 hour'`, [s.userId]);
   if (recent[0].n >= 10) throw tooMany('You have sent many requests. Please wait before sending another.');
   return db.tx(async (q) => {
     const rows = await q<Row>(
-      `insert into bookings (client_id, services, site_name, site_address, start_date, end_date, guards_requested, notes)
-       values ($1,$2::text[],$3,$4,$5,$6,$7,$8) returning id`,
-      [s.userId, b.services, b.siteName, b.siteAddress, b.startDate, b.endDate, b.guardsRequested, b.notes ?? null],
+      `insert into bookings (client_id, services, site_name, site_address, start_date, end_date, guards_requested, notes, site_lat, site_lng)
+       values ($1,$2::text[],$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
+      [s.userId, b.services, b.siteName, b.siteAddress, b.startDate, b.endDate, b.guardsRequested, b.notes ?? null, b.siteLat ?? null, b.siteLng ?? null],
     );
     await audit(q, { actor: { id: s.userId, role: s.role }, action: 'booking.created', entity: 'booking', entityId: rows[0].id, ip, meta: { services: b.services } });
     const out = await q<Row>(`select ${COLS} ${FROM} where b.id = $1`, [rows[0].id]);

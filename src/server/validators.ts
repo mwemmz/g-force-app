@@ -50,9 +50,12 @@ export const bookingCreateBody = z
     endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     guardsRequested: z.number().int().min(1).max(50),
     notes: z.string().trim().max(1000).optional(),
+    siteLat: z.number().min(-90).max(90).optional(),
+    siteLng: z.number().min(-180).max(180).optional(),
   })
   .strict()
-  .refine((b) => b.endDate >= b.startDate, { message: 'End date must be on or after the start date', path: ['endDate'] });
+  .refine((b) => b.endDate >= b.startDate, { message: 'End date must be on or after the start date', path: ['endDate'] })
+  .refine((b) => (b.siteLat === undefined) === (b.siteLng === undefined), { message: 'Send both coordinates or neither', path: ['siteLat'] });
 
 export const bookingTransitionBody = z
   .object({

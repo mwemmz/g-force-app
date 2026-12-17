@@ -1,5 +1,5 @@
 // Small helpers for the client screens. They only read what the API already returns.
-export type Alert = { id: string; type: string; status: string; triggeredAt: string; acknowledgedAt: string | null; guard: { name: string } | null };
+export type Alert = { id: string; type: string; status: string; triggeredAt: string; acknowledgedAt: string | null; resolvedAt?: string | null; lat?: number | null; lng?: number | null; guard: { name: string } | null };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 export const isoDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

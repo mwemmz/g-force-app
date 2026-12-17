@@ -8,7 +8,7 @@ import { usePoll } from '@/lib/usePoll';
 import { serviceLabel } from '@/lib/services';
 import { fmtSec, firstResponse, initials, isoDay, shortDate, typeLabel, type Alert } from '@/lib/clientData';
 
-export type Booking = { id: string; status: string; services: string[]; siteName: string; siteAddress?: string; startDate: string; endDate: string; guardsRequested?: number; guard: { name: string; phone: string } | null };
+export type Booking = { id: string; status: string; services: string[]; siteName: string; siteAddress?: string; startDate: string; endDate: string; guardsRequested?: number; siteLat?: number | null; siteLng?: number | null; updatedAt?: string; createdAt?: string; guard: { name: string; phone: string } | null };
 
 export const findActive = (data: Booking[] | null | undefined) => data?.find((b) => ['in_progress', 'assigned'].includes(b.status) && b.guard);
 

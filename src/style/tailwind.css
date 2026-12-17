@@ -215,3 +215,13 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Map: keep Leaflet's own chrome in the app's dark theme. */
+.gf-map { font: inherit; }
+.gf-map.leaflet-container { background: #0a1322; }
+@media (max-width: 639px) { .gf-map .leaflet-control-zoom { display: none; } }
+.gf-map .leaflet-control-attribution { background: rgba(7, 13, 27, 0.7); color: #9fb0c8; font-size: 10px; }
+.gf-map .leaflet-control-attribution a { color: #c8d3e6; }
+.gf-map .leaflet-bar a { background: #0a1322; color: #fff; border-color: #1d2c4a; }
+.gf-map .leaflet-tooltip { background: #0a1322; color: #fff; border: 1px solid #2a3d68; border-radius: 8px; box-shadow: none; font-weight: 600; }
+.gf-map .leaflet-tooltip-top:before { border-top-color: #2a3d68; }

@@ -23,7 +23,7 @@ export function middleware(req: NextRequest) {
     `default-src 'self'`,
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isProd ? '' : " 'unsafe-eval'"}`,
     `style-src 'self' 'unsafe-inline'`,
-    `img-src 'self' data: blob:`,
+    `img-src 'self' data: blob: https://*.basemaps.cartocdn.com`,
     `font-src 'self' data:`,
     `connect-src 'self'${isProd ? '' : ' ws: wss:'}`,
     `object-src 'none'`,

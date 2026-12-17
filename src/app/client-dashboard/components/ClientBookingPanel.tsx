@@ -2,6 +2,7 @@
 
 import PhotoPanel from '@/components/PhotoPanel';
 import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { AlertTriangle, CalendarPlus, Phone, Shield } from 'lucide-react';
 import { api, errorText, kwacha } from '@/lib/api';
@@ -10,6 +11,8 @@ import { SERVICES, serviceLabel } from '@/lib/services';
 import { isoDay, shortDate } from '@/lib/clientData';
 import { statusLabel } from '@/components/ui/Pill';
 import { ErrorNote, Field, inputCls } from '@/components/ui/Field';
+
+const SiteMap = dynamic(() => import('@/components/SiteMap'), { ssr: false, loading: () => <div className="h-full w-full bg-[#0a1322]" /> });
 
 type Booking = { id: string; status: string; services: string[]; siteName: string; siteAddress: string; startDate: string; endDate: string; guardsRequested: number; guard: { name: string; phone: string } | null };
 const BUCKETS = { all: null, active: ['in_progress', 'assigned'], waiting: ['requested', 'confirmed'], past: ['done', 'cancelled'] } as const;
@@ -24,6 +27,7 @@ export default function ClientBookingPanel() {
   const { data, error, reload } = usePoll<Booking[]>('/bookings?limit=50&offset=0', 10000);
   const [sel, setSel] = useState<string[]>([]);
   const [f, setF] = useState({ siteName: '', siteAddress: '', startDate: today(), endDate: '', guardsRequested: 1, notes: '' });
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -35,11 +39,16 @@ export default function ClientBookingPanel() {
   const est = sel.reduce((n, id) => n + (SERVICES.find((s) => s.id === id)?.priceK ?? 0), 0) * f.guardsRequested;
   const callGuard = active[0]?.guard?.phone;
 
+  function here() {
+    if (!navigator.geolocation) { setErr('This device cannot share its location. Tap the map instead.'); return; }
+    navigator.geolocation.getCurrentPosition((p) => setPin({ lat: p.coords.latitude, lng: p.coords.longitude }), () => setErr('We could not get your location. Tap the map instead.'), { timeout: 8000 });
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(null); setDone(false); setBusy(true);
     try {
-      await api('/bookings', { body: { ...f, services: sel, notes: f.notes || undefined } });
-      setSel([]); setF({ ...f, siteName: '', siteAddress: '', notes: '' }); setDone(true); reload();
+      await api('/bookings', { body: { ...f, services: sel, notes: f.notes || undefined, ...(pin ? { siteLat: +pin.lat.toFixed(6), siteLng: +pin.lng.toFixed(6) } : {}) } });
+      setSel([]); setPin(null); setF({ ...f, siteName: '', siteAddress: '', notes: '' }); setDone(true); reload();
     } catch (e2) { setErr(errorText(e2)); } finally { setBusy(false); }
   }
   async function cancel(id: string) {
@@ -114,6 +123,11 @@ export default function ClientBookingPanel() {
         <div className="grid gap-3">
           <Field label="Site name"><input className={inputCls} required value={f.siteName} onChange={(e) => setF({ ...f, siteName: e.target.value })} maxLength={120} /></Field>
           <Field label="Site address"><input className={inputCls} required value={f.siteAddress} onChange={(e) => setF({ ...f, siteAddress: e.target.value })} maxLength={200} /></Field>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between"><span className="text-xs font-bold text-white">Site on the map <span className="font-normal text-muted-foreground">(optional)</span></span><button type="button" onClick={here} className="text-xs font-semibold text-[#f4b400] underline underline-offset-4">Use my location</button></div>
+            <div className="relative h-52 overflow-hidden rounded-xl border border-white/10"><SiteMap label="Tap the map to place your site" onPick={(lat, lng) => setPin({ lat, lng })} pins={pin ? [{ id: 'pick', lat: pin.lat, lng: pin.lng, label: 'Your site', kind: 'pick' }] : []} className="absolute inset-0" /></div>
+            <p className="mt-1.5 text-2xs text-muted-foreground">{pin ? 'Pin placed. Tap again to move it.' : 'Tap where your site is. Only G-Force staff and you can see it.'}</p>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Start date"><input className={inputCls} type="date" required min={today()} value={f.startDate} onChange={(e) => setF({ ...f, startDate: e.target.value })} /></Field>
             <Field label="End date"><input className={inputCls} type="date" required min={f.startDate} value={f.endDate} onChange={(e) => setF({ ...f, endDate: e.target.value })} /></Field>

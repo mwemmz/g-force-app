@@ -153,4 +153,13 @@ export const MIGRATIONS: { id: string; statements: string[] }[] = [
         end $$`,
     ],
   },
+  {
+    id: '002_booking_site_location',
+    statements: [
+      // Optional pin for the site, so the client map can show it. Both or neither; old bookings keep working.
+      `alter table bookings add column site_lat double precision check (site_lat is null or site_lat between -90 and 90)`,
+      `alter table bookings add column site_lng double precision check (site_lng is null or site_lng between -180 and 180)`,
+      `alter table bookings add constraint bookings_site_pin_both check ((site_lat is null) = (site_lng is null))`,
+    ],
+  },
 ];

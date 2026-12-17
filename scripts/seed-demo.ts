@@ -36,14 +36,14 @@ const GUARDS: [string, string, string, string][] = [
     const ex = await db.q<{ id: string }>('select id from guards where phone = $1', [g[1]]);
     gid.push(ex[0]?.id ?? (await db.q<{ id: string }>('insert into guards (full_name, phone, role, site) values ($1,$2,$3,$4) returning id', g))[0].id);
   }
-  const bk = (status: string, services: string[], site: string, addr: string, off: number, days: number, guard: string | null, n: number) =>
-    db.q(`insert into bookings (client_id, status, services, site_name, site_address, start_date, end_date, guards_requested, assigned_guard_id, notes, created_at)
-          values ($1,$2,$3::text[],$4,$5, current_date + $6::int, current_date + $6::int + $7::int, $8, $9, $10, now() - interval '2 days')`, [u.id, status, services, site, addr, off, days, n, guard, MARK]);
-  await bk('in_progress', ['patrol'], 'Kabulonga residence', 'Kabulonga Road, Lusaka', -10, 30, gid[0], 1);
-  await bk('confirmed', ['patrol', 'cctv'], 'Roma home', 'Roma, Lusaka', 5, 30, null, 2);
-  await bk('requested', ['access'], 'Woodlands office', 'Woodlands, Lusaka', 9, 14, null, 1);
-  await bk('done', ['patrol'], 'Kabulonga residence', 'Kabulonga Road, Lusaka', -60, 30, gid[0], 1);
-  await bk('cancelled', ['k9'], 'Makeni plot', 'Makeni, Lusaka', -20, 7, null, 1);
+  const bk = (status: string, services: string[], site: string, addr: string, off: number, days: number, guard: string | null, n: number, lat: number, lng: number) =>
+    db.q(`insert into bookings (client_id, status, services, site_name, site_address, start_date, end_date, guards_requested, assigned_guard_id, notes, created_at, site_lat, site_lng)
+          values ($1,$2,$3::text[],$4,$5, current_date + $6::int, current_date + $6::int + $7::int, $8, $9, $10, now() - interval '2 days', $11, $12)`, [u.id, status, services, site, addr, off, days, n, guard, MARK, lat, lng]);
+  await bk('in_progress', ['patrol'], 'Kabulonga residence', 'Kabulonga Road, Lusaka', -10, 30, gid[0], 1, -15.4010, 28.3340);
+  await bk('confirmed', ['patrol', 'cctv'], 'Roma home', 'Roma, Lusaka', 5, 30, null, 2, -15.3920, 28.3150);
+  await bk('requested', ['access'], 'Woodlands office', 'Woodlands, Lusaka', 9, 14, null, 1, -15.4350, 28.3000);
+  await bk('done', ['patrol'], 'Kabulonga residence', 'Kabulonga Road, Lusaka', -60, 30, gid[0], 1, -15.4010, 28.3340);
+  await bk('cancelled', ['k9'], 'Makeni plot', 'Makeni, Lusaka', -20, 7, null, 1, -15.4700, 28.2600);
 
   // type, status, minutes ago, seconds to first response, seconds to resolve, guard index
   const al: [string, string, number, number, number, number | null][] = [
@@ -52,11 +52,11 @@ const GUARDS: [string, string, string, string][] = [
     ['medical', 'resolved', 60 * 26, 38, 1100, 4], ['panic', 'resolved', 60 * 5, 18, 600, 0],
   ];
   for (const [type, status, mins, ack, res, g] of al) {
-    await db.q(`insert into alerts (client_id, type, status, address_text, triggered_at, acknowledged_at, resolved_at, assigned_guard_id, dispatched_at, resolution_note)
+    await db.q(`insert into alerts (client_id, type, status, address_text, triggered_at, acknowledged_at, resolved_at, assigned_guard_id, dispatched_at, resolution_note, lat, lng)
                 values ($1,$2,$3,'Lusaka (test)', now() - ($4 || ' minutes')::interval,
                   now() - ($4 || ' minutes')::interval + ($5 || ' seconds')::interval, now() - ($4 || ' minutes')::interval + ($6 || ' seconds')::interval,
-                  $7, case when $7::uuid is not null then now() - ($4 || ' minutes')::interval + (($5::int + 20) || ' seconds')::interval end, $8)`,
-      [u.id, type, status, String(mins), String(ack), String(res), g === null ? null : gid[g], MARK]);
+                  $7, case when $7::uuid is not null then now() - ($4 || ' minutes')::interval + (($5::int + 20) || ' seconds')::interval end, $8, $9, $10)`,
+      [u.id, type, status, String(mins), String(ack), String(res), g === null ? null : gid[g], MARK, -15.4010 + ((mins % 7) - 3) * 0.004, 28.3340 + ((mins % 5) - 2) * 0.005]);
   }
   await db.q(`insert into audit_log (action, entity, meta) values ('seed.demo_cli', 'user', $1::jsonb)`, [JSON.stringify({ bookings: 5, alerts: al.length })]);
   console.log(`Added test data for ${email}: 5 bookings, ${al.length} alerts, ${GUARDS.length} guards (all marked TEST DATA).`);

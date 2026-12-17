@@ -150,6 +150,10 @@ describe('cross-site and input protection', () => {
     expect((await call(post, req('POST', '/api/bookings', { cookie: cookies.clientA, body: { ...bookingBody, clientId: ids.clientB } }))).status).toBe(400);
     expect((await call(post, req('POST', '/api/bookings', { cookie: cookies.clientA, body: { ...bookingBody, services: ['armed'] } }))).status).toBe(400);
     expect((await call(post, req('POST', '/api/bookings', { cookie: cookies.clientA, body: { ...bookingBody, guardsRequested: '2' } }))).status).toBe(400);
+    // site pin: both coordinates or neither, and within range
+    expect((await call(post, req('POST', '/api/bookings', { cookie: cookies.clientA, body: { ...bookingBody, siteLat: -15.4 } }))).status).toBe(400);
+    expect((await call(post, req('POST', '/api/bookings', { cookie: cookies.clientA, body: { ...bookingBody, siteLat: 95, siteLng: 28 } }))).status).toBe(400);
+    expect((await call(post, req('POST', '/api/bookings', { cookie: cookies.clientA, body: { ...bookingBody, siteLat: '-15.4', siteLng: 28 } }))).status).toBe(400);
   });
   it('treats SQL metacharacters as plain data', async () => {
     const post = (await R('bookings')).POST;
