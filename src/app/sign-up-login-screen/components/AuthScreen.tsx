@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { IMG } from '@/lib/imagery';
 import LoginForm from './LoginForm';
 import SignupForm from './SignupForm';
 
@@ -14,9 +13,7 @@ export default function AuthScreen() {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const nav = 'inline-flex h-10 items-center whitespace-nowrap rounded-full px-4 text-xs font-semibold transition-[transform,background-color,color,border-color] duration-150 ease-strong active:scale-[0.97] sm:h-11 sm:px-5 sm:text-sm';
   return (
-    <div style={DARK} className="relative isolate min-h-[100dvh] bg-background text-foreground">
-      <Image src={IMG.signIn.src} alt="" fill priority sizes="100vw" className="-z-20 object-cover" style={{ objectPosition: IMG.signIn.position }} />
-      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-[#05080f]/80 via-[#05080f]/70 to-[#05080f]/90" />
+    <div style={DARK} className="relative min-h-[100dvh] bg-background text-foreground lg:grid lg:grid-cols-[1fr_1.1fr]">
       <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 py-5 lg:px-10">
         <div className="flex items-center gap-3">
           <Image src="/homepage.png" alt="" width={36} height={36} className="h-9 w-9 rounded-full object-cover" priority />
@@ -28,10 +25,20 @@ export default function AuthScreen() {
         </nav>
       </header>
 
-      <main className="relative flex items-center justify-center min-h-[100dvh] px-5 pb-12 pt-24 lg:px-10">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,rgba(19,32,60,0.7),transparent_65%)]" />
-        <div className="relative w-full max-w-md rounded-xl border border-border bg-card/85 p-6 backdrop-blur-md sm:p-8">
-          <h1 className="text-xl font-semibold tracking-tight">{mode === 'login' ? 'Sign in' : 'Create your client account'}</h1>
+      <aside className="relative h-[320px] overflow-hidden lg:order-2 lg:h-auto lg:min-h-[100dvh]">
+        <Image src="/operator.jpg" alt="A G-Force operator in a helmet, seen from the side, with the G-Force patch on his sleeve" fill priority sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover object-[60%_30%] lg:object-center" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#05080f] via-[#0a1322]/55 to-[#0a1322]/10 lg:via-[#0a1322]/40 lg:to-transparent" />
+        <div aria-hidden className="absolute inset-y-0 left-0 hidden w-40 bg-gradient-to-r from-[#05080f] to-transparent lg:block" />
+        <div className="absolute inset-x-0 bottom-0 p-5 pb-6 lg:p-12 lg:pb-14">
+          <h1 className="max-w-xl bg-gradient-to-b from-white via-[#e6ecf6] to-[#8fa3c4] bg-clip-text pb-2 text-4xl font-extrabold leading-[1] tracking-[-0.04em] text-transparent sm:text-5xl lg:text-6xl xl:text-[72px]">Security,<br />one tap away.</h1>
+          <p className="mt-4 hidden max-w-md text-base leading-relaxed text-white/70 lg:block">Book guards, see who is on your site, and alert the control room in an emergency. Staffed day and night.</p>
+        </div>
+      </aside>
+
+      <main className="relative flex items-center justify-center px-5 pb-12 pt-6 lg:order-1 lg:min-h-[100dvh] lg:px-10 lg:py-24">
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_30%_40%,rgba(19,32,60,0.7),transparent_65%)]" />
+        <div className="relative w-full max-w-md rounded-3xl border border-border bg-card/80 p-6 sm:p-8">
+          <h2 className="text-xl font-semibold tracking-tight">{mode === 'login' ? 'Sign in' : 'Create your client account'}</h2>
           <p className="mb-5 mt-1 text-sm text-muted-foreground">{mode === 'login' ? 'Enter your details to continue.' : 'For individuals and companies who want to book guards and reach the control room.'}</p>
           {mode === 'login' ? <LoginForm /> : <SignupForm />}
           <p className="mt-6 text-center text-2xs text-muted-foreground">G Force Security, Lusaka</p>
