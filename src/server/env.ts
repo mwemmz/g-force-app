@@ -14,6 +14,11 @@ const schema = z.object({
   APP_ORIGIN: z.string().optional(), // comma-separated list of allowed origins, e.g. https://app.example.com
   CRON_SECRET: z.string().min(32).optional(),
   SMS_PROVIDER: z.enum(['stub']).default('stub'),
+  LLM_PROVIDER: z.enum(['none', 'grok']).default('none'),
+  LLM_API_KEY: z.string().min(10).optional(),
+  LLM_MODEL: z.string().min(2).max(80).optional(),
+  LLM_BASE_URL: z.string().url().optional(),
+  CONTROL_ROOM_PHONE: z.string().max(30).optional(),
   SEED_DEMO: z.enum(['true', 'false']).optional(),
 });
 
@@ -51,6 +56,11 @@ export const env = {
   allowedOrigins: allowedOrigins(),
   cronSecret: raw.CRON_SECRET,
   smsProvider: raw.SMS_PROVIDER,
+  // The assistant is off unless a provider, key and model are all set. Without them every question goes to staff.
+  llm: raw.LLM_PROVIDER !== 'none' && raw.LLM_API_KEY && raw.LLM_MODEL
+    ? { baseUrl: raw.LLM_BASE_URL ?? 'https://api.x.ai/v1', key: raw.LLM_API_KEY, model: raw.LLM_MODEL }
+    : null,
+  controlRoomPhone: raw.CONTROL_ROOM_PHONE,
   // Demo data is only ever created in the embedded development database, never in production.
   seedDemo: !isProd && !isTest && !raw.DATABASE_URL && raw.SEED_DEMO !== 'false',
 };

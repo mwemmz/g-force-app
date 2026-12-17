@@ -9,19 +9,20 @@ export type Capability =
   | 'alert:create' | 'alert:read_own' | 'alert:read_all' | 'alert:handle'
   | 'guard:read' | 'guard:write'
   | 'ops:read' | 'report:read' | 'report:export'
-  | 'audit:read' | 'user:manage';
+  | 'audit:read' | 'user:manage'
+  | 'support:use' | 'support:handle';
 
 // Explicit allow-list. A capability that is not listed for a role is denied.
 const GRANTS: Record<Role, Capability[]> = {
-  client: ['booking:create', 'booking:read_own', 'alert:create', 'alert:read_own'],
-  operator: ['booking:read_all', 'booking:transition', 'alert:read_all', 'alert:handle', 'guard:read', 'ops:read', 'report:read'],
+  client: ['booking:create', 'booking:read_own', 'alert:create', 'alert:read_own', 'support:use'],
+  operator: ['booking:read_all', 'booking:transition', 'alert:read_all', 'alert:handle', 'guard:read', 'ops:read', 'report:read', 'support:handle'],
   supervisor: [
     'booking:read_all', 'booking:transition', 'booking:cancel_any', 'alert:read_all', 'alert:handle',
-    'guard:read', 'guard:write', 'ops:read', 'report:read', 'report:export',
+    'guard:read', 'guard:write', 'ops:read', 'report:read', 'report:export', 'support:handle',
   ],
   admin: [
     'booking:read_all', 'booking:transition', 'booking:cancel_any', 'alert:read_all', 'alert:handle',
-    'guard:read', 'guard:write', 'ops:read', 'report:read', 'report:export', 'audit:read', 'user:manage',
+    'guard:read', 'guard:write', 'ops:read', 'report:read', 'report:export', 'audit:read', 'user:manage', 'support:handle',
   ],
 };
 

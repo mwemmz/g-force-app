@@ -134,3 +134,7 @@ export const reportQuery = z
     format: z.enum(['json', 'csv']).default('json'),
   })
   .strict();
+
+export const supportSendBody = z.object({ body: z.string().trim().min(1, 'Type a message').max(800) }).strict();
+export const supportReplyBody = z.object({ body: z.string().trim().min(1).max(2000), close: z.boolean().optional() }).strict();
+export const supportListQuery = z.object({ status: z.enum(['open', 'needs_staff', 'answered', 'closed']).optional() }).strict();

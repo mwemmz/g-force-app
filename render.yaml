@@ -22,3 +22,12 @@ services:
         generateValue: true
       - key: CRON_SECRET         # used by the escalation scheduler
         generateValue: true
+      # Ask G-Force assistant. Leave these empty and every question simply goes to staff.
+      - key: LLM_PROVIDER        # 'grok' to turn the assistant on, 'none' to keep it off
+        value: none
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL           # the model name from your provider's console
+        sync: false
+      - key: CONTROL_ROOM_PHONE  # shown to clients who describe an emergency in the chat
+        sync: false

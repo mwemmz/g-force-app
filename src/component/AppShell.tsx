@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Activity, CalendarCheck, ChevronsLeft, ChevronsRight, ClipboardList, Home, LayoutDashboard, LogOut, Menu, Shield, UserRound, Users, X } from 'lucide-react';
+import { Activity, CalendarCheck, ChevronsLeft, ChevronsRight, ClipboardList, Home, LayoutDashboard, LogOut, Menu, MessageCircle, Shield, UserRound, Users, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import ClientTabBar from './ClientTabBar';
 
@@ -41,11 +41,13 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
     { id: 'bookings', label: 'Bookings', icon: CalendarCheck, href: '/client-dashboard/bookings', active: pathname === '/client-dashboard/bookings' },
     { id: 'alerts', label: 'Alerts', icon: Activity, href: '/client-dashboard/alerts', active: pathname === '/client-dashboard/alerts' },
     { id: 'guard', label: 'My guard', icon: Shield, href: '/client-dashboard/assigned-guard', active: pathname === '/client-dashboard/assigned-guard' },
+    { id: 'ask', label: 'Ask G-Force', icon: MessageCircle, href: '/client-dashboard/ask', active: pathname === '/client-dashboard/ask' },
     { id: 'profile', label: 'Profile', icon: UserRound, href: '/client-dashboard/profile', active: pathname === '/client-dashboard/profile' },
   ] : [
     { id: 'ops', label: 'Operations', icon: LayoutDashboard, href: '/admin-dashboard', active: pathname === '/admin-dashboard' && tab === 'overview' },
     { id: 'guards', label: 'Guards', icon: Shield, href: '/admin-dashboard?tab=guards', active: pathname === '/admin-dashboard' && tab === 'guards' },
     ...(role === 'admin' ? [{ id: 'users', label: 'Staff accounts', icon: Users, href: '/admin-dashboard?tab=users', active: pathname === '/admin-dashboard' && tab === 'users' }] : []),
+    { id: 'support', label: 'Client questions', icon: MessageCircle, href: '/admin-dashboard?tab=support', active: pathname === '/admin-dashboard' && tab === 'support' },
     { id: 'reports', label: 'Reports & audit', icon: ClipboardList, href: '/history-audit', active: pathname === '/history-audit' },
   ];
   const signOut = async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; };

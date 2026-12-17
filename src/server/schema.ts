@@ -162,4 +162,31 @@ export const MIGRATIONS: { id: string; statements: string[] }[] = [
       `alter table bookings add constraint bookings_site_pin_both check ((site_lat is null) = (site_lng is null))`,
     ],
   },
+  {
+    id: '003_support_chat',
+    statements: [
+      // One ongoing conversation per client. 'needs_staff' means a person owes the client a reply (due_at is 24 hours after the hand-off).
+      `create table support_threads (
+        id uuid primary key default gen_random_uuid(),
+        client_id uuid not null unique references users(id) on delete cascade,
+        status text not null default 'open' check (status in ('open','needs_staff','answered','closed')),
+        due_at timestamptz,
+        created_at timestamptz not null default now(),
+        updated_at timestamptz not null default now()
+      )`,
+      `create index support_threads_queue on support_threads (status, due_at)`,
+      `create table support_messages (
+        id uuid primary key default gen_random_uuid(),
+        seq bigint generated always as identity,
+        thread_id uuid not null references support_threads(id) on delete cascade,
+        sender text not null check (sender in ('client','assistant','staff')),
+        staff_id uuid references users(id) on delete set null,
+        body text not null check (char_length(body) between 1 and 2000),
+        created_at timestamptz not null default now()
+      )`,
+      `create index support_messages_thread on support_messages (thread_id, seq)`,
+      `alter table support_threads enable row level security`,
+      `alter table support_messages enable row level security`,
+    ],
+  },
 ];
