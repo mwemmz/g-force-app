@@ -22,10 +22,25 @@ export default function SiteMap({ pins, onPick, className = '', label }: { pins:
     (async () => {
       const L = (await import('leaflet')).default;
       if (dead || !host.current || state.current.map) return;
-      const map = L.map(host.current, { zoomControl: false, attributionControl: true, scrollWheelZoom: false }).setView(LUSAKA, 12);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        subdomains: 'abcd', maxZoom: 19, attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-      }).addTo(map);
+      const map = L.map(host.current, { zoomControl: false, attributionControl: false, scrollWheelZoom: false }).setView(LUSAKA, 12);
+      // No outside map service: a drawn base (grid plus street-like lines) so nothing leaves the app. Pins use real coordinates.
+      const base = L.gridLayer({ maxZoom: 19 });
+      (base as unknown as { createTile: (c: { x: number; y: number; z: number }) => HTMLElement }).createTile = (c) => {
+        const t = document.createElement('canvas'); t.width = t.height = 256;
+        const g = t.getContext('2d'); if (!g) return t;
+        const h = (n: number) => { const x = Math.sin(n * 127.1 + c.z * 311.7) * 43758.5453; return x - Math.floor(x); };
+        g.fillStyle = '#0a1322'; g.fillRect(0, 0, 256, 256);
+        g.strokeStyle = 'rgba(159,176,200,0.07)'; g.lineWidth = 1;
+        for (let i = 0; i <= 256; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); }
+        g.strokeStyle = 'rgba(159,176,200,0.22)'; g.lineWidth = 2.5;
+        const ry = 24 + h(c.y + 1) * 208, cx = 24 + h(c.x + 97) * 208;
+        g.beginPath(); g.moveTo(0, ry); g.lineTo(256, ry); g.moveTo(cx, 0); g.lineTo(cx, 256); g.stroke();
+        g.strokeStyle = 'rgba(159,176,200,0.11)'; g.lineWidth = 1.5;
+        const ry2 = 24 + h(c.y + 531) * 208, cx2 = 24 + h(c.x + 733) * 208;
+        g.beginPath(); g.moveTo(0, ry2); g.lineTo(256, ry2); g.moveTo(cx2, 0); g.lineTo(cx2, 256); g.stroke();
+        return t;
+      };
+      base.addTo(map);
       L.control.zoom({ position: 'bottomright' }).addTo(map);
       map.on('click', (e) => pick.current?.(e.latlng.lat, e.latlng.lng));
       state.current = { map, layer: L.layerGroup().addTo(map), L };
@@ -52,5 +67,10 @@ export default function SiteMap({ pins, onPick, className = '', label }: { pins:
   };
   useEffect(draw, [pins]);
 
-  return <div ref={host} role="region" aria-label={label} className={`gf-map bg-[#0a1322] ${className}`} />;
+  return (
+    <div className={className}>
+      <div ref={host} role="region" aria-label={label} className="gf-map absolute inset-0 bg-[#0a1322]" />
+      <span className="pointer-events-none absolute bottom-1 right-2 z-[400] text-[10px] text-white/40">Schematic view, not a street map</span>
+    </div>
+  );
 }
