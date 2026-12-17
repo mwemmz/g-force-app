@@ -58,8 +58,8 @@ export default function ClientHome({ name }: { name: string }) {
   const first = name.split(' ')[0];
 
   return (
-    <div className="space-y-6">
-      <section aria-label="Protection this week" className="gf-panel p-4 pb-5">
+    <div className="space-y-6 lg:grid lg:grid-cols-3 lg:items-start lg:gap-6 lg:space-y-0">
+      <section aria-label="Protection this week" className="gf-panel p-4 pb-5 lg:col-span-2 lg:p-6">
         <div className="flex items-center justify-between">
           <Link href="/client-dashboard/profile" aria-label="Your profile" className="grid h-11 w-11 place-items-center rounded-full bg-[#f4b400] text-sm font-extrabold text-[#05080f] transition-transform duration-150 ease-strong active:scale-[0.94]">{initials(name)}</Link>
           <Link href="/client-dashboard/alerts" aria-label="Alerts" className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#0a1322] transition-transform duration-150 ease-strong active:scale-[0.94]"><Bell size={19} aria-hidden /></Link>
@@ -81,11 +81,11 @@ export default function ClientHome({ name }: { name: string }) {
         </div>
       </section>
 
-      <div id="emergency-sos" className="scroll-mt-6"><ClientSOSButton /></div>
+      <div id="emergency-sos" className="scroll-mt-6 lg:col-span-1"><ClientSOSButton /></div>
 
-      <section aria-label="Your site">
+      <section aria-label="Your site" className="lg:col-span-3">
         <div className="mb-3 flex items-baseline justify-between px-1"><h2 className="text-lg font-extrabold text-white">Your site</h2><Link href="/client-dashboard/bookings" className="text-xs font-semibold text-muted-foreground underline underline-offset-4">View all</Link></div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-6">
           <StatCard tone="white" icon={Shield} label="Guard" value={guard ? guard.name.split(' ')[0] : 'None yet'} sub={guard ? 'On your site now' : 'Request one'} href="/client-dashboard/assigned-guard" />
           <StatCard tone="dark" icon={CalendarCheck} label="Bookings" value={String(open.length)} sub={`${waiting} waiting for G-Force`} href="/client-dashboard/bookings" />
           <StatCard tone="dark" icon={ShieldAlert} label="Alerts" value={String(month.length)} sub="in the last 30 days" href="/client-dashboard/alerts" />

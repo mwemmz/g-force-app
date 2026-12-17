@@ -48,8 +48,8 @@ export default function ClientBookingPanel() {
   const tile = 'flex flex-col items-center gap-2 rounded-2xl py-3 text-xs font-bold text-white transition-transform duration-150 ease-strong active:scale-[0.96]';
 
   return (
-    <div className="space-y-6">
-      <section aria-label="Overview" className="gf-panel p-4 pb-5">
+    <div className="space-y-6 lg:grid lg:grid-cols-5 lg:items-start lg:gap-6 lg:space-y-0">
+      <section aria-label="Overview" className="gf-panel p-4 pb-5 lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:p-6">
         <div className="flex items-center gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[#0a1322]"><Shield size={20} aria-hidden /></span>
           <div className="min-w-0 flex-1">
@@ -65,7 +65,7 @@ export default function ClientBookingPanel() {
         </div>
       </section>
 
-      <section aria-label="Your bookings">
+      <section aria-label="Your bookings" className="lg:col-span-3 lg:col-start-3 lg:row-span-2 lg:row-start-1">
         <div className="mb-3 space-y-3 px-1">
           <h2 className="text-lg font-extrabold text-white">Your bookings</h2>
           <div className="flex gap-2" role="tablist" aria-label="Show bookings">
@@ -74,7 +74,7 @@ export default function ClientBookingPanel() {
         </div>
         <ErrorNote text={error} />
         {data && shown.length === 0 && <p className="gf-panel p-5 text-sm text-muted-foreground">Nothing here yet.</p>}
-        <ul className="space-y-3">
+        <ul className="grid gap-3 xl:grid-cols-2">
           {shown.map((b) => {
             const live = ['in_progress', 'assigned'].includes(b.status);
             const ink = live ? 'text-[#05080f]' : 'text-[#0a1322]';
@@ -97,7 +97,7 @@ export default function ClientBookingPanel() {
         </ul>
       </section>
 
-      <form id="request" onSubmit={submit} className="gf-panel scroll-mt-6 space-y-4 p-5">
+      <form id="request" onSubmit={submit} className="gf-panel scroll-mt-6 space-y-4 p-5 lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:p-6">
         <h2 className="text-lg font-extrabold text-white">Request a service</h2>
         <fieldset>
           <legend className="mb-2 text-xs font-bold text-foreground">Services</legend>

@@ -36,7 +36,7 @@ export default function ProfilePanel({ user }: { user: PageUser }) {
         {ok && <p role="status" className="text-xs text-positive">Password changed.</p>}
         <button className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#f4b400] text-sm font-extrabold text-[#05080f] transition-transform duration-150 ease-strong active:scale-[0.97]">Change password</button>
       </form>
-      <button onClick={async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; }} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-sm font-extrabold text-[#0a1322] transition-transform duration-150 ease-strong active:scale-[0.97]"><LogOut size={17} aria-hidden />Sign out</button>
+      <button onClick={async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; }} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white lg:col-span-2 lg:mx-auto lg:max-w-sm text-sm font-extrabold text-[#0a1322] transition-transform duration-150 ease-strong active:scale-[0.97]"><LogOut size={17} aria-hidden />Sign out</button>
     </>
   );
 }

@@ -5,14 +5,14 @@ import React, { useState } from 'react';
 /** Seven days of bars: white for guard cover, gold for alerts. Real numbers only. */
 export function WeekBars({ labels, white, gold, todayIndex, summary }: { labels: string[]; white: number[]; gold: number[]; todayIndex: number; summary: string }) {
   const max = Math.max(1, ...white, ...gold);
-  const h = (n: number) => (n === 0 ? 6 : Math.max(14, Math.round((n / max) * 92)));
+  const h = (n: number) => (n === 0 ? '6px' : `${Math.max(16, Math.round((n / max) * 100))}%`);
   return (
     <div role="img" aria-label={summary} className="flex items-end justify-between gap-1 px-1">
       {labels.map((l, i) => (
         <div key={i} className="flex flex-1 flex-col items-center gap-2">
-          <div className="flex h-24 items-end gap-1" aria-hidden>
-            <span className="w-2.5 rounded-full bg-white" style={{ height: h(white[i]), opacity: white[i] ? 1 : 0.22 }} />
-            <span className="w-2.5 rounded-full bg-[#f4b400]" style={{ height: h(gold[i]), opacity: gold[i] ? 1 : 0.22 }} />
+          <div className="flex h-24 items-end gap-1 lg:h-44 lg:gap-1.5" aria-hidden>
+            <span className="w-2.5 rounded-full bg-white lg:w-4" style={{ height: h(white[i]), opacity: white[i] ? 1 : 0.22 }} />
+            <span className="w-2.5 rounded-full bg-[#f4b400] lg:w-4" style={{ height: h(gold[i]), opacity: gold[i] ? 1 : 0.22 }} />
           </div>
           <span aria-hidden className={`text-2xs ${i === todayIndex ? 'font-bold text-white' : 'text-muted-foreground'}`}>{l}</span>
         </div>

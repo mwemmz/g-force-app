@@ -18,7 +18,7 @@ export function GuardCard({ booking, loading }: { booking?: Booking; loading?: b
   if (loading) return <section aria-label="Assigned guard" className="gf-panel p-6"><p className="text-sm text-muted-foreground">Checking...</p></section>;
   if (!g || !booking) {
     return (
-      <section aria-label="Assigned guard" className="gf-panel p-6">
+      <section aria-label="Assigned guard" className="gf-panel p-6 md:mx-auto md:max-w-2xl md:p-10">
         <span className="grid h-12 w-12 place-items-center rounded-full bg-white/10 text-muted-foreground"><ShieldOff size={22} aria-hidden /></span>
         <h1 className="mt-4 text-2xl font-extrabold text-white">No guard assigned yet</h1>
         <p className="mt-1 text-sm text-muted-foreground">When G-Force assigns a guard to your booking, their name and phone number will appear here.</p>
@@ -27,7 +27,7 @@ export function GuardCard({ booking, loading }: { booking?: Booking; loading?: b
     );
   }
   return (
-    <section aria-label="Assigned guard" className="rounded-3xl bg-[#f4b400] p-6 text-[#05080f]">
+    <section aria-label="Assigned guard" className="rounded-3xl bg-[#f4b400] p-6 text-[#05080f] md:mx-auto md:max-w-2xl md:p-10">
       <div className="flex items-center justify-between">
         <span className="grid h-12 w-12 place-items-center rounded-full bg-[#0a1322] text-[#f4b400]"><Shield size={22} aria-hidden /></span>
         <span className="rounded-full bg-[#0a1322] px-3 py-1 text-2xs font-bold text-white">{statusLabel(booking.status)}</span>

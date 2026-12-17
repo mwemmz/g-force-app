@@ -14,9 +14,9 @@ export default function ClientShell({ user, footer, children }: { user: PageUser
   return (
     <Suspense fallback={null}>
       <AppShell variant="client" name={user.fullName} subtitle={user.companyName ?? (user.clientType === 'corporate' ? 'Company' : 'Individual')} badge={sos} hideTabs={!!footer}>
-        <main className={`mx-auto w-full max-w-md flex-1 px-4 pt-4 md:max-w-lg md:pb-10 md:pt-8 ${footer ? 'pb-4' : 'pb-32'}`}>
+        <main className={`mx-auto w-full max-w-md flex-1 px-4 pt-4 md:max-w-[1400px] md:px-8 md:pb-10 md:pt-6 ${footer ? 'pb-4' : 'pb-32'}`}>
           {children}
-          {footer && <div className="sticky bottom-0 z-20 -mx-4 mt-6 flex gap-3 bg-gradient-to-t from-[#070d1b] via-[#070d1b]/90 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6">{footer}</div>}
+          {footer && <div className="sticky bottom-0 z-20 -mx-4 mt-6 flex gap-3 bg-gradient-to-t from-[#070d1b] via-[#070d1b]/90 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6 md:static md:mx-0 md:max-w-xl md:bg-none md:px-0 md:pb-0">{footer}</div>}
         </main>
       </AppShell>
     </Suspense>
