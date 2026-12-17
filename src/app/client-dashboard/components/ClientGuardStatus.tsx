@@ -2,21 +2,32 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Phone, Shield, ShieldOff } from 'lucide-react';
+import { CalendarClock, MapPin, MessageSquare, Phone, ShieldCheck, ShieldOff, Siren } from 'lucide-react';
 import { usePoll } from '@/lib/usePoll';
 import { serviceLabel } from '@/lib/services';
-import { shortDate } from '@/lib/clientData';
-import { statusLabel } from '@/components/ui/Pill';
+import { fmtSec, firstResponse, initials, isoDay, shortDate, typeLabel, type Alert } from '@/lib/clientData';
 
-export type Booking = { id: string; status: string; services: string[]; siteName: string; startDate: string; endDate: string; guardsRequested?: number; guard: { name: string; phone: string } | null };
+export type Booking = { id: string; status: string; services: string[]; siteName: string; siteAddress?: string; startDate: string; endDate: string; guardsRequested?: number; guard: { name: string; phone: string } | null };
 
 export const findActive = (data: Booking[] | null | undefined) => data?.find((b) => ['in_progress', 'assigned'].includes(b.status) && b.guard);
 
-// Who is guarding the site right now: the first thing a client wants to know.
-export function GuardCard({ booking, loading }: { booking?: Booking; loading?: boolean }) {
-  const g = booking?.guard;
-  if (loading) return <section aria-label="Assigned guard" className="gf-panel p-6"><p className="text-sm text-muted-foreground">Checking...</p></section>;
-  if (!g || !booking) {
+const day = (s: string) => Math.round(+new Date(`${s}T00:00:00`) / 864e5);
+const pill = 'flex h-14 items-center justify-center gap-2 rounded-full text-base font-extrabold transition-transform duration-150 ease-strong active:scale-[0.97]';
+
+function Tile({ tone, label, value, sub }: { tone: 'white' | 'dark' | 'gold'; label: string; value: string; sub: string }) {
+  const c = tone === 'white' ? 'bg-white text-[#0a1322]' : tone === 'gold' ? 'bg-[#f4b400] text-[#05080f]' : 'bg-[#1a2b52] text-white';
+  return <div className={`rounded-3xl p-4 ${c}`}><p className="text-2xs font-bold opacity-70">{label}</p><p className="mt-3 text-3xl font-extrabold leading-none">{value}</p><p className="mt-1 text-2xs opacity-70">{sub}</p></div>;
+}
+
+// Guard profile: who is on your site, how to reach them, how far into the booking you are, and what they have handled for you.
+export default function ClientGuardStatus() {
+  const b = usePoll<Booking[]>('/bookings?limit=50&offset=0', 10000);
+  const a = usePoll<Alert[]>('/alerts?limit=100&offset=0', 10000);
+  if (b.loading) return <section aria-label="Assigned guard" className="gf-panel p-6"><p className="text-sm text-muted-foreground">Checking...</p></section>;
+
+  const onDuty = (b.data ?? []).filter((x) => ['in_progress', 'assigned'].includes(x.status) && x.guard);
+  const main = findActive(b.data);
+  if (!main || !main.guard) {
     return (
       <section aria-label="Assigned guard" className="gf-panel p-6 md:mx-auto md:max-w-2xl md:p-10">
         <span className="grid h-12 w-12 place-items-center rounded-full bg-white/10 text-muted-foreground"><ShieldOff size={22} aria-hidden /></span>
@@ -26,23 +37,67 @@ export function GuardCard({ booking, loading }: { booking?: Booking; loading?: b
       </section>
     );
   }
-  return (
-    <section aria-label="Assigned guard" className="rounded-3xl bg-[#f4b400] p-6 text-[#05080f] md:mx-auto md:max-w-2xl md:p-10">
-      <div className="flex items-center justify-between">
-        <span className="grid h-12 w-12 place-items-center rounded-full bg-[#0a1322] text-[#f4b400]"><Shield size={22} aria-hidden /></span>
-        <span className="rounded-full bg-[#0a1322] px-3 py-1 text-2xs font-bold text-white">{statusLabel(booking.status)}</span>
-      </div>
-      <p className="mt-5 text-sm font-bold">Guard assigned</p>
-      <h1 className="text-3xl font-extrabold leading-tight">{g.name}</h1>
-      <p className="mt-1 text-sm font-semibold">{booking.siteName}</p>
-      <p className="text-xs text-black/70">{booking.services.map(serviceLabel).join(', ')} · {shortDate(booking.startDate)} to {shortDate(booking.endDate)}</p>
-      <a href={`tel:${g.phone}`} className="mt-5 flex h-14 items-center justify-center gap-2 rounded-full bg-[#0a1322] text-base font-extrabold text-white transition-transform duration-150 ease-strong active:scale-[0.97]"><Phone size={18} aria-hidden />Call {g.name.split(' ')[0]}</a>
-      <p className="mt-2 text-center text-xs text-black/70">{g.phone}</p>
-    </section>
-  );
-}
 
-export default function ClientGuardStatus() {
-  const { data, loading } = usePoll<Booking[]>('/bookings?limit=50&offset=0', 10000);
-  return <GuardCard booking={findActive(data)} loading={loading} />;
+  const g = main.guard;
+  const first = g.name.split(' ')[0];
+  const total = Math.max(1, day(main.endDate) - day(main.startDate) + 1);
+  const today = day(isoDay(new Date()));
+  const done = Math.min(total, Math.max(0, today - day(main.startDate) + 1));
+  const left = Math.max(0, day(main.endDate) - today);
+  const pct = Math.round((done / total) * 100);
+  const handled = (a.data ?? []).filter((x) => x.guard?.name === g.name);
+  const others = onDuty.filter((x) => x.id !== main.id);
+
+  return (
+    <div className="space-y-6 lg:grid lg:grid-cols-5 lg:items-start lg:gap-6 lg:space-y-0">
+      <section aria-label="Assigned guard" className="gf-panel p-5 lg:col-span-3 lg:p-8">
+        <div className="flex items-center gap-4 lg:gap-6">
+          <span className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-[#f4b400] text-2xl font-extrabold text-[#05080f] ring-4 ring-[#f4b400]/25 lg:h-28 lg:w-28 lg:text-4xl">{initials(g.name)}</span>
+          <div className="min-w-0">
+            <p className="inline-flex items-center gap-2 rounded-full bg-positive/15 px-3 py-1 text-2xs font-bold text-positive"><i className="h-2 w-2 animate-pulse rounded-full bg-positive" />On duty at your site</p>
+            <h1 className="mt-2 text-2xl font-extrabold leading-tight text-white lg:text-4xl">{g.name}</h1>
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin size={14} aria-hidden />{main.siteName}{main.siteAddress ? `, ${main.siteAddress}` : ''}</p>
+          </div>
+        </div>
+
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <a href={`tel:${g.phone}`} className={`${pill} bg-[#f4b400] text-[#05080f]`}><Phone size={18} aria-hidden />Call {first}</a>
+          <a href={`sms:${g.phone}`} className={`${pill} bg-white text-[#0a1322]`}><MessageSquare size={18} aria-hidden />Message</a>
+        </div>
+        <p className="mt-2 text-center text-xs text-muted-foreground">{g.phone}</p>
+
+        <div className="mt-6 rounded-3xl bg-white/[0.07] p-4 lg:p-5">
+          <div className="flex items-center justify-between gap-3 text-sm"><span className="flex items-center gap-2 font-bold text-white"><CalendarClock size={16} aria-hidden />Shift period</span><span className="text-muted-foreground">{shortDate(main.startDate)} to {shortDate(main.endDate)}</span></div>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10" role="img" aria-label={`${pct} percent of the booking period has passed`}><div className="h-full rounded-full bg-[#f4b400]" style={{ width: `${pct}%` }} /></div>
+          <div className="mt-3 flex flex-wrap gap-2">{main.services.map((s) => <span key={s} className="rounded-full bg-white/10 px-3 py-1 text-2xs font-bold text-white">{serviceLabel(s)}</span>)}</div>
+        </div>
+      </section>
+
+      <div className="space-y-6 lg:col-span-2">
+        <div className="grid grid-cols-3 gap-3">
+          <Tile tone="white" label="Day" value={`${done}`} sub={`of ${total}`} />
+          <Tile tone="dark" label="Days left" value={`${left}`} sub="in this booking" />
+          <Tile tone="gold" label="Handled" value={`${handled.length}`} sub={`alert${handled.length === 1 ? '' : 's'} by ${first}`} />
+        </div>
+
+        <section aria-label={`Alerts handled by ${first}`} className="gf-panel p-5">
+          <h2 className="flex items-center gap-2 text-base font-extrabold text-white"><ShieldCheck size={17} className="text-[#f4b400]" aria-hidden />Handled by {first}</h2>
+          {handled.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">No alerts yet. {first} has not been sent to an emergency for you.</p> : (
+            <ul className="mt-2 divide-y divide-white/10">
+              {handled.slice(0, 5).map((x) => <li key={x.id} className="flex items-center justify-between gap-3 py-3"><div className="flex min-w-0 items-center gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-danger-solid/20 text-danger"><Siren size={16} aria-hidden /></span><div className="min-w-0"><p className="text-sm font-semibold text-white">{typeLabel(x.type)}</p><p className="text-2xs text-muted-foreground">{shortDate(x.triggeredAt)}</p></div></div><span className="shrink-0 text-sm font-bold text-white">{fmtSec(firstResponse(x))}<span className="block text-right text-2xs font-normal text-muted-foreground">first response</span></span></li>)}
+            </ul>
+          )}
+        </section>
+
+        {others.length > 0 && (
+          <section aria-label="Other guards on duty" className="gf-panel p-5">
+            <h2 className="text-base font-extrabold text-white">Also on duty</h2>
+            <ul className="mt-2 divide-y divide-white/10">
+              {others.map((x) => <li key={x.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{x.guard!.name}</p><p className="truncate text-2xs text-muted-foreground">{x.siteName}</p></div><a href={`tel:${x.guard!.phone}`} aria-label={`Call ${x.guard!.name}`} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[#0a1322]"><Phone size={16} aria-hidden /></a></li>)}
+            </ul>
+          </section>
+        )}
+      </div>
+    </div>
+  );
 }
