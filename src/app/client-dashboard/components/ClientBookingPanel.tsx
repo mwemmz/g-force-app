@@ -113,7 +113,7 @@ export default function ClientBookingPanel() {
       </section>
 
       <div id="request" className="grid scroll-mt-6 gap-6 lg:grid-cols-5">
-      <PhotoPanel label="Request cover" src={IMG.guards.src} position={IMG.guards.position} className="flex min-h-[260px] flex-col justify-end p-5 lg:col-span-2 lg:p-8">
+      <PhotoPanel label="Request cover" src={IMG.guards.src} position={IMG.guards.position} className="flex min-h-[260px] flex-col justify-end p-5 lg:sticky lg:top-6 lg:col-span-2 lg:h-[420px] lg:self-start lg:p-8">
         <h2 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-white lg:text-4xl">Need cover?</h2>
         <p className="mt-2 max-w-xs text-sm text-white/75">Pick the services, give us the site and the dates. The control room confirms and assigns a guard.</p>
       </PhotoPanel>
