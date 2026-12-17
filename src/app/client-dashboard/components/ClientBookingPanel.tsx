@@ -3,6 +3,7 @@
 import PhotoPanel from '@/components/PhotoPanel';
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
+import Image from 'next/image';
 import { IMG } from '@/lib/imagery';
 import Link from 'next/link';
 import { AlertTriangle, CalendarPlus, Phone, Shield } from 'lucide-react';
@@ -18,6 +19,8 @@ const SiteMap = dynamic(() => import('@/components/SiteMap'), { ssr: false, load
 type Booking = { id: string; status: string; services: string[]; siteName: string; siteAddress: string; startDate: string; endDate: string; guardsRequested: number; guard: { name: string; phone: string } | null };
 const BUCKETS = { all: null, active: ['in_progress', 'assigned'], waiting: ['requested', 'confirmed'], past: ['done', 'cancelled'] } as const;
 const VIEWS = [['all', 'All'], ['active', 'Active'], ['waiting', 'Waiting'], ['past', 'Past']] as const;
+const PHOTOS = [IMG.bookings, IMG.guard, IMG.guards, IMG.profile, IMG.signIn] as const;
+const photoFor = (id: string) => PHOTOS[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % PHOTOS.length];
 const today = () => new Date().toISOString().slice(0, 10);
 const pill = 'inline-flex h-12 items-center justify-center rounded-lg text-sm font-extrabold transition-transform duration-150 ease-strong active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50';
 
@@ -59,16 +62,14 @@ export default function ClientBookingPanel() {
   const tile = 'flex flex-col items-center gap-2 rounded-xl py-3 text-xs font-bold text-white transition-transform duration-150 ease-strong active:scale-[0.96]';
 
   return (
-    <div className="space-y-6 lg:grid lg:grid-cols-5 lg:items-start lg:gap-6 lg:space-y-0">
-      <PhotoPanel label="Overview" src={IMG.bookings.src} position={IMG.bookings.position} className="p-4 pb-5 lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:p-6">
-        <div className="flex items-center gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-white/20 bg-black/30 text-white"><Shield size={20} aria-hidden /></span>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-white">{active.length} guard{active.length === 1 ? '' : 's'} on duty</h1>
-            <p className="text-2xs text-muted-foreground">{open} open request{open === 1 ? '' : 's'}</p>
-          </div>
+    <div className="space-y-6">
+      <PhotoPanel label="Overview" src={IMG.bookings.src} position={IMG.bookings.position} className="flex min-h-[340px] flex-col justify-end p-5 lg:min-h-[420px] lg:p-10">
+        <div className="max-w-2xl">
+          <p className="flex items-center gap-2 text-xs font-bold text-white/80"><span className={`h-2 w-2 rounded-full ${active.length ? 'bg-[#f4b400]' : 'bg-white/40'}`} aria-hidden />{open} open request{open === 1 ? '' : 's'}</p>
+          <h1 className="mt-2 font-display text-4xl font-extrabold leading-[1.02] tracking-tight text-white lg:text-6xl">{active.length ? `${active.length} guard${active.length === 1 ? '' : 's'} on duty` : 'No guard on site'}</h1>
+          <p className="mt-2 max-w-md text-sm text-white/70">Request cover, follow each booking and reach your guard from here.</p>
         </div>
-        <div className="mt-5 grid grid-cols-3 gap-2 rounded-xl bg-white/[0.07] p-2">
+        <div className="mt-6 grid max-w-xl grid-cols-3 gap-2 rounded-xl border border-white/10 bg-black/35 p-2 backdrop-blur-md">
           <Link href="/client-dashboard#emergency-sos" className={tile}><span className="grid h-11 w-11 place-items-center rounded-lg bg-danger-solid"><AlertTriangle size={19} aria-hidden /></span>Emergency</Link>
           <a href="#request" className={tile}><span className="grid h-11 w-11 place-items-center rounded-lg bg-[#f4b400] text-[#05080f]"><CalendarPlus size={19} aria-hidden /></span>Request</a>
           {callGuard ? <a href={`tel:${callGuard}`} className={tile}><span className="grid h-11 w-11 place-items-center rounded-lg bg-white/10 text-white"><Phone size={19} aria-hidden /></span>Call guard</a>
@@ -76,7 +77,7 @@ export default function ClientBookingPanel() {
         </div>
       </PhotoPanel>
 
-      <section aria-label="Your bookings" className="lg:col-span-3 lg:col-start-3 lg:row-span-2 lg:row-start-1">
+      <section aria-label="Your bookings">
         <div className="mb-3 space-y-3 px-1">
           <h2 className="text-lg font-extrabold text-white">Your bookings</h2>
           <div className="flex gap-2" role="tablist" aria-label="Show bookings">
@@ -85,30 +86,38 @@ export default function ClientBookingPanel() {
         </div>
         <ErrorNote text={error} />
         {data && shown.length === 0 && <p className="gf-panel p-5 text-sm text-muted-foreground">Nothing here yet.</p>}
-        <ul className="grid gap-3 xl:grid-cols-2">
+        <ul className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
           {shown.map((b) => {
             const live = ['in_progress', 'assigned'].includes(b.status);
             const ink = 'text-white';
             return (
-              <li key={b.id} className={`rounded-xl p-4 ${ink} gf-panel ${live ? '!border-[#f4b400]/60' : ''}`}>
-                <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#f4b400]/15 text-[#f4b400]"><Shield size={18} aria-hidden /></span>
-                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-extrabold">{b.siteName}</p><p className="truncate text-2xs opacity-70">{b.guardsRequested} guard{b.guardsRequested > 1 ? 's' : ''} · {b.services.map(serviceLabel).join(', ')}</p></div>
-                  <span className={`shrink-0 rounded-md px-2.5 py-1 text-2xs font-bold ${live ? 'bg-[#f4b400] text-[#05080f]' : 'bg-white/10 text-white'}`}>{statusLabel(b.status)}</span>
+              <li key={b.id} className={`gf-panel overflow-hidden !p-0 ${ink} ${live ? '!border-[#f4b400]/60' : ''}`}>
+                <div className="relative h-36 lg:h-44">
+                  <Image src={photoFor(b.id).src} alt="" fill sizes="(min-width: 1024px) 33vw, 100vw" className="object-cover" style={{ objectPosition: photoFor(b.id).position }} />
+                  <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#091022] via-[#091022]/20 to-transparent" />
+                  <span className={`absolute right-3 top-3 rounded-md px-2.5 py-1 text-2xs font-bold ${live ? 'bg-[#f4b400] text-[#05080f]' : 'bg-black/55 text-white backdrop-blur'}`}>{statusLabel(b.status)}</span>
+                  <div className="absolute inset-x-0 bottom-0 p-4"><p className="truncate font-display text-xl font-extrabold leading-tight">{b.siteName}</p><p className="truncate text-2xs text-white/75">{b.guardsRequested} guard{b.guardsRequested > 1 ? 's' : ''} · {b.services.map(serviceLabel).join(', ')}</p></div>
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-3">
-                  <div><p className="text-2xs opacity-70">Period</p><p className="text-sm font-extrabold">{shortDate(b.startDate)} to {shortDate(b.endDate)}</p></div>
-                  <div className="text-right"><p className="text-2xs opacity-70">Guard</p><p className="truncate text-sm font-extrabold">{b.guard ? b.guard.name : 'Not yet'}</p></div>
+                <div className="p-4 pt-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div><p className="text-2xs opacity-70">Period</p><p className="text-sm font-extrabold">{shortDate(b.startDate)} to {shortDate(b.endDate)}</p></div>
+                    <div className="text-right"><p className="text-2xs opacity-70">Guard</p><p className="truncate text-sm font-extrabold">{b.guard ? b.guard.name : 'Not yet'}</p></div>
+                  </div>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10" role="img" aria-label={`${Math.round(progress(b.startDate, b.endDate) * 100)} percent of the booking period has passed`}><div className="h-full rounded-full bg-[#f4b400]" style={{ width: `${Math.round(progress(b.startDate, b.endDate) * 100)}%` }} /></div>
+                  {b.status === 'requested' && <button onClick={() => cancel(b.id)} className="mt-3 inline-flex min-h-10 items-center rounded-lg border border-white/25 px-4 text-xs font-bold text-white transition-transform duration-150 ease-strong active:scale-[0.96]">Cancel request</button>}
                 </div>
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10" role="img" aria-label={`${Math.round(progress(b.startDate, b.endDate) * 100)} percent of the booking period has passed`}><div className="h-full rounded-full bg-[#f4b400]" style={{ width: `${Math.round(progress(b.startDate, b.endDate) * 100)}%` }} /></div>
-                {b.status === 'requested' && <button onClick={() => cancel(b.id)} className="mt-3 inline-flex min-h-10 items-center rounded-lg border border-white/25 px-4 text-xs font-bold text-white transition-transform duration-150 ease-strong active:scale-[0.96]">Cancel request</button>}
               </li>
             );
           })}
         </ul>
       </section>
 
-      <form id="request" onSubmit={submit} className="gf-panel scroll-mt-6 space-y-4 p-5 lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:p-6">
+      <div id="request" className="grid scroll-mt-6 gap-6 lg:grid-cols-5">
+      <PhotoPanel label="Request cover" src={IMG.guards.src} position={IMG.guards.position} className="flex min-h-[260px] flex-col justify-end p-5 lg:col-span-2 lg:p-8">
+        <h2 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-white lg:text-4xl">Need cover?</h2>
+        <p className="mt-2 max-w-xs text-sm text-white/75">Pick the services, give us the site and the dates. The control room confirms and assigns a guard.</p>
+      </PhotoPanel>
+      <form onSubmit={submit} className="gf-panel space-y-4 p-5 lg:col-span-3 lg:p-6">
         <h2 className="text-lg font-extrabold text-white">Request a service</h2>
         <fieldset>
           <legend className="mb-2 text-xs font-bold text-foreground">Services</legend>
@@ -141,6 +150,7 @@ export default function ClientBookingPanel() {
         {done && <p role="status" className="rounded-xl border border-positive/30 bg-positive/10 px-3 py-2 text-xs text-positive">Request sent. The G-Force team will confirm it.</p>}
         <button className={`${pill} w-full bg-[#f4b400] text-[#05080f]`} disabled={busy || sel.length === 0 || !f.endDate}>{busy ? 'Sending...' : 'Send request'}</button>
       </form>
+      </div>
     </div>
   );
 }
