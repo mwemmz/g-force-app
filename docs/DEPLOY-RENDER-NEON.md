@@ -42,7 +42,7 @@ Calls run in the browser (WebRTC) over HTTPS. The audio goes straight between th
 ## 7. Recordings, shift notes and guard logins
 - **Guard logins:** an admin opens Staff accounts, chooses role "Guard (shift notes only)" and picks the guard record. Guards sign in with a password only and see just the shift-note screen.
 - **What is stored:** voice messages left by clients after an unanswered call, recorded calls (when `CALL_RECORDING=on`, with a notice to both sides) and guard shift notes. Audio is kept in the database (about 2 KB per second) and deleted after `RECORDING_RETENTION_DAYS` (default 90) by the one-minute scheduler. Watch the Neon storage size.
-- **Text from speech** is written on the device (phone or computer), never on the server. The first time, the device downloads an 80 MB speech model from Hugging Face, then keeps it. Shift notes are written out on the guard's phone so the guard can correct the text; voice messages and calls are written out from the Recordings tab on the controller's device.
+- **Text from speech** is written on the device (phone or computer), never on the server. The first time, the device downloads an 80 MB speech model from Hugging Face, then keeps it. Guards only record and send; nothing is downloaded to their phones. Shift notes, voice messages and calls are written out from the Recordings tab on a supervisor's or controller's computer, one at a time or all at once.
 - **Legal:** recording calls and keeping staff voice notes are personal-data processing. Have the lawyer confirm the notice wording, retention period and who may listen before real use. Set `CALL_RECORDING=off` to stop call recording at any time.
 
 ## 8. Backups

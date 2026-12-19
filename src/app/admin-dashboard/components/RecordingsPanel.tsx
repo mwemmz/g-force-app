@@ -35,6 +35,8 @@ export default function RecordingsPanel({ role }: { role: string }) {
       await reload();
     } catch (e) { setErr(errorText(e)); } finally { setBusyId(null); }
   };
+  const waiting = data?.recordings.filter((r) => r.transcriptStatus === 'pending') ?? [];
+  const writeAll = async () => { for (const r of waiting) { await writeOut(r); } };
   const remove = async (r: Rec) => {
     if (!confirm('Delete this recording for good? This cannot be undone.')) return;
     try { await api(`/recordings/${r.id}`, { method: 'DELETE' }); await reload(); } catch (e) { setErr(errorText(e)); }
@@ -47,6 +49,7 @@ export default function RecordingsPanel({ role }: { role: string }) {
       <div role="tablist" aria-label="Filter recordings" className="flex flex-wrap gap-2">
         {filters.map((f) => <button key={f.id} role="tab" aria-selected={kind === f.id} onClick={() => setKind(f.id)} className={`min-h-10 rounded-full border px-4 text-xs font-bold transition-colors ${kind === f.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-foreground hover:bg-muted'}`}>{f.label}</button>)}
       </div>
+      {waiting.length > 1 && <button className={btnGhost} disabled={t.busy} onClick={() => void writeAll()}>Write out all {waiting.length} waiting as text</button>}
       <ErrorNote text={err ?? error} />
       {data && data.recordings.length === 0 && <p className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">Nothing recorded yet. Voice messages from clients, recorded calls and guard shift notes will appear here.</p>}
       <ul className="space-y-3">

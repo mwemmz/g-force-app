@@ -1,107 +1,95 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Circle, Copy, Loader2, LogOut, Mic, Send, Square } from 'lucide-react';
-import { toast } from 'sonner';
+import { Check, Circle, LogOut, Mic, RotateCcw, Send, Square } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { uploadRecording, useVoiceRecorder } from '@/lib/recorder';
-import { useTranscriber } from '@/lib/transcribe';
 import { usePoll } from '@/lib/usePoll';
-import { ErrorNote, btnGhost, btnPrimary, inputCls } from '@/components/ui/Field';
 
-type Past = { id: string; shift: string | null; site: string | null; durationSeconds: number; report: string | null; transcript: string | null; transcriptStatus: string; createdAt: string };
+type Past = { id: string; shift: string | null; createdAt: string };
+type Shift = 'start' | 'end';
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-const when = (d: string) => new Date(d).toLocaleString('en-ZM', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lusaka' });
+const when = (d: string) => new Date(d).toLocaleString('en-ZM', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lusaka' });
 const MAX = 900;
 
-export default function GuardShift() {
-  const [shift, setShift] = useState<'start' | 'end'>('start');
-  const v = useVoiceRecorder(MAX);
-  const t = useTranscriber();
-  const [text, setText] = useState('');
-  const [written, setWritten] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
-  const past = usePoll<{ recordings: Past[] }>('/recordings?kind=shift_note&limit=10', 60000);
+// One thing on screen at a time, large type, large buttons.
+const big = 'flex min-h-20 w-full items-center justify-center gap-3 rounded-2xl px-5 text-xl font-extrabold transition-transform duration-150 active:scale-[0.97] disabled:opacity-60';
+const quiet = 'flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-white/30 px-5 text-lg font-bold text-white transition-transform duration-150 active:scale-[0.97]';
 
-  const writeOut = async () => {
-    if (!v.result) return;
-    const out = await t.run(v.result.blob);
-    if (out === null) return; // the error text is shown below, and the guard can type the notes instead
-    setText(out); setWritten(true);
-    if (!out) setErr('No speech was found. You can type the notes below.');
-  };
+export default function GuardShift() {
+  const [shift, setShift] = useState<Shift | null>(null);
+  const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const v = useVoiceRecorder(MAX);
+  const past = usePoll<{ recordings: Past[] }>('/recordings?kind=shift_note&limit=3', 60000);
+
+  const begin = async (s: Shift) => { setShift(s); setErr(null); await v.start(); };
+  const home = () => { v.reset(); setShift(null); setSent(false); setErr(null); };
   const send = async () => {
-    if (!v.result) return;
+    if (!v.result || !shift) return;
     setSending(true); setErr(null);
-    try {
-      await uploadRecording(v.result.blob, { kind: 'shift_note', shift, durationSeconds: v.result.seconds, ...(text.trim() ? { transcript: text.trim() } : {}) });
-      toast('Shift note sent to your supervisor');
-      v.reset(); setText(''); setWritten(false);
-      await past.reload();
-    } catch (e) { setErr(errorText(e)); } finally { setSending(false); }
+    try { await uploadRecording(v.result.blob, { kind: 'shift_note', shift, durationSeconds: v.result.seconds }); setSent(true); v.reset(); void past.reload(); }
+    catch (e) { setErr(errorText(e)); } finally { setSending(false); }
   };
   const signOut = async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; };
+  const title = shift === 'start' ? 'Starting my shift' : 'Ending my shift';
 
+  if (sent) return (
+    <div className="space-y-6 text-center" role="status">
+      <div className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[#2fbf71] text-[#05080f]"><Check size={56} strokeWidth={3} aria-hidden /></div>
+      <p className="font-display text-3xl font-extrabold leading-tight text-white">Sent to your supervisor</p>
+      <p className="text-lg text-white/80">Thank you.</p>
+      <button onClick={home} className={`${big} bg-white text-[#0a1322]`}>Done</button>
+    </div>
+  );
+
+  // Recording
+  if (shift && v.state === 'recording') return (
+    <div className="space-y-6 text-center">
+      <p className="text-xl font-bold text-white/80">{title}</p>
+      <p role="status" className="flex items-center justify-center gap-3 font-display text-6xl font-extrabold tabular-nums text-white"><Circle size={22} fill="currentColor" className="text-[#ff4d44] motion-safe:animate-pulse" aria-hidden />{mmss(v.seconds)}</p>
+      <p className="text-lg text-white/80">Talk now. Say what you want your supervisor to know.</p>
+      <button onClick={() => void v.stop()} className={`${big} bg-[#e5251d] text-white`}><Square size={26} fill="currentColor" aria-hidden />I have finished</button>
+      <button onClick={home} className={quiet}>Cancel</button>
+    </div>
+  );
+
+  // Listen and send
+  if (shift && v.state === 'ready' && v.result) return (
+    <div className="space-y-5">
+      <p className="text-center text-xl font-bold text-white/80">{title}</p>
+      <p className="text-center text-lg text-white">Listen to check it, then send.</p>
+      <audio controls src={v.result.url} className="h-16 w-full" />
+      {err && <p role="alert" className="rounded-xl bg-[#e5251d]/20 p-4 text-lg font-bold text-[#ffb3ae]">{err}</p>}
+      <button onClick={() => void send()} disabled={sending} className={`${big} bg-[#f4b400] text-[#05080f]`}><Send size={26} aria-hidden />{sending ? 'Sending...' : 'Send to supervisor'}</button>
+      <button onClick={() => { v.reset(); void v.start(); }} disabled={sending} className={quiet}><RotateCcw size={20} aria-hidden />Talk again</button>
+      <button onClick={home} disabled={sending} className="mx-auto block min-h-12 px-4 text-lg font-bold text-white/70 underline">Cancel</button>
+    </div>
+  );
+
+  // Start
   return (
     <div className="space-y-6">
-      <section aria-labelledby="note-h" className="space-y-4 rounded-2xl border border-border bg-card p-4">
-        <h2 id="note-h" className="font-display text-xl font-extrabold text-foreground">Record a shift note</h2>
-        <div role="radiogroup" aria-label="Which shift note" className="grid grid-cols-2 gap-2">
-          {(['start', 'end'] as const).map((s) => (
-            <button key={s} role="radio" aria-checked={shift === s} disabled={v.state !== 'idle'} onClick={() => setShift(s)}
-              className={`min-h-12 rounded-lg border px-3 text-sm font-bold transition-colors disabled:opacity-60 ${shift === s ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-foreground'}`}>{s === 'start' ? 'Start of shift' : 'End of shift'}</button>
-          ))}
+      <p className="text-center text-xl text-white">What do you want to report?</p>
+      <button onClick={() => void begin('start')} className={`${big} bg-[#f4b400] text-[#05080f]`}><Mic size={28} aria-hidden />Starting my shift</button>
+      <button onClick={() => void begin('end')} className={`${big} bg-white text-[#0a1322]`}><Mic size={28} aria-hidden />Ending my shift</button>
+      <p className="text-center text-base text-white/70">Tap one, then talk. Your phone will ask to use the microphone: tap Allow.</p>
+      {v.error && (
+        <div role="alert" className="space-y-3 rounded-2xl bg-[#e5251d]/20 p-4">
+          <p className="text-lg font-bold text-[#ffb3ae]">{v.error}</p>
+          {shift && <button onClick={() => void v.start()} className={quiet}>Try again</button>}
         </div>
-        <p className="text-xs text-muted-foreground">{shift === 'start' ? 'Say who you are taking over from, the state of the site, and anything to watch.' : 'Say what happened, anything unusual, and what the next guard should know.'} Up to 15 minutes.</p>
-
-        {v.state === 'idle' && <button onClick={() => void v.start()} className={`${btnPrimary} w-full min-h-14 text-base`}><Mic size={20} aria-hidden />Start recording</button>}
-        {v.state === 'recording' && (
-          <div className="space-y-3">
-            <p role="status" className="flex items-center justify-center gap-2 font-display text-3xl font-extrabold tabular-nums text-danger"><Circle size={14} fill="currentColor" className="motion-safe:animate-pulse" aria-hidden />{mmss(v.seconds)}</p>
-            <button onClick={() => void v.stop()} className={`${btnPrimary} w-full min-h-14 text-base`}><Square size={18} aria-hidden />Stop</button>
-          </div>
-        )}
-        {v.state === 'ready' && v.result && (
-          <div className="space-y-3">
-            <audio controls src={v.result.url} className="h-10 w-full" />
-            {!written && (
-              <button onClick={() => void writeOut()} disabled={t.busy} className={`${btnGhost} w-full min-h-11`}>
-                {t.busy && <Loader2 size={14} className="animate-spin" aria-hidden />}
-                {t.state.phase === 'loading' ? `Getting the speech model ${t.state.percent}%` : t.state.phase === 'working' ? 'Writing it out...' : 'Write it out as text'}
-              </button>
-            )}
-            {t.state.phase === 'loading' && <p className="text-2xs text-muted-foreground">The first time, your phone downloads a speech model of about 80 MB. Use Wi-Fi if you can. After that it works from your phone.</p>}
-            {t.state.phase === 'error' && <p role="alert" className="text-xs font-semibold text-danger">{t.state.message}</p>}
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-bold text-foreground">{written ? 'Check the text and fix any mistakes' : 'Notes (optional, you can type them instead)'}</span>
-              <textarea className={`${inputCls} min-h-40`} value={text} onChange={(e) => setText(e.target.value)} maxLength={20000} />
-            </label>
-            <div className="flex gap-2">
-              <button onClick={() => void send()} disabled={sending || t.busy} className={`${btnPrimary} flex-1`}><Send size={16} aria-hidden />{sending ? 'Sending...' : 'Send to supervisor'}</button>
-              <button onClick={() => { v.reset(); setText(''); setWritten(false); setErr(null); }} disabled={sending} className={btnGhost}>Start over</button>
-            </div>
-          </div>
-        )}
-        <ErrorNote text={v.error ?? err} />
-      </section>
-
-      <section aria-labelledby="past-h" className="space-y-3">
-        <h2 id="past-h" className="font-display text-lg font-extrabold text-foreground">Your recent notes</h2>
-        <ErrorNote text={past.error} />
-        {past.data?.recordings.length === 0 && <p className="text-sm text-muted-foreground">No notes yet.</p>}
-        {past.data?.recordings.map((r) => (
-          <details key={r.id} className="rounded-xl border border-border bg-card p-3">
-            <summary className="cursor-pointer text-sm font-bold text-foreground">{r.shift === 'start' ? 'Start of shift' : 'End of shift'} · {when(r.createdAt)}</summary>
-            {r.report ? <>
-              <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{r.report}</p>
-              <button className={`${btnGhost} mt-2`} onClick={() => void navigator.clipboard?.writeText(r.report ?? '').then(() => toast('Copied'))}><Copy size={13} aria-hidden />Copy report</button>
-            </> : <p className="mt-2 text-sm text-muted-foreground">Sent as a recording. Your supervisor can write it out as text.</p>}
-          </details>
-        ))}
-      </section>
-
-      <button onClick={() => void signOut()} className={`${btnGhost} w-full min-h-11`}><LogOut size={15} aria-hidden />Sign out</button>
+      )}
+      {past.data && past.data.recordings.length > 0 && (
+        <section aria-labelledby="past-h" className="space-y-2 border-t border-white/15 pt-5">
+          <h2 id="past-h" className="text-lg font-bold text-white/80">Sent before</h2>
+          <ul className="space-y-2">
+            {past.data.recordings.map((r) => <li key={r.id} className="flex items-center justify-between rounded-xl bg-white/10 px-4 py-3 text-lg text-white"><span>{r.shift === 'start' ? 'Starting my shift' : 'Ending my shift'}</span><span className="flex items-center gap-2 text-white/80"><Check size={18} className="text-[#2fbf71]" aria-hidden />{when(r.createdAt)}</span></li>)}
+          </ul>
+        </section>
+      )}
+      <button onClick={() => void signOut()} className={`${quiet} mt-4`}><LogOut size={20} aria-hidden />Sign out</button>
     </div>
   );
 }
