@@ -66,7 +66,7 @@ export const bookingTransitionBody = z
 
 export const alertCreateBody = z
   .object({
-    type: z.enum(['panic', 'intruder', 'fire', 'medical', 'other']),
+    type: z.enum(['panic', 'intruder', 'fire', 'medical', 'other', 'backup']),
     addressText: z.string().trim().max(240).optional(),
     lat: z.number().min(-90).max(90).optional(),
     lng: z.number().min(-180).max(180).optional(),

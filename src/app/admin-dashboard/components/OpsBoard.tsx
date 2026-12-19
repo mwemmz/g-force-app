@@ -26,7 +26,7 @@ type Overview = {
 
 const card = 'rounded-2xl border border-border bg-card p-5';
 const cardTitle = 'text-sm font-bold tracking-wide text-foreground';
-const TYPE_LABEL: Record<string, string> = { panic: 'Panic', intruder: 'Intruder', fire: 'Fire', medical: 'Medical', other: 'Other' };
+const TYPE_LABEL: Record<string, string> = { panic: 'Panic', intruder: 'Intruder', fire: 'Fire', medical: 'Medical', other: 'Other', backup: 'Guard needs backup' };
 const ACTION_TEXT: Record<string, string> = {
   'alert.triggered': 'Emergency raised', 'alert.acknowledge': 'Emergency acknowledged', 'alert.dispatch': 'Guard dispatched', 'alert.resolve': 'Emergency resolved',
   'alert.false_alarm': 'Marked false alarm', 'alert.escalated': 'Escalated to on-call supervisor', 'booking.created': 'Booking requested', 'booking.confirm': 'Booking confirmed',

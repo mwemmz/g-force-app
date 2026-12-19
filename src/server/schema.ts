@@ -257,4 +257,11 @@ export const MIGRATIONS: { id: string; statements: string[] }[] = [
       `alter table recordings enable row level security`,
     ],
   },
+  {
+    id: '006_guard_backup_alerts',
+    statements: [
+      `alter table alerts drop constraint alerts_type_check`,
+      `alter table alerts add constraint alerts_type_check check (type in ('panic','intruder','fire','medical','other','backup'))`,
+    ],
+  },
 ];

@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { pageUser, requirePage } from '@/server/page-session';
 import GuardShift from './components/GuardShift';
+import CallDock from '@/component/CallDock';
 import { IMG } from '@/lib/imagery';
 
 export default async function GuardDashboardPage() {
@@ -14,6 +15,7 @@ export default async function GuardDashboardPage() {
           <h1 className="font-display text-4xl font-extrabold leading-tight text-white">Hello, {u.fullName.split(' ')[0]}</h1>
         </div>
       </header>
+      <CallDock side="client" />
       <main className="mx-auto w-full max-w-md px-5 pb-16 pt-6">
         <GuardShift />
       </main>

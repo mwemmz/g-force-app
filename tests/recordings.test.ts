@@ -43,7 +43,8 @@ describe('guard accounts', () => {
     const login = (await import('@/app/api/auth/login/route')).POST;
     const r = await call(login, req('POST', '/api/auth/login', { body: { email: 'rg@test.example', password: 'Correct-Horse-Battery-9' }, ip: '10.9.5.1' }));
     expect(r.body.data).toMatchObject({ role: 'guard', next: 'done' });
-    expect((await call((await R('calls')).GET, X('g', 'GET', '/api/calls'))).status).toBe(403);
+    expect((await call((await R('recordings')).GET, X('g', 'GET', '/api/recordings'))).status).toBe(200); // a guard sees only their own shift notes
+    expect((await call((await R('recordings')).POST, X('g', 'POST', '/api/recordings', {}))).status).not.toBe(200);
     expect((await call((await R('admin/users')).GET, X('g', 'GET', '/api/admin/users'))).status).toBe(403);
     expect((await call((await R('guards')).GET, X('g', 'GET', '/api/guards'))).status).toBe(403);
   });

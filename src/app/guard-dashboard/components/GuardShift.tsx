@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, Circle, LogOut, Mic, RotateCcw, Send, Square } from 'lucide-react';
+import { Check, Circle, LogOut, Mic, Phone, RotateCcw, Send, ShieldAlert, Square } from 'lucide-react';
+import { requestCall } from '@/component/CallDock';
 import { api, errorText } from '@/lib/api';
 import { uploadRecording, useVoiceRecorder } from '@/lib/recorder';
 import { usePoll } from '@/lib/usePoll';
@@ -11,6 +12,16 @@ type Shift = 'start' | 'end';
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 const when = (d: string) => new Date(d).toLocaleString('en-ZM', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lusaka' });
 const MAX = 900;
+type OpenAlert = { id: string; status: 'triggered' | 'acknowledged' | 'dispatched' };
+const HELP_TEXT: Record<OpenAlert['status'], string> = {
+  triggered: 'Your request has been sent. The control room is being told.',
+  acknowledged: 'The control room has seen your request.',
+  dispatched: 'Help is on the way.',
+};
+const position = () => new Promise<{ lat: number; lng: number } | null>((res) => {
+  if (!navigator.geolocation) return res(null);
+  navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res(null), { timeout: 5000, maximumAge: 60000 });
+});
 
 // One thing on screen at a time, large type, large buttons.
 const big = 'flex min-h-20 w-full items-center justify-center gap-3 rounded-2xl px-5 text-xl font-extrabold transition-transform duration-150 active:scale-[0.97] disabled:opacity-60';
@@ -23,6 +34,19 @@ export default function GuardShift() {
   const [err, setErr] = useState<string | null>(null);
   const v = useVoiceRecorder(MAX);
   const past = usePoll<{ recordings: Past[] }>('/recordings?kind=shift_note&limit=3', 60000);
+  const help = usePoll<OpenAlert[]>('/alerts?status=open&limit=1', 5000);
+  const [asking, setAsking] = useState(false);
+  const [helpBusy, setHelpBusy] = useState(false);
+  const open = help.data?.[0] ?? null;
+
+  const sendBackup = async () => {
+    setHelpBusy(true); setErr(null);
+    try {
+      const pos = await position();
+      await api('/alerts', { body: { type: 'backup', ...(pos ?? {}) } });
+      setAsking(false); await help.reload();
+    } catch (e) { setErr(errorText(e)); } finally { setHelpBusy(false); }
+  };
 
   const begin = async (s: Shift) => { setShift(s); setErr(null); await v.start(); };
   const home = () => { v.reset(); setShift(null); setSent(false); setErr(null); };
@@ -71,7 +95,28 @@ export default function GuardShift() {
   // Start
   return (
     <div className="space-y-6">
-      <p className="text-center text-xl text-white">What do you want to report?</p>
+      {open ? (
+        <section aria-live="polite" className="space-y-4 rounded-2xl border-2 border-[#ff6a62] bg-[#e5251d]/15 p-5 text-center">
+          <p className="font-display text-2xl font-extrabold text-white">Backup requested</p>
+          <p className="text-lg text-white">{HELP_TEXT[open.status]}</p>
+          <button onClick={() => requestCall()} className={`${big} bg-white text-[#0a1322]`}><Phone size={26} aria-hidden />Talk to the control room</button>
+        </section>
+      ) : asking ? (
+        <section className="space-y-4 rounded-2xl border-2 border-[#ff6a62] p-5 text-center">
+          <p className="font-display text-2xl font-extrabold text-white">Send a request for backup?</p>
+          <p className="text-lg text-white/80">The control room will be told straight away, with your location.</p>
+          <button onClick={() => void sendBackup()} disabled={helpBusy} className={`${big} bg-[#e5251d] text-white`}>{helpBusy ? 'Sending...' : 'Yes, send backup'}</button>
+          <button onClick={() => setAsking(false)} disabled={helpBusy} className={quiet}>No, go back</button>
+        </section>
+      ) : (
+        <div className="space-y-3">
+          <button onClick={() => setAsking(true)} className={`${big} bg-[#e5251d] text-white`}><ShieldAlert size={28} aria-hidden />I need backup</button>
+          <button onClick={() => requestCall()} className={quiet}><Phone size={22} aria-hidden />Call the control room</button>
+          <p className="text-center text-sm text-white/60">Calls may be recorded.</p>
+        </div>
+      )}
+      {err && !shift && <p role="alert" className="rounded-xl bg-[#e5251d]/20 p-4 text-lg font-bold text-[#ffb3ae]">{err}</p>}
+      <p className="border-t border-white/15 pt-5 text-center text-xl text-white">What do you want to report?</p>
       <button onClick={() => void begin('start')} className={`${big} bg-[#f4b400] text-[#05080f]`}><Mic size={28} aria-hidden />Starting my shift</button>
       <button onClick={() => void begin('end')} className={`${big} bg-white text-[#0a1322]`}><Mic size={28} aria-hidden />Ending my shift</button>
       <p className="text-center text-base text-white/70">Tap one, then talk. Your phone will ask to use the microphone: tap Allow.</p>

@@ -17,7 +17,7 @@ export type Capability =
 // Explicit allow-list. A capability that is not listed for a role is denied.
 const GRANTS: Record<Role, Capability[]> = {
   client: ['booking:create', 'booking:read_own', 'alert:create', 'alert:read_own', 'support:use', 'call:use', 'recording:create'],
-  guard: ['recording:create', 'recording:read'],
+  guard: ['recording:create', 'recording:read', 'call:use', 'alert:create', 'alert:read_own'],
   operator: ['booking:read_all', 'booking:transition', 'alert:read_all', 'alert:handle', 'guard:read', 'ops:read', 'report:read', 'support:handle', 'call:use', 'recording:create', 'recording:read'],
   supervisor: [
     'booking:read_all', 'booking:transition', 'booking:cancel_any', 'alert:read_all', 'alert:handle',

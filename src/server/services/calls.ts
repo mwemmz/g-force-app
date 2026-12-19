@@ -86,7 +86,7 @@ export async function startCall(s: Session, i: { alertId?: string; clientId?: st
     if (!i.clientId) throw new HttpError(400, 'validation', 'Choose who to call.');
     clientId = i.clientId;
     const ok = await db.q<Row>(
-      `select 1 from users u where u.id = $1 and u.role = 'client' and u.status = 'active'
+      `select 1 from users u where u.id = $1 and u.role in ('client','guard') and u.status = 'active'
          and (exists (select 1 from alerts a where a.client_id = u.id and a.status in ('triggered','acknowledged','dispatched'))
            or exists (select 1 from bookings b where b.client_id = u.id and b.status in ('confirmed','assigned','in_progress')))`, [clientId]);
     // Staff can only ring a client who has an open emergency or a live booking.

@@ -25,6 +25,8 @@ export const shapeAlert = (r: Row, staff: boolean) => ({
 
 export async function createAlert(s: Session, a: { type: string; addressText?: string; lat?: number; lng?: number }, ip: string) {
   const db = await getDb();
+  // Guards can only ask for backup; clients cannot send that type.
+  if ((s.role === 'guard') !== (a.type === 'backup')) throw new HttpError(400, 'validation', s.role === 'guard' ? 'Guards can only ask for backup.' : 'That alert type is not available.');
   // One open alert per client: pressing SOS twice (or a retry after a bad connection) never creates a flood.
   const open = await db.q<Row>(`select a.id from alerts a where a.client_id = $1 and a.status in ('triggered','acknowledged','dispatched') order by a.triggered_at desc limit 1`, [s.userId]);
   if (open.length) {
@@ -37,6 +39,10 @@ export async function createAlert(s: Session, a: { type: string; addressText?: s
   if (!addr) {
     const b = await db.q<{ site_address: string }>(`select site_address from bookings where client_id = $1 and status in ('assigned','in_progress','confirmed') order by created_at desc limit 1`, [s.userId]);
     addr = b[0]?.site_address ?? null;
+    if (!addr && s.role === 'guard') {
+      const g = await db.q<{ site: string | null }>(`select g.site from users u join guards g on g.id = u.guard_id where u.id = $1`, [s.userId]);
+      addr = g[0]?.site ?? null;
+    }
   }
   return db.tx(async (q) => {
     const rows = await q<Row>(
