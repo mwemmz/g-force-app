@@ -44,7 +44,7 @@ export function middleware(req: NextRequest) {
   res.headers.set('X-Frame-Options', 'DENY');
   res.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
   res.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
-  res.headers.set('Permissions-Policy', 'geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()');
+  res.headers.set('Permissions-Policy', 'geolocation=(self), camera=(), microphone=(self), payment=(), usb=(), interest-cohort=()');
   if (isProd) res.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
   // Signed-in pages and API responses must never be stored by a browser or shared cache.
   if (pathname.startsWith('/api/') || PROTECTED.some((p) => pathname.startsWith(p))) res.headers.set('Cache-Control', 'no-store');

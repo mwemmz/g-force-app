@@ -138,3 +138,7 @@ export const reportQuery = z
 export const supportSendBody = z.object({ body: z.string().trim().min(1, 'Type a message').max(800) }).strict();
 export const supportReplyBody = z.object({ body: z.string().trim().min(1).max(2000), close: z.boolean().optional() }).strict();
 export const supportListQuery = z.object({ status: z.enum(['open', 'needs_staff', 'answered', 'closed']).optional() }).strict();
+
+export const callStartBody = z.object({ alertId: uuid.optional(), clientId: uuid.optional() }).strict();
+export const callSignalBody = z.object({ kind: z.enum(['offer', 'answer', 'ice']), payload: z.string().min(2).max(8000) }).strict();
+export const callSignalQuery = z.object({ after: z.coerce.number().int().min(0).max(1_000_000_000).default(0) }).strict();

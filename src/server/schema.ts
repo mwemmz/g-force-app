@@ -189,4 +189,38 @@ export const MIGRATIONS: { id: string; statements: string[] }[] = [
       `alter table support_messages enable row level security`,
     ],
   },
+  {
+    id: '004_voice_calls',
+    statements: [
+      // In-app voice calls between a client and the control room. Only call set-up messages are stored, never audio.
+      `create table calls (
+        id uuid primary key default gen_random_uuid(),
+        client_id uuid not null references users(id) on delete cascade,
+        staff_id uuid references users(id) on delete set null,
+        alert_id uuid references alerts(id) on delete set null,
+        initiated_by text not null check (initiated_by in ('client','staff')),
+        status text not null default 'ringing' check (status in ('ringing','active','ended','declined','missed')),
+        end_reason text,
+        created_at timestamptz not null default now(),
+        answered_at timestamptz,
+        ended_at timestamptz,
+        client_seen_at timestamptz,
+        staff_seen_at timestamptz
+      )`,
+      // A client can only be in one live call at a time, even if two requests arrive together.
+      `create unique index calls_one_live_per_client on calls (client_id) where status in ('ringing','active')`,
+      `create index calls_queue on calls (status, created_at)`,
+      `create table call_signals (
+        seq bigint generated always as identity primary key,
+        call_id uuid not null references calls(id) on delete cascade,
+        from_side text not null check (from_side in ('client','staff')),
+        kind text not null check (kind in ('offer','answer','ice')),
+        payload text not null check (char_length(payload) <= 8000),
+        created_at timestamptz not null default now()
+      )`,
+      `create index call_signals_call on call_signals (call_id, seq)`,
+      `alter table calls enable row level security`,
+      `alter table call_signals enable row level security`,
+    ],
+  },
 ];

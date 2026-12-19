@@ -6,12 +6,13 @@ import { usePoll } from '@/lib/usePoll';
 import { serviceLabel } from '@/lib/services';
 import Pill from '@/components/ui/Pill';
 import SituationBoard from './SituationBoard';
+import { requestCall } from '@/components/CallDock';
 import { ErrorNote, btnDanger, btnGhost, inputCls } from '@/components/ui/Field';
 
 type Guard = { id: string; fullName: string; role: string; site: string | null; status: string };
 type Alert = {
   id: string; type: string; status: string; addressText: string | null; lat: number | null; lng: number | null; triggeredAt: string; acknowledgedAt: string | null;
-  escalatedAt: string | null; guard: { id: string; name: string; phone: string } | null; client: { name: string; type: string | null; company: string | null; phone: string | null };
+  escalatedAt: string | null; guard: { id: string; name: string; phone: string } | null; client: { id: string; name: string; type: string | null; company: string | null; phone: string | null };
 };
 type Booking = {
   id: string; status: string; services: string[]; siteName: string; siteAddress: string; startDate: string; endDate: string; guardsRequested: number;
@@ -88,6 +89,7 @@ export default function OpsBoard({ canCancel, canManageStaff = false }: { canCan
               </p>
               {a.guard && <p className="text-xs text-muted-foreground">Guard: {a.guard.name}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button className={btnGhost} onClick={() => requestCall({ clientId: a.client.id, alertId: a.id })}>Call in app</button>
                 {a.status === 'triggered' && <button className={btnDanger} onClick={() => act(`/alerts/${a.id}/transition`, { action: 'acknowledge' })}>Acknowledge</button>}
                 {(a.status === 'acknowledged' || a.status === 'dispatched') && (
                   <>

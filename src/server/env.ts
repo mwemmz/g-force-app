@@ -18,6 +18,12 @@ const schema = z.object({
   LLM_API_KEY: z.string().min(10).optional(),
   LLM_MODEL: z.string().min(2).max(80).optional(),
   LLM_BASE_URL: z.string().url().optional(),
+  STUN_URLS: z.string().max(300).optional(),
+  TURN_URLS: z.string().max(300).optional(),
+  TURN_SECRET: z.string().min(16).optional(), // coturn "use-auth-secret": the app makes short-lived logins from it
+  TURN_USERNAME: z.string().max(200).optional(), // or a fixed login from a TURN provider
+  TURN_CREDENTIAL: z.string().max(300).optional(),
+  CALL_ICE_POLICY: z.enum(['all', 'relay']).optional(),
   CONTROL_ROOM_PHONE: z.string().max(30).optional(),
   SEED_DEMO: z.enum(['true', 'false']).optional(),
 });
@@ -61,6 +67,14 @@ export const env = {
     ? { baseUrl: raw.LLM_BASE_URL ?? 'https://api.x.ai/v1', key: raw.LLM_API_KEY, model: raw.LLM_MODEL }
     : null,
   controlRoomPhone: raw.CONTROL_ROOM_PHONE,
+  calls: {
+    stun: (raw.STUN_URLS ?? 'stun:stun.cloudflare.com:3478').split(',').map((s) => s.trim()).filter(Boolean),
+    turn: (raw.TURN_URLS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+    turnSecret: raw.TURN_SECRET,
+    turnUser: raw.TURN_USERNAME,
+    turnCred: raw.TURN_CREDENTIAL,
+    policy: raw.CALL_ICE_POLICY,
+  },
   // Demo data is only ever created in the embedded development database, never in production.
   seedDemo: !isProd && !isTest && !raw.DATABASE_URL && raw.SEED_DEMO !== 'false',
 };

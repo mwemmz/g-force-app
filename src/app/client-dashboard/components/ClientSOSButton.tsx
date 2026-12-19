@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Flame, HeartPulse, ShieldAlert, X } from 'lucide-react';
+import { AlertTriangle, Flame, HeartPulse, Phone, ShieldAlert, X } from 'lucide-react';
 import { api, errorText, fmtDateTime } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
 import Pill from '@/components/ui/Pill';
+import { requestCall } from '@/components/CallDock';
 
 type Alert = { id: string; type: string; status: string; triggeredAt: string; acknowledgedAt: string | null; guard: { name: string } | null };
 const TYPES = [
@@ -69,6 +70,9 @@ export default function ClientSOSButton() {
           )}
         </>
       )}
+      <button onClick={() => requestCall()} className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-extrabold transition-transform duration-150 ease-strong active:scale-[0.97] ${open ? 'bg-white text-[#0a1322]' : 'border border-white/25 text-white'}`}>
+        <Phone size={16} aria-hidden />{open ? 'Talk to the control room now' : 'Call the control room'}
+      </button>
       {msg && <p role="status" className="rounded-lg bg-muted px-3 py-2 text-xs text-foreground">{msg}</p>}
     </section>
   );

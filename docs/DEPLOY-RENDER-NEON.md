@@ -32,7 +32,14 @@ The client chat works without any key: every question goes to the staff inbox (C
 3. Edit `src/server/support-faq.ts` with only facts G-Force has approved, then redeploy.
 Questions about danger, prices, refunds, contracts or complaints never reach the model. Answers that are empty, too long, contain a link or are marked unknown go to staff. Test with test data only until the legal review covers sending messages to an outside AI provider.
 
-## 6. Backups
+## 6. Voice calls (client <-> control room)
+Calls run in the browser (WebRTC) over HTTPS. The audio goes straight between the two devices or through a relay; the server only passes set-up messages and never hears or stores audio.
+- Out of the box it uses a public STUN server. That works on many home and office networks but often fails on mobile data.
+- For reliable calls add a TURN relay (coturn on a small VPS, or a hosted TURN service). Set `TURN_URLS` and either `TURN_SECRET` (coturn `use-auth-secret`) or `TURN_USERNAME` + `TURN_CREDENTIAL`. When TURN is set, calls use relay-only mode (`CALL_ICE_POLICY=relay`), which also hides each side's IP address.
+- A call rings only while G-Force is open on the other device (no push notifications yet). Staff ring from an emergency card on the Operations page.
+- Test with two real phones on mobile data before relying on it.
+
+## 7. Backups
 Neon keeps point-in-time history (length depends on the plan). Also keep a weekly `pg_dump` copy off Neon, and test a restore monthly.
 
 ## Free plan limits

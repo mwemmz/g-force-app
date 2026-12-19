@@ -7,6 +7,7 @@ import GuardsPanel from './GuardsPanel';
 import UsersPanel from './UsersPanel';
 import SupportInbox from './SupportInbox';
 import PageHero from '@/components/PageHero';
+import CallDock from '@/components/CallDock';
 import { IMG } from '@/lib/imagery';
 
 export default function AdminDashboardClient({ role, canWriteGuards, canCancel }: { role: string; canWriteGuards: boolean; canCancel: boolean }) {
@@ -22,6 +23,7 @@ export default function AdminDashboardClient({ role, canWriteGuards, canCancel }
     : <PageHero img={IMG.opsBoard} title="Control room" sub="Live alerts, bookings and response times" />;
   return (
     <div className="space-y-5">
+      <CallDock side="staff" />
       {hero}
       {support ? <SupportInbox /> : users ? <UsersPanel /> : guards ? <GuardsPanel canWrite={canWriteGuards} /> : <OpsBoard canCancel={canCancel} canManageStaff={role === 'admin'} />}
     </div>

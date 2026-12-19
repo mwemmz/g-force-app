@@ -7,7 +7,7 @@ import { HttpError, conflict, forbidden, notFound } from '../http';
 import { flushSms, queueSms } from '../sms';
 
 type Row = Record<string, any>;
-const COLS = `a.id, a.type, a.status, a.address_text, a.lat, a.lng, a.triggered_at, a.acknowledged_at, a.dispatched_at,
+const COLS = `a.id, a.client_id, a.type, a.status, a.address_text, a.lat, a.lng, a.triggered_at, a.acknowledged_at, a.dispatched_at,
   a.resolved_at, a.escalated_at, a.resolution_note, a.assigned_guard_id,
   u.full_name as client_name, u.client_type, u.company_name, u.phone as client_phone,
   g.full_name as guard_name, g.phone as guard_phone`;
@@ -20,7 +20,7 @@ export const shapeAlert = (r: Row, staff: boolean) => ({
   escalatedAt: r.escalated_at, resolutionNote: r.resolution_note,
   ackSeconds: secs(r.triggered_at, r.acknowledged_at), resolveSeconds: secs(r.triggered_at, r.resolved_at),
   guard: r.assigned_guard_id ? { id: r.assigned_guard_id, name: r.guard_name, phone: r.guard_phone } : null,
-  ...(staff ? { client: { name: r.client_name, type: r.client_type, company: r.company_name, phone: r.client_phone } } : {}),
+  ...(staff ? { client: { id: r.client_id, name: r.client_name, type: r.client_type, company: r.company_name, phone: r.client_phone } } : {}),
 });
 
 export async function createAlert(s: Session, a: { type: string; addressText?: string; lat?: number; lng?: number }, ip: string) {

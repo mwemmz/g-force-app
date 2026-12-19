@@ -31,3 +31,11 @@ services:
         sync: false
       - key: CONTROL_ROOM_PHONE  # shown to clients who describe an emergency in the chat
         sync: false
+      # In-app voice calls (WebRTC). Works with the default STUN alone on many networks;
+      # add a TURN relay for reliable calls on mobile data. Set ONE of the two TURN styles.
+      - key: STUN_URLS           # optional, comma separated; default is a public Cloudflare STUN
+        sync: false
+      - key: TURN_URLS           # e.g. turn:turn.example.com:3478,turns:turn.example.com:5349
+        sync: false
+      - key: TURN_SECRET         # coturn 'use-auth-secret' shared secret (short-lived credentials)
+        sync: false
