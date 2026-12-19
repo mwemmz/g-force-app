@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Clock, Shield, ShieldCheck, Siren } from 'lucide-react';
 import { api, errorText, fmtDateTime, fmtDuration } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
 import { serviceLabel } from '@/lib/services';
 import Pill from '@/components/ui/Pill';
+import SituationBoard from './SituationBoard';
 import { ErrorNote, btnDanger, btnGhost, inputCls } from '@/components/ui/Field';
 
 type Guard = { id: string; fullName: string; role: string; site: string | null; status: string };
@@ -33,7 +33,7 @@ const ACTION_TEXT: Record<string, string> = {
   'guard.created': 'Guard added', 'guard.updated': 'Guard updated',
 };
 
-export default function OpsBoard({ canCancel }: { canCancel: boolean }) {
+export default function OpsBoard({ canCancel, canManageStaff = false }: { canCancel: boolean; canManageStaff?: boolean }) {
   const ov = usePoll<Overview>('/ops/overview', 4000);
   const bk = usePoll<Booking[]>('/bookings?limit=50&offset=0', 8000);
   const gd = usePoll<Guard[]>('/guards', 30000);
@@ -66,29 +66,8 @@ export default function OpsBoard({ canCancel }: { canCancel: boolean }) {
 
   return (
     <div className="max-w-screen-2xl mx-auto space-y-6">
-      <div>
-        <span className="flex items-center gap-1.5 text-xs text-danger font-bold uppercase tracking-wider"><span className="w-2.5 h-2.5 rounded-full bg-danger-solid motion-safe:animate-pulse" />Control room</span>
-        <h1 className="text-2xl font-extrabold text-foreground tracking-tight">Operations</h1>
-      </div>
       <ErrorNote text={err ?? ov.error} />
-      {k && k.onCallSupervisors === 0 && <p className="rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">No supervisor is marked on call, so unanswered emergencies cannot be escalated by SMS. An admin can set this under Staff accounts.</p>}
-
-      {k && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[
-            { label: 'Open emergencies', value: k.openAlerts, note: `${k.unacknowledged} not yet acknowledged`, hot: k.openAlerts > 0, icon: Siren },
-            { label: 'Average first response', value: fmtDuration(k.avgAckSeconds24h || null), note: 'Last 24 hours', icon: Clock },
-            { label: 'Bookings to confirm', value: k.pendingBookings, note: `${k.activeBookings} active`, icon: ShieldCheck },
-            { label: 'Guards active', value: k.activeGuards, note: `${k.onCallSupervisors} supervisor${k.onCallSupervisors === 1 ? '' : 's'} on call`, warn: k.onCallSupervisors === 0, icon: Shield },
-          ].map(({ label, value, note, hot, warn, icon: Icon }) => (
-            <div key={label} className={`rounded-2xl border p-4 ${hot ? 'border-danger/40 bg-danger/10' : 'border-border bg-card'}`}>
-              <div className="flex items-center justify-between text-xs text-muted-foreground"><span>{label}</span><Icon size={15} className={hot ? 'text-danger' : warn ? 'text-warning' : 'text-primary'} aria-hidden /></div>
-              <p className={`mt-2 font-display text-4xl font-extrabold tabular-nums ${hot ? 'text-danger' : 'text-foreground'}`}>{value}</p>
-              <p className="mt-0.5 text-2xs text-muted-foreground">{note}</p>
-            </div>
-          ))}
-        </div>
-      )}
+      {k && <SituationBoard k={k} canManageStaff={canManageStaff} oldestUnansweredAt={(ov.data?.alerts ?? []).filter((a) => a.status === 'triggered').map((a) => a.triggeredAt).sort()[0] ?? null} />}
 
       <section className={card} aria-label="Emergencies">
         <h2 className={`${cardTitle} mb-3`}>Emergencies</h2>

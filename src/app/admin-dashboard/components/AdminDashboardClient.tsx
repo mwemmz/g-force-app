@@ -23,7 +23,7 @@ export default function AdminDashboardClient({ role, canWriteGuards, canCancel }
   return (
     <div className="space-y-5">
       {hero}
-      {support ? <SupportInbox /> : users ? <UsersPanel /> : guards ? <GuardsPanel canWrite={canWriteGuards} /> : <OpsBoard canCancel={canCancel} />}
+      {support ? <SupportInbox /> : users ? <UsersPanel /> : guards ? <GuardsPanel canWrite={canWriteGuards} /> : <OpsBoard canCancel={canCancel} canManageStaff={role === 'admin'} />}
     </div>
   );
 }
