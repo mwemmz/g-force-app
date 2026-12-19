@@ -9,5 +9,10 @@ const nextConfig = {
   serverExternalPackages: ['@node-rs/argon2', '@electric-sql/pglite', 'pg'],
   // No remote image hosts: the app serves its own images only.
   images: { remotePatterns: [], minimumCacheTTL: 60 },
+  // The speech model library ships Node-only parts that the browser build must skip.
+  webpack: (config) => {
+    config.resolve.alias = { ...config.resolve.alias, sharp$: false, 'onnxruntime-node$': false };
+    return config;
+  },
 };
 export default nextConfig;

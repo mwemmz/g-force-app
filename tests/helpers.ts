@@ -24,11 +24,11 @@ export async function call(handler: (r: NextRequest, c?: any) => Promise<Respons
 
 export const cookieOf = (setCookie: string | null) => (setCookie ?? '').split(';')[0];
 
-export async function mkUser(role: 'client' | 'operator' | 'supervisor' | 'admin', email: string, extra: { clientType?: string; phone?: string; onCall?: boolean } = {}) {
+export async function mkUser(role: 'client' | 'operator' | 'supervisor' | 'admin' | 'guard', email: string, extra: { clientType?: string; phone?: string; onCall?: boolean; guardId?: string } = {}) {
   const db = await getDb();
   const r = await db.q<{ id: string }>(
-    `insert into users (email, full_name, phone, role, client_type, password_hash, on_call) values ($1,$2,$3,$4,$5,$6,$7) returning id`,
-    [email, 'Test ' + role, extra.phone ?? '+260970001000', role, role === 'client' ? extra.clientType ?? 'individual' : null, await hashPassword(PW), !!extra.onCall],
+    `insert into users (email, full_name, phone, role, client_type, password_hash, on_call, guard_id) values ($1,$2,$3,$4,$5,$6,$7,$8) returning id`,
+    [email, 'Test ' + role, extra.phone ?? '+260970001000', role, role === 'client' ? extra.clientType ?? 'individual' : null, await hashPassword(PW), !!extra.onCall, extra.guardId ?? null],
   );
   return r[0].id;
 }

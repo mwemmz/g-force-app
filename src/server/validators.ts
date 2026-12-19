@@ -107,9 +107,11 @@ export const staffCreateBody = z
     fullName: z.string().trim().min(2).max(120),
     email,
     phone: phone.optional(),
-    role: z.enum(['operator', 'supervisor', 'admin']),
+    role: z.enum(['operator', 'supervisor', 'admin', 'guard']),
+    guardId: uuid.optional(),
   })
-  .strict();
+  .strict()
+  .refine((b) => (b.role === 'guard') === !!b.guardId, 'Choose the guard record for a guard login');
 export const staffUpdateBody = z
   .object({
     status: z.enum(['active', 'disabled']).optional(),
@@ -142,3 +144,15 @@ export const supportListQuery = z.object({ status: z.enum(['open', 'needs_staff'
 export const callStartBody = z.object({ alertId: uuid.optional(), clientId: uuid.optional() }).strict();
 export const callSignalBody = z.object({ kind: z.enum(['offer', 'answer', 'ice']), payload: z.string().min(2).max(8000) }).strict();
 export const callSignalQuery = z.object({ after: z.coerce.number().int().min(0).max(1_000_000_000).default(0) }).strict();
+
+export const recordingMeta = z
+  .object({
+    kind: z.enum(['voicemail', 'call', 'shift_note']),
+    durationSeconds: z.number().int().min(1).max(7200),
+    callId: uuid.optional(),
+    shift: z.enum(['start', 'end']).optional(),
+    transcript: z.string().trim().max(20000).optional(),
+  })
+  .strict();
+export const transcriptBody = z.object({ transcript: z.string().trim().min(1).max(20000) }).strict();
+export const recordingListQuery = z.object({ kind: z.enum(['voicemail', 'call', 'shift_note']).optional(), limit: z.coerce.number().int().min(1).max(100).default(50) }).strict();

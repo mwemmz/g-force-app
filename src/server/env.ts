@@ -24,6 +24,8 @@ const schema = z.object({
   TURN_USERNAME: z.string().max(200).optional(), // or a fixed login from a TURN provider
   TURN_CREDENTIAL: z.string().max(300).optional(),
   CALL_ICE_POLICY: z.enum(['all', 'relay']).optional(),
+  CALL_RECORDING: z.enum(['on', 'off']).default('on'), // 'off' stops all call recording and hides the recording notice
+  RECORDING_RETENTION_DAYS: z.coerce.number().int().min(7).max(3650).default(90),
   CONTROL_ROOM_PHONE: z.string().max(30).optional(),
   SEED_DEMO: z.enum(['true', 'false']).optional(),
 });
@@ -75,6 +77,7 @@ export const env = {
     turnCred: raw.TURN_CREDENTIAL,
     policy: raw.CALL_ICE_POLICY,
   },
+  recording: { calls: raw.CALL_RECORDING === 'on', retentionDays: raw.RECORDING_RETENTION_DAYS },
   // Demo data is only ever created in the embedded development database, never in production.
   seedDemo: !isProd && !isTest && !raw.DATABASE_URL && raw.SEED_DEMO !== 'false',
 };

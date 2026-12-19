@@ -1,8 +1,9 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, errorText } from './api';
+import { startMixedRecorder, uploadRecording, type Rec } from './recorder';
 
-export type CallView = { id: string; status: 'ringing' | 'active'; initiatedBy: 'client' | 'staff'; alertId: string | null; mine: boolean; peer: string; clientId?: string };
+export type CallView = { id: string; status: 'ringing' | 'active'; initiatedBy: 'client' | 'staff'; alertId: string | null; mine: boolean; peer: string; clientId?: string; recorded?: boolean };
 type Ice = { iceServers: RTCIceServer[]; relayOnly: boolean; fallbackPhone: string | null };
 type Signals = { status: string; signals: { seq: number; kind: 'offer' | 'answer' | 'ice'; payload: string }[] };
 export type Phase = 'idle' | 'calling' | 'connecting' | 'connected';
@@ -20,6 +21,8 @@ export function useCall(side: 'client' | 'staff') {
   const [seconds, setSeconds] = useState(0);
   const [remote, setRemote] = useState<MediaStream | null>(null);
   const [dismissed, setDismissed] = useState<string[]>([]);
+  const [recorded, setRecorded] = useState(false);
+  const [missed, setMissed] = useState<string | null>(null); // id of a call nobody answered, so the client can leave a message
 
   const pc = useRef<RTCPeerConnection | null>(null);
   const mic = useRef<MediaStream | null>(null);
@@ -33,10 +36,17 @@ export function useCall(side: 'client' | 'staff') {
   const ice = useRef<Ice | null>(null);
   const loop = useRef<ReturnType<typeof setInterval> | null>(null);
   const connectedAt = useRef(0);
+  const rec = useRef<Rec | null>(null);
+  const remoteRef = useRef<MediaStream | null>(null);
+  const recordedRef = useRef(false);
 
   const post = (kind: string, payload: string) => { const id = callId.current; if (id) api(`/calls/${id}/signals`, { body: { kind, payload } }).catch(() => null); };
 
   const cleanup = useCallback((message: string | null) => {
+    // The control-room device keeps the recording of a recorded call and sends it when the call ends.
+    const r = rec.current, cid = callId.current; rec.current = null;
+    if (r && cid) void r.stop().then((f) => { if (f) void uploadRecording(f.blob, { kind: 'call', durationSeconds: f.seconds, callId: cid }).catch(() => null); });
+    remoteRef.current = null; recordedRef.current = false; setRecorded(false);
     if (loop.current) clearInterval(loop.current);
     loop.current = null;
     pc.current?.close(); pc.current = null;
@@ -56,14 +66,21 @@ export function useCall(side: 'client' | 'staff') {
     catch { setNote('The microphone is blocked. Allow it in your browser settings and try again.' + (await phoneHint())); return null; }
   }
 
+  const maybeRecord = () => {
+    if (side === 'staff' && recordedRef.current && !rec.current && connectedAt.current && mic.current && remoteRef.current) rec.current = startMixedRecorder(mic.current, remoteRef.current, 3600);
+  };
+
   async function makePc() {
     ice.current ??= await api<Ice>('/calls/ice');
     const p = new RTCPeerConnection({ iceServers: ice.current.iceServers, iceTransportPolicy: ice.current.relayOnly ? 'relay' : 'all' });
     mic.current?.getTracks().forEach((t) => p.addTrack(t, mic.current!));
     p.onicecandidate = (e) => { if (e.candidate) post('ice', JSON.stringify(e.candidate.toJSON())); };
-    p.ontrack = (e) => setRemote(e.streams[0] ?? new MediaStream([e.track]));
+    p.ontrack = (e) => { const st = e.streams[0] ?? new MediaStream([e.track]); remoteRef.current = st; setRemote(st); maybeRecord(); };
     p.onconnectionstatechange = () => {
-      if (p.connectionState === 'connected') { connectedAt.current = Date.now(); setPhase('connected'); }
+      if (p.connectionState === 'connected') {
+        connectedAt.current = Date.now(); setPhase('connected');
+        maybeRecord();
+      }
       if (p.connectionState === 'failed') { const id = callId.current; if (id) api(`/calls/${id}/end`, { body: {} }).catch(() => null); phoneHint().then((h) => cleanup('The connection failed.' + h)); }
     };
     pc.current = p;
@@ -93,7 +110,10 @@ export function useCall(side: 'client' | 'staff') {
     try {
       const r = await api<Signals>(`/calls/${id}/signals?after=${seq.current}`);
       if (callId.current !== id) return;
-      if (r.status !== 'ringing' && r.status !== 'active') { if (!ending.current) cleanup(ENDED[r.status] ?? 'The call ended.'); return; }
+      if (r.status !== 'ringing' && r.status !== 'active') {
+        if (!ending.current) { if (r.status === 'missed' && side === 'client') setMissed(id); cleanup(ENDED[r.status] ?? 'The call ended.'); }
+        return;
+      }
       if (r.status === 'active' && caller.current && !pc.current) {
         setPhase('connecting');
         const p = await makePc();
@@ -114,6 +134,7 @@ export function useCall(side: 'client' | 'staff') {
     try {
       await api(`/calls/${c.id}/answer`, { body: {} });
       callId.current = c.id; caller.current = false; ending.current = false; setPeer(c.peer); setPhase('connecting');
+      recordedRef.current = !!c.recorded; setRecorded(!!c.recorded);
       await makePc(); startLoop();
     } catch (e) { m.getTracks().forEach((t) => t.stop()); mic.current = null; callId.current = null; setPhase('idle'); setNote(errorText(e)); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -128,6 +149,7 @@ export function useCall(side: 'client' | 'staff') {
       const c = await api<CallView>('/calls', { body: opts });
       if (c.initiatedBy !== side && c.status === 'ringing') { await accept(c, m); return; }
       callId.current = c.id; caller.current = c.initiatedBy === side; ending.current = false; setPeer(c.peer); setPhase(c.status === 'active' ? 'connecting' : 'calling');
+      recordedRef.current = !!c.recorded; setRecorded(!!c.recorded); setMissed(null);
       startLoop();
     } catch (e) { m.getTracks().forEach((t) => t.stop()); mic.current = null; setNote(errorText(e) + (side === 'client' ? await phoneHint() : '')); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -166,9 +188,9 @@ export function useCall(side: 'client' | 'staff') {
     return () => clearInterval(t);
   }, [phase]);
 
-  useEffect(() => () => { if (loop.current) clearInterval(loop.current); pc.current?.close(); mic.current?.getTracks().forEach((t) => t.stop()); }, []);
+  useEffect(() => () => { rec.current?.cancel(); if (loop.current) clearInterval(loop.current); pc.current?.close(); mic.current?.getTracks().forEach((t) => t.stop()); }, []);
 
   const incoming = phase === 'idle' ? offers.filter((c) => !dismissed.includes(c.id)) : [];
-  return { phase, peer, note, muted, seconds, remote, incoming, start, accept, end, toggleMute, dismiss: (id: string) => setDismissed((d) => [...d, id]),
+  return { phase, peer, note, muted, seconds, remote, incoming, recorded, missed, clearMissed: () => setMissed(null), start, accept, end, toggleMute, dismiss: (id: string) => setDismissed((d) => [...d, id]),
     decline: async (id: string) => { await api(`/calls/${id}/end`, { body: {} }).catch(() => null); setDismissed((d) => [...d, id]); }, clearNote: () => setNote(null) };
 }

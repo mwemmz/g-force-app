@@ -37,5 +37,9 @@ services:
         sync: false
       - key: TURN_URLS           # e.g. turn:turn.example.com:3478,turns:turn.example.com:5349
         sync: false
+      - key: CALL_RECORDING      # 'on' (default) records calls with a notice to both sides; 'off' turns call recording off
+        value: on
+      - key: RECORDING_RETENTION_DAYS  # voice messages, call recordings and shift notes are deleted after this many days
+        value: '90'
       - key: TURN_SECRET         # coturn 'use-auth-secret' shared secret (short-lived credentials)
         sync: false

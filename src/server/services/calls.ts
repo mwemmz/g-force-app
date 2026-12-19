@@ -13,7 +13,7 @@ const LOST_SECONDS = 40;
 const MAX_SIGNALS = 300;
 
 const FROM = `from calls c join users u on u.id = c.client_id`;
-const COLS = `c.id, c.client_id, c.staff_id, c.alert_id, c.initiated_by, c.status, c.created_at, c.answered_at, u.full_name as client_name, u.company_name`;
+const COLS = `c.id, c.client_id, c.staff_id, c.alert_id, c.initiated_by, c.status, c.created_at, c.answered_at, c.recorded, u.full_name as client_name, u.company_name`;
 
 /** Ends calls nobody answered and calls where one side stopped checking in (closed tab, lost signal). */
 async function expire() {
@@ -30,7 +30,7 @@ const shape = (r: Row, s: Session) => {
   const staff = isStaff(s.role);
   return {
     id: r.id as string, status: r.status as string, initiatedBy: r.initiated_by as 'client' | 'staff', alertId: r.alert_id as string | null,
-    createdAt: r.created_at, answeredAt: r.answered_at,
+    createdAt: r.created_at, answeredAt: r.answered_at, recorded: !!r.recorded,
     mine: staff ? r.staff_id === s.userId : true,
     peer: staff ? ((r.company_name ?? r.client_name) as string) : 'G-Force control room',
     ...(staff ? { clientId: r.client_id as string } : {}),
@@ -108,8 +108,8 @@ export async function startCall(s: Session, i: { alertId?: string; clientId?: st
   let id: string;
   try {
     const r = await db.q<Row>(
-      `insert into calls (client_id, staff_id, alert_id, initiated_by, client_seen_at, staff_seen_at) values ($1,$2,$3,$4, now(), now()) returning id`,
-      [clientId, staff ? s.userId : null, alertId, staff ? 'staff' : 'client']);
+      `insert into calls (client_id, staff_id, alert_id, initiated_by, recorded, client_seen_at, staff_seen_at) values ($1,$2,$3,$4,$5, now(), now()) returning id`,
+      [clientId, staff ? s.userId : null, alertId, staff ? 'staff' : 'client', env.recording.calls]);
     id = r[0].id;
   } catch { throw conflict('This client is already on a call.'); }
   await audit(db.q, { actor: { id: s.userId, role: s.role }, action: 'call.started', entity: 'call', entityId: id, ip, meta: { by: staff ? 'staff' : 'client', hasAlert: !!alertId } });

@@ -18,7 +18,7 @@ export default function LoginForm() {
     try {
       const r = await api<{ role: string; next: string }>('/auth/login', { body: { email, password } });
       if (r.next !== 'done') router.push('/mfa');
-      else router.push(r.role === 'client' ? '/client-dashboard' : '/admin-dashboard');
+      else router.push(r.role === 'client' ? '/client-dashboard' : r.role === 'guard' ? '/guard-dashboard' : '/admin-dashboard');
       router.refresh();
     } catch (e2) {
       setErr(errorText(e2));

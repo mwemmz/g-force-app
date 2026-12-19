@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Activity, CalendarCheck, ChevronsLeft, ChevronsRight, ClipboardList, Home, LayoutDashboard, LogOut, Menu, MessageCircle, Shield, UserRound, Users, X } from 'lucide-react';
+import { Activity, CalendarCheck, ChevronsLeft, ChevronsRight, ClipboardList, Home, LayoutDashboard, LogOut, Menu, MessageCircle, Mic, Shield, UserRound, Users, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import ClientTabBar from './ClientTabBar';
 
@@ -48,6 +48,7 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
     { id: 'guards', label: 'Guards', icon: Shield, href: '/admin-dashboard?tab=guards', active: pathname === '/admin-dashboard' && tab === 'guards' },
     ...(role === 'admin' ? [{ id: 'users', label: 'Staff accounts', icon: Users, href: '/admin-dashboard?tab=users', active: pathname === '/admin-dashboard' && tab === 'users' }] : []),
     { id: 'support', label: 'Client questions', icon: MessageCircle, href: '/admin-dashboard?tab=support', active: pathname === '/admin-dashboard' && tab === 'support' },
+    { id: 'recordings', label: 'Recordings', icon: Mic, href: '/admin-dashboard?tab=recordings', active: pathname === '/admin-dashboard' && tab === 'recordings' },
     { id: 'reports', label: 'Reports & audit', icon: ClipboardList, href: '/history-audit', active: pathname === '/history-audit' },
   ];
   const signOut = async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; };

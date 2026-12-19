@@ -24,7 +24,7 @@ export default function MfaScreen({ step: first, name }: { step: Step; name: str
     if (step === 'mfa_enroll' && !setup) api<{ secret: string; qr: string }>('/auth/mfa/setup', { method: 'POST', body: {} }).then(setSetup).catch((e) => setErr(errorText(e)));
   }, [step, setup]);
 
-  const finish = async () => { const me = await api<{ role: string }>('/auth/me'); router.push(me.role === 'client' ? '/client-dashboard' : '/admin-dashboard'); router.refresh(); };
+  const finish = async () => { const me = await api<{ role: string }>('/auth/me'); router.push(me.role === 'client' ? '/client-dashboard' : me.role === 'guard' ? '/guard-dashboard' : '/admin-dashboard'); router.refresh(); };
   const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(null); try { await fn(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); } };
 
   const changePw = (e: React.FormEvent) => { e.preventDefault(); run(async () => {

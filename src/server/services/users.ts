@@ -19,15 +19,16 @@ export async function listUsers(role?: string) {
   return rows.map(shape);
 }
 
-export async function createStaff(s: Session, u: { fullName: string; email: string; phone?: string; role: string }, ip: string) {
+export async function createStaff(s: Session, u: { fullName: string; email: string; phone?: string; role: string; guardId?: string }, ip: string) {
   const db = await getDb();
   const temp = randomPassword(); // shown once to the admin; the person must change it at first sign-in
   const h = await hashPassword(temp);
   try {
     return await db.tx(async (q) => {
+      if (u.guardId) { const g = await q<Row>('select 1 from guards where id = $1', [u.guardId]); if (!g[0]) throw new HttpError(400, 'validation', 'That guard record does not exist.'); }
       const r = await q<Row>(
-        `insert into users (email, full_name, phone, role, password_hash, must_change_password) values ($1,$2,$3,$4,$5,true) returning *`,
-        [u.email, u.fullName, u.phone ?? null, u.role, h],
+        `insert into users (email, full_name, phone, role, guard_id, password_hash, must_change_password) values ($1,$2,$3,$4,$5,$6,true) returning *`,
+        [u.email, u.fullName, u.phone ?? null, u.role, u.guardId ?? null, h],
       );
       await audit(q, { actor: { id: s.userId, role: s.role }, action: 'user.created', entity: 'user', entityId: r[0].id, ip, meta: { role: u.role } });
       return { user: shape(r[0]), temporaryPassword: temp };
@@ -47,7 +48,7 @@ export async function updateUser(s: Session, id: string, b: { status?: string; o
     let temporaryPassword: string | undefined;
     if (b.status) await q('update users set status = $2, updated_at = now() where id = $1', [id, b.status]);
     if (b.onCall !== undefined) {
-      if (cur[0].role === 'client' || cur[0].role === 'operator') throw new HttpError(400, 'validation', 'Only supervisors and admins can be on call.');
+      if (cur[0].role === 'client' || cur[0].role === 'operator' || cur[0].role === 'guard') throw new HttpError(400, 'validation', 'Only supervisors and admins can be on call.');
       await q('update users set on_call = $2, updated_at = now() where id = $1', [id, b.onCall]);
     }
     if (b.resetMfa) {

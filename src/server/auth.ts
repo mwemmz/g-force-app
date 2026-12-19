@@ -16,8 +16,9 @@ export const SESSION_COOKIE = env.isProd ? '__Host-gf_session' : 'gf_session';
 const POLICY = {
   staff: { absoluteMs: 12 * 3600_000, idleMs: 60 * 60_000 },
   client: { absoluteMs: 7 * 24 * 3600_000, idleMs: 24 * 3600_000 },
+  guard: { absoluteMs: 14 * 3600_000, idleMs: 8 * 3600_000 }, // roughly one shift; password only, no control-room powers
 };
-const policyFor = (role: Role) => (isStaff(role) ? POLICY.staff : POLICY.client);
+const policyFor = (role: Role) => (isStaff(role) ? POLICY.staff : role === 'guard' ? POLICY.guard : POLICY.client);
 
 // OWASP minimum for argon2id: m=19 MiB, t=2, p=1.
 const ARGON = { memoryCost: 19456, timeCost: 2, parallelism: 1 };

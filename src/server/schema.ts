@@ -223,4 +223,38 @@ export const MIGRATIONS: { id: string; statements: string[] }[] = [
       `alter table call_signals enable row level security`,
     ],
   },
+  {
+    id: '005_recordings_and_guard_login',
+    statements: [
+      // Guards sign in as users with the 'guard' role, linked to their guard record.
+      `alter table users drop constraint users_role_check`,
+      `alter table users add constraint users_role_check check (role in ('client','operator','supervisor','admin','guard'))`,
+      `alter table users add column guard_id uuid references guards(id) on delete set null`,
+      `create unique index users_one_login_per_guard on users (guard_id) where guard_id is not null`,
+      // A call is only recorded when this is set when it starts, and both sides are shown a notice.
+      `alter table calls add column recorded boolean not null default false`,
+      // Voice messages, recorded calls and guard shift notes. Audio is stored in the database; transcripts are made on a device, not on the server.
+      `create table recordings (
+        id uuid primary key default gen_random_uuid(),
+        kind text not null check (kind in ('voicemail','call','shift_note')),
+        owner_id uuid not null references users(id) on delete cascade,
+        guard_id uuid references guards(id) on delete set null,
+        call_id uuid references calls(id) on delete set null,
+        shift text check (shift in ('start','end')),
+        site text check (site is null or char_length(site) <= 120),
+        duration_s integer not null check (duration_s between 1 and 7200),
+        mime text not null check (mime in ('audio/webm','audio/ogg','audio/mp4')),
+        size_bytes integer not null check (size_bytes between 100 and 8388608),
+        audio bytea not null,
+        transcript text check (transcript is null or char_length(transcript) <= 20000),
+        report text check (report is null or char_length(report) <= 30000),
+        transcript_status text not null default 'pending' check (transcript_status in ('pending','done')),
+        created_at timestamptz not null default now()
+      )`,
+      `create index recordings_recent on recordings (created_at desc)`,
+      `create index recordings_owner on recordings (owner_id, created_at desc)`,
+      `create unique index recordings_one_per_call on recordings (call_id) where kind = 'call'`,
+      `alter table recordings enable row level security`,
+    ],
+  },
 ];

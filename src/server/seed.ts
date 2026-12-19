@@ -35,6 +35,10 @@ export async function seedDemo(db: Db): Promise<void> {
   ];
   const gid: string[] = [];
   for (const g of guards) gid.push((await db.q<{ id: string }>('insert into guards (full_name, phone, role, site) values ($1,$2,$3,$4) returning id', g))[0].id);
+  // A sign-in for the first demo guard, so the guard screens can be tried.
+  const gpw = randomPassword();
+  await db.q(`insert into users (email, full_name, phone, role, guard_id, password_hash) values ($1,$2,$3,'guard',$4,$5)`, ['guard@gforce.example', 'Mwansa Chanda', '+260970000011', gid[0], await hashPassword(gpw)]);
+  lines.push(`${'guard'.padEnd(10)} guard@gforce.example   ${gpw}`);
 
   const c1 = ids['client@gforce.example'];
   const c2 = ids['corporate@gforce.example'];

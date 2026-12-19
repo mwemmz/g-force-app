@@ -5,7 +5,7 @@ const SESSION_COOKIE = isProd ? '__Host-gf_session' : 'gf_session';
 
 // Pages that need a signed-in user. This only checks that a session cookie exists, to send people to the sign-in page.
 // The real check (valid, not expired, right role) happens on the server for every page and every API call.
-const PROTECTED = ['/admin-dashboard', '/client-dashboard', '/history-audit', '/mfa'];
+const PROTECTED = ['/admin-dashboard', '/client-dashboard', '/guard-dashboard', '/history-audit', '/mfa'];
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -21,11 +21,13 @@ export function middleware(req: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const csp = [
     `default-src 'self'`,
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isProd ? '' : " 'unsafe-eval'"}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${isProd ? '' : " 'unsafe-eval'"}`,
+    `worker-src 'self' blob:`,
     `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' data: blob: https://tile.openstreetmap.org`,
     `font-src 'self' data:`,
-    `connect-src 'self'${isProd ? '' : ' ws: wss:'}`,
+    // huggingface.co and hf.co host the speech model that devices download once to write voice notes out as text.
+    `connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co${isProd ? '' : ' ws: wss:'}`,
     `object-src 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,
