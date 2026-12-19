@@ -61,10 +61,10 @@ export default function GuardShift() {
 
   if (sent) return (
     <div className="space-y-6 text-center" role="status">
-      <div className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[#6fcf97] text-[#1c1917]"><Check size={56} strokeWidth={3} aria-hidden /></div>
+      <div className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[#2fbf71] text-[#05080f]"><Check size={56} strokeWidth={3} aria-hidden /></div>
       <p className="font-display text-3xl font-extrabold leading-tight text-white">Sent to your supervisor</p>
       <p className="text-lg text-white/80">Thank you.</p>
-      <button onClick={home} className={`${big} bg-white text-[#26211d]`}>Done</button>
+      <button onClick={home} className={`${big} bg-white text-[#0a1322]`}>Done</button>
     </div>
   );
 
@@ -72,9 +72,9 @@ export default function GuardShift() {
   if (shift && v.state === 'recording') return (
     <div className="space-y-6 text-center">
       <p className="text-xl font-bold text-white/80">{title}</p>
-      <p role="status" className="flex items-center justify-center gap-3 font-display text-6xl font-extrabold tabular-nums text-white"><Circle size={22} fill="currentColor" className="text-[#ff9086] motion-safe:animate-pulse" aria-hidden />{mmss(v.seconds)}</p>
+      <p role="status" className="flex items-center justify-center gap-3 font-display text-6xl font-extrabold tabular-nums text-white"><Circle size={22} fill="currentColor" className="text-[#ff4d44] motion-safe:animate-pulse" aria-hidden />{mmss(v.seconds)}</p>
       <p className="text-lg text-white/80">Talk now. Say what you want your supervisor to know.</p>
-      <button onClick={() => void v.stop()} className={`${big} bg-[#d94a3d] text-white`}><Square size={26} fill="currentColor" aria-hidden />I have finished</button>
+      <button onClick={() => void v.stop()} className={`${big} bg-[#e5251d] text-white`}><Square size={26} fill="currentColor" aria-hidden />I have finished</button>
       <button onClick={home} className={quiet}>Cancel</button>
     </div>
   );
@@ -85,8 +85,8 @@ export default function GuardShift() {
       <p className="text-center text-xl font-bold text-white/80">{title}</p>
       <p className="text-center text-lg text-white">Listen to check it, then send.</p>
       <audio controls src={v.result.url} className="h-16 w-full" />
-      {err && <p role="alert" className="rounded-xl bg-[#d94a3d]/20 p-4 text-lg font-bold text-[#ffc2bb]">{err}</p>}
-      <button onClick={() => void send()} disabled={sending} className={`${big} bg-[#e9b949] text-[#1c1917]`}><Send size={26} aria-hidden />{sending ? 'Sending...' : 'Send to supervisor'}</button>
+      {err && <p role="alert" className="rounded-xl bg-[#e5251d]/20 p-4 text-lg font-bold text-[#ffb3ae]">{err}</p>}
+      <button onClick={() => void send()} disabled={sending} className={`${big} bg-[#f4b400] text-[#05080f]`}><Send size={26} aria-hidden />{sending ? 'Sending...' : 'Send to supervisor'}</button>
       <button onClick={() => { v.reset(); void v.start(); }} disabled={sending} className={quiet}><RotateCcw size={20} aria-hidden />Talk again</button>
       <button onClick={home} disabled={sending} className="mx-auto block min-h-12 px-4 text-lg font-bold text-white/70 underline">Cancel</button>
     </div>
@@ -96,33 +96,33 @@ export default function GuardShift() {
   return (
     <div className="space-y-6">
       {open ? (
-        <section aria-live="polite" className="space-y-4 rounded-2xl border-2 border-[#ff9086] bg-[#d94a3d]/15 p-5 text-center">
+        <section aria-live="polite" className="space-y-4 rounded-2xl border-2 border-[#ff6a62] bg-[#e5251d]/15 p-5 text-center">
           <p className="font-display text-2xl font-extrabold text-white">Backup requested</p>
           <p className="text-lg text-white">{HELP_TEXT[open.status]}</p>
-          <button onClick={() => requestCall()} className={`${big} bg-white text-[#26211d]`}><Phone size={26} aria-hidden />Talk to the control room</button>
+          <button onClick={() => requestCall()} className={`${big} bg-white text-[#0a1322]`}><Phone size={26} aria-hidden />Talk to the control room</button>
         </section>
       ) : asking ? (
-        <section className="space-y-4 rounded-2xl border-2 border-[#ff9086] p-5 text-center">
+        <section className="space-y-4 rounded-2xl border-2 border-[#ff6a62] p-5 text-center">
           <p className="font-display text-2xl font-extrabold text-white">Send a request for backup?</p>
           <p className="text-lg text-white/80">The control room will be told straight away, with your location.</p>
-          <button onClick={() => void sendBackup()} disabled={helpBusy} className={`${big} bg-[#d94a3d] text-white`}>{helpBusy ? 'Sending...' : 'Yes, send backup'}</button>
+          <button onClick={() => void sendBackup()} disabled={helpBusy} className={`${big} bg-[#e5251d] text-white`}>{helpBusy ? 'Sending...' : 'Yes, send backup'}</button>
           <button onClick={() => setAsking(false)} disabled={helpBusy} className={quiet}>No, go back</button>
         </section>
       ) : (
         <div className="space-y-3">
-          <button onClick={() => setAsking(true)} className={`${big} bg-[#d94a3d] text-white`}><ShieldAlert size={28} aria-hidden />I need backup</button>
+          <button onClick={() => setAsking(true)} className={`${big} bg-[#e5251d] text-white`}><ShieldAlert size={28} aria-hidden />I need backup</button>
           <button onClick={() => requestCall()} className={quiet}><Phone size={22} aria-hidden />Call the control room</button>
           <p className="text-center text-sm text-white/60">Calls may be recorded.</p>
         </div>
       )}
-      {err && !shift && <p role="alert" className="rounded-xl bg-[#d94a3d]/20 p-4 text-lg font-bold text-[#ffc2bb]">{err}</p>}
+      {err && !shift && <p role="alert" className="rounded-xl bg-[#e5251d]/20 p-4 text-lg font-bold text-[#ffb3ae]">{err}</p>}
       <p className="border-t border-white/15 pt-5 text-center text-xl text-white">What do you want to report?</p>
-      <button onClick={() => void begin('start')} className={`${big} bg-[#e9b949] text-[#1c1917]`}><Mic size={28} aria-hidden />Starting my shift</button>
-      <button onClick={() => void begin('end')} className={`${big} bg-white text-[#26211d]`}><Mic size={28} aria-hidden />Ending my shift</button>
+      <button onClick={() => void begin('start')} className={`${big} bg-[#f4b400] text-[#05080f]`}><Mic size={28} aria-hidden />Starting my shift</button>
+      <button onClick={() => void begin('end')} className={`${big} bg-white text-[#0a1322]`}><Mic size={28} aria-hidden />Ending my shift</button>
       <p className="text-center text-base text-white/70">Tap one, then talk. Your phone will ask to use the microphone: tap Allow.</p>
       {v.error && (
-        <div role="alert" className="space-y-3 rounded-2xl bg-[#d94a3d]/20 p-4">
-          <p className="text-lg font-bold text-[#ffc2bb]">{v.error}</p>
+        <div role="alert" className="space-y-3 rounded-2xl bg-[#e5251d]/20 p-4">
+          <p className="text-lg font-bold text-[#ffb3ae]">{v.error}</p>
           {shift && <button onClick={() => void v.start()} className={quiet}>Try again</button>}
         </div>
       )}
@@ -130,7 +130,7 @@ export default function GuardShift() {
         <section aria-labelledby="past-h" className="space-y-2 border-t border-white/15 pt-5">
           <h2 id="past-h" className="text-lg font-bold text-white/80">Sent before</h2>
           <ul className="space-y-2">
-            {past.data.recordings.map((r) => <li key={r.id} className="flex items-center justify-between rounded-xl bg-white/10 px-4 py-3 text-lg text-white"><span>{r.shift === 'start' ? 'Starting my shift' : 'Ending my shift'}</span><span className="flex items-center gap-2 text-white/80"><Check size={18} className="text-[#6fcf97]" aria-hidden />{when(r.createdAt)}</span></li>)}
+            {past.data.recordings.map((r) => <li key={r.id} className="flex items-center justify-between rounded-xl bg-white/10 px-4 py-3 text-lg text-white"><span>{r.shift === 'start' ? 'Starting my shift' : 'Ending my shift'}</span><span className="flex items-center gap-2 text-white/80"><Check size={18} className="text-[#2fbf71]" aria-hidden />{when(r.createdAt)}</span></li>)}
           </ul>
         </section>
       )}

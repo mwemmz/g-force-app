@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { CalendarCheck, ChevronLeft, UserRound } from 'lucide-react';
 
-const round = 'grid h-11 w-11 place-items-center rounded-lg border border-white/15 bg-[#26211d]/80 text-white transition-transform duration-150 ease-strong active:scale-[0.94]';
+const round = 'grid h-11 w-11 place-items-center rounded-lg border border-white/15 bg-[#0a1322]/80 text-white transition-transform duration-150 ease-strong active:scale-[0.94]';
 
 export function RoundLink({ href, label, children }: { href: string; label: string; children: React.ReactNode }) {
   return <Link href={href} aria-label={label} className={round}>{children}</Link>;

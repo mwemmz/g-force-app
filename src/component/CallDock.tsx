@@ -40,7 +40,7 @@ function Voicemail({ callId, onClose }: { callId: string; onClose: () => void })
     try { await uploadRecording(v.result.blob, { kind: 'voicemail', durationSeconds: v.result.seconds, callId }); setSent(true); }
     catch (e) { setErr(errorText(e)); } finally { setSending(false); }
   };
-  const card = 'rounded-xl border border-white/15 bg-[color:var(--panel)] p-4 text-white shadow-[0_12px_40px_rgba(0,0,0,0.6)] backdrop-blur';
+  const card = 'rounded-xl border border-white/15 bg-[#0a1322]/95 p-4 text-white shadow-[0_12px_40px_rgba(0,0,0,0.6)] backdrop-blur';
   if (sent) return (
     <div role="status" className={`${card} flex items-start gap-3`}>
       <p className="flex-1 text-sm">Message sent. A controller will listen and call you back.</p>
@@ -52,13 +52,13 @@ function Voicemail({ callId, onClose }: { callId: string; onClose: () => void })
       <p className="font-display text-xl font-extrabold leading-tight">Nobody picked up</p>
       <p className="mt-1 text-sm text-white/75">Leave a short voice message and a controller will listen to it.</p>
       {v.state === 'ready' && v.result && <audio controls src={v.result.url} className="mt-3 h-10 w-full" />}
-      {v.state === 'recording' && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-[color:var(--emergency-text)]"><Circle size={10} fill="currentColor" className="motion-safe:animate-pulse" aria-hidden />Recording {mmss(v.seconds)} of 03:00</p>}
-      {(v.error || err) && <p role="alert" className="mt-2 text-sm text-[color:var(--emergency-text)]">{v.error ?? err}</p>}
+      {v.state === 'recording' && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-[#ff6a62]"><Circle size={10} fill="currentColor" className="motion-safe:animate-pulse" aria-hidden />Recording {mmss(v.seconds)} of 03:00</p>}
+      {(v.error || err) && <p role="alert" className="mt-2 text-sm text-[#ff9b95]">{v.error ?? err}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
-        {v.state === 'idle' && <button onClick={() => void v.start()} className={`${btn} flex-1 bg-[color:var(--emergency)] text-white`}><Mic size={16} aria-hidden />Record message</button>}
-        {v.state === 'recording' && <button onClick={() => void v.stop()} className={`${btn} flex-1 bg-white text-[color:var(--panel)]`}><Square size={14} aria-hidden />Stop</button>}
+        {v.state === 'idle' && <button onClick={() => void v.start()} className={`${btn} flex-1 bg-[#e5251d] text-white`}><Mic size={16} aria-hidden />Record message</button>}
+        {v.state === 'recording' && <button onClick={() => void v.stop()} className={`${btn} flex-1 bg-white text-[#0a1322]`}><Square size={14} aria-hidden />Stop</button>}
         {v.state === 'ready' && <>
-          <button onClick={() => void send()} disabled={sending} className={`${btn} flex-1 bg-[color:var(--primary)] text-[color:var(--on-gold)] disabled:opacity-60`}><Send size={16} aria-hidden />{sending ? 'Sending...' : 'Send message'}</button>
+          <button onClick={() => void send()} disabled={sending} className={`${btn} flex-1 bg-[#f4b400] text-[#05080f] disabled:opacity-60`}><Send size={16} aria-hidden />{sending ? 'Sending...' : 'Send message'}</button>
           <button onClick={v.reset} disabled={sending} className={`${btn} border border-white/25`}>Record again</button>
         </>}
         <button onClick={() => { v.reset(); onClose(); }} className={`${btn} border border-white/25`}>Close</button>
@@ -82,7 +82,7 @@ export default function CallDock({ side }: { side: 'client' | 'staff' }) {
   useEffect(() => (ringing ? ring() : undefined), [ringing]);
 
   const shell = 'fixed inset-x-3 top-3 z-[60] mx-auto max-w-md space-y-2 md:left-auto md:right-6 md:top-5 md:w-[380px]';
-  const card = 'rounded-xl border border-white/15 bg-[color:var(--panel)] p-4 text-white shadow-[0_12px_40px_rgba(0,0,0,0.6)] backdrop-blur';
+  const card = 'rounded-xl border border-white/15 bg-[#0a1322]/95 p-4 text-white shadow-[0_12px_40px_rgba(0,0,0,0.6)] backdrop-blur';
 
   return (
     <div className={shell}>
@@ -95,12 +95,12 @@ export default function CallDock({ side }: { side: 'client' | 'staff' }) {
         </div>
       )}
       {c.incoming.map((i) => (
-        <div key={i.id} role="alertdialog" aria-label={`Incoming call from ${i.peer}`} className={`${card} border-[color:var(--positive)]`}>
-          <p className="flex items-center gap-2 text-xs font-bold text-[color:var(--positive)]"><PhoneCall size={14} className="motion-safe:animate-pulse" aria-hidden />Incoming call{i.alertId ? ' · emergency' : ''}</p>
+        <div key={i.id} role="alertdialog" aria-label={`Incoming call from ${i.peer}`} className={`${card} border-[#2fbf71]/60`}>
+          <p className="flex items-center gap-2 text-xs font-bold text-[#2fbf71]"><PhoneCall size={14} className="motion-safe:animate-pulse" aria-hidden />Incoming call{i.alertId ? ' · emergency' : ''}</p>
           <p className="mt-1 font-display text-2xl font-extrabold leading-tight">{i.peer}</p>
-          {i.recorded && <p className="mt-1 flex items-center gap-1.5 text-xs text-white/75"><Circle size={8} fill="currentColor" className="text-[color:var(--emergency-text)]" aria-hidden />This call is recorded and written out. Answering means you agree.</p>}
+          {i.recorded && <p className="mt-1 flex items-center gap-1.5 text-xs text-white/75"><Circle size={8} fill="currentColor" className="text-[#ff6a62]" aria-hidden />This call is recorded and written out. Answering means you agree.</p>}
           <div className="mt-3 flex gap-2">
-            <button autoFocus onClick={() => void c.accept(i)} className={`${btn} flex-1 bg-[color:var(--positive)] text-[color:var(--on-gold)]`}><Phone size={16} aria-hidden />Answer</button>
+            <button autoFocus onClick={() => void c.accept(i)} className={`${btn} flex-1 bg-[#2fbf71] text-[#05080f]`}><Phone size={16} aria-hidden />Answer</button>
             <button onClick={() => (side === 'client' ? void c.decline(i.id) : c.dismiss(i.id))} className={`${btn} border border-white/25`}>{side === 'client' ? 'Decline' : 'Not now'}</button>
           </div>
         </div>
@@ -109,12 +109,12 @@ export default function CallDock({ side }: { side: 'client' | 'staff' }) {
         <div className={card} role="status" aria-live="polite">
           <p className="text-xs font-bold text-white/70">{c.phase === 'calling' ? 'Calling...' : c.phase === 'connecting' ? 'Connecting...' : 'On a call'}</p>
           <p className="mt-0.5 font-display text-2xl font-extrabold leading-tight">{c.peer}</p>
-          {c.phase === 'connected' && <p className="mt-0.5 font-display text-lg tabular-nums text-[color:var(--positive)]">{mmss(c.seconds)}</p>}
-          {c.recorded && <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-[color:var(--emergency-text)]"><Circle size={8} fill="currentColor" className="motion-safe:animate-pulse" aria-hidden />This call is being recorded</p>}
+          {c.phase === 'connected' && <p className="mt-0.5 font-display text-lg tabular-nums text-[#2fbf71]">{mmss(c.seconds)}</p>}
+          {c.recorded && <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-[#ff9b95]"><Circle size={8} fill="currentColor" className="motion-safe:animate-pulse" aria-hidden />This call is being recorded</p>}
           {c.phase === 'calling' && <p className="mt-1 text-xs text-white/60">Waiting for someone to answer. Keep this page open.</p>}
           <div className="mt-3 flex gap-2">
             <button onClick={c.toggleMute} aria-pressed={c.muted} disabled={c.phase === 'calling'} className={`${btn} border border-white/25 disabled:opacity-40`}>{c.muted ? <MicOff size={16} aria-hidden /> : <Mic size={16} aria-hidden />}{c.muted ? 'Unmute' : 'Mute'}</button>
-            <button onClick={() => void c.end()} className={`${btn} flex-1 bg-[color:var(--emergency)] text-white`}><PhoneOff size={16} aria-hidden />{c.phase === 'calling' ? 'Cancel' : 'End call'}</button>
+            <button onClick={() => void c.end()} className={`${btn} flex-1 bg-[#e5251d] text-white`}><PhoneOff size={16} aria-hidden />{c.phase === 'calling' ? 'Cancel' : 'End call'}</button>
           </div>
         </div>
       )}
