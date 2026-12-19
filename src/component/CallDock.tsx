@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { Circle, Mic, MicOff, Phone, PhoneCall, PhoneOff, Send, Square, X } from 'lucide-react';
+import { Circle, Mic, MicOff, Phone, PhoneCall, PhoneOff, Send, Square, X } from '@/components/icons';
 import { useCall, type StartOpts } from '@/lib/useCall';
 import { useVoiceRecorder, uploadRecording } from '@/lib/recorder';
 import { errorText } from '@/lib/api';

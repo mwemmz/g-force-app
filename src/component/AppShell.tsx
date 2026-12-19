@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Activity, CalendarCheck, ChevronsLeft, ChevronsRight, ClipboardList, Home, LayoutDashboard, LogOut, Menu, MessageCircle, Mic, Shield, UserRound, Users, X } from 'lucide-react';
+import { Activity, CalendarCheck, ChevronsLeft, ChevronsRight, ClipboardList, Home, LayoutDashboard, LogOut, Menu, MessageCircle, Mic, Shield, UserRound, Users, X } from '@/components/icons';
 import { api } from '@/lib/api';
 import ClientTabBar from './ClientTabBar';
 import ThemeToggle from './ThemeToggle';
@@ -78,7 +78,7 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
           {items.map((i) => { const Icon = i.icon; return (
             <Link key={i.id} href={i.href} aria-current={i.active ? 'page' : undefined} title={i.label}
               className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors duration-150 ${collapsed ? 'md:justify-center md:px-0' : ''} ${i.active ? 'bg-white/10 text-white' : 'text-white/75 hover:bg-white/10 hover:text-white'}`}>
-              <Icon size={19} className={`shrink-0 ${i.active ? 'text-[#f4b400]' : ''}`} aria-hidden /><span className={label}>{i.label}</span>
+              <Icon size={22} weight={i.active ? "fill" : "duotone"} className={`shrink-0 ${i.active ? 'text-[#f4b400]' : ''}`} aria-hidden /><span className={label}>{i.label}</span>
             </Link>); })}
         </nav>
         <div className="space-y-1 border-t border-white/10 p-3">

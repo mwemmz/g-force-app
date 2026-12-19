@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import ThemeToggle from './ThemeToggle';
-import { CalendarCheck, ChevronLeft, UserRound } from 'lucide-react';
+import { CalendarCheck, ChevronLeft, UserRound } from '@/components/icons';
 
 const round = 'grid h-11 w-11 place-items-center rounded-lg border border-foreground/15 bg-card/80 text-foreground transition-transform duration-150 ease-strong active:scale-[0.94]';
 

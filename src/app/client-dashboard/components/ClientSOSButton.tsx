@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Flame, HeartPulse, Phone, ShieldAlert, X } from 'lucide-react';
+import { AlertTriangle, Flame, HeartPulse, Phone, ShieldAlert, X } from '@/components/icons';
 import { api, errorText, fmtDateTime } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
 import Pill from '@/components/ui/Pill';

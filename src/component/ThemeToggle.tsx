@@ -1,6 +1,6 @@
 'use client';
 import React from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 
 // One button that switches the client app between dark and light.

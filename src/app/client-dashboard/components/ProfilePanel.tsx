@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { api, errorText } from '@/lib/api';
-import { LogOut } from 'lucide-react';
+import { LogOut } from '@/components/icons';
 import PageHero from '@/components/PageHero';
 import { IMG } from '@/lib/imagery';
 import { ErrorNote, Field, inputCls } from '@/components/ui/Field';

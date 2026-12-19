@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
 import Link from 'next/link';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from '@/components/icons';
 import AppShell from '@/components/AppShell';
 import CallDock from '@/components/CallDock';
 import type { PageUser } from '@/server/page-session';

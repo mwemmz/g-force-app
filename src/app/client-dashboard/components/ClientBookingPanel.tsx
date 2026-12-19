@@ -7,7 +7,7 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { IMG } from '@/lib/imagery';
 import Link from 'next/link';
-import { AlertTriangle, CalendarPlus, Phone, Shield } from 'lucide-react';
+import { AlertTriangle, CalendarPlus, Phone, Shield } from '@/components/icons';
 import { api, errorText, kwacha } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
 import { SERVICES, serviceLabel } from '@/lib/services';

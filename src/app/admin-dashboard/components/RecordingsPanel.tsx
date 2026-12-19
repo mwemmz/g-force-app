@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Copy, Loader2, Mic, Trash2 } from 'lucide-react';
+import { Copy, Loader2, Mic, Trash2 } from '@/components/icons';
 import { toast } from 'sonner';
 import { api, errorText } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';

@@ -5,7 +5,7 @@ import { dial } from '@/lib/dial';
 import { IMG } from '@/lib/imagery';
 import React from 'react';
 import Link from 'next/link';
-import { CalendarClock, MapPin, MessageSquare, Phone, ShieldCheck, ShieldOff, Siren } from 'lucide-react';
+import { CalendarClock, MapPin, MessageSquare, Phone, ShieldCheck, ShieldOff, Siren } from '@/components/icons';
 import { usePoll } from '@/lib/usePoll';
 import { serviceLabel } from '@/lib/services';
 import { fmtSec, firstResponse, initials, isoDay, shortDate, typeLabel, type Alert } from '@/lib/clientData';

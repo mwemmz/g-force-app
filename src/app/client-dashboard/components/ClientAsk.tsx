@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Send, Siren } from 'lucide-react';
+import { Send, Siren } from '@/components/icons';
 import PageHero from '@/components/PageHero';
 import { IMG } from '@/lib/imagery';
 import { api, errorText, fmtDateTime } from '@/lib/api';

@@ -12,7 +12,7 @@ export default function ClientTabBar({ items }: { items: TabItem[] }) {
           <li key={i.id}>
             <Link href={i.href} aria-label={i.label} aria-current={i.active ? 'page' : undefined}
               className={`grid h-12 w-12 place-items-center rounded-lg transition-[transform,background-color,color] duration-150 ease-strong active:scale-[0.92] ${i.active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
-              <Icon size={21} aria-hidden />
+              <Icon size={24} weight={i.active ? "fill" : "duotone"} aria-hidden />
             </Link>
           </li>); })}
       </ul>

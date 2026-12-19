@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Download, Printer } from 'lucide-react';
+import { Download, Printer } from '@/components/icons';
 import { fmtDateTime, fmtDuration } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
 import Pill from '@/components/ui/Pill';

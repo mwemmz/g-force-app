@@ -5,7 +5,7 @@ import { dial } from '@/lib/dial';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import ThemeToggle from '@/components/ThemeToggle';
-import { Bell, CalendarCheck, MapPin, Phone, Plus, ShieldAlert, Siren, Radio, CheckCircle2, ClipboardList } from 'lucide-react';
+import { Bell, CalendarCheck, MapPin, Phone, Plus, ShieldAlert, Siren, Radio, CheckCircle2, ClipboardList } from '@/components/icons';
 import { usePoll } from '@/lib/usePoll';
 import { avg, firstResponse, fmtSec, initials, type Alert } from '@/lib/clientData';
 import { findActive, type Booking } from './ClientGuardStatus';

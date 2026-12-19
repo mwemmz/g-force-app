@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Siren } from 'lucide-react';
+import { Siren } from '@/components/icons';
 import ClientShell from '../components/ClientShell';
 import ClientTopBar from '@/components/ClientTopBar';
 import ClientAlerts from '../components/ClientAlerts';
