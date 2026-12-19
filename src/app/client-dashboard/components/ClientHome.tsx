@@ -13,10 +13,10 @@ import type { Pin } from '@/components/SiteMap';
 import Image from 'next/image';
 import { IMG } from '@/lib/imagery';
 
-const SiteMap = dynamic(() => import('@/components/SiteMap'), { ssr: false, loading: () => <div className="h-full w-full bg-[#0a1322]" /> });
+const SiteMap = dynamic(() => import('@/components/SiteMap'), { ssr: false, loading: () => <div className="h-full w-full bg-[#26211d]" /> });
 
 type Ev = { at: number; icon: React.ElementType; text: string; sub?: string; tone: 'red' | 'gold' | 'green' | 'plain' };
-const TONE = { red: 'bg-danger-solid/20 text-danger', gold: 'bg-[#f4b400]/15 text-[#f4b400]', green: 'bg-positive/15 text-positive', plain: 'bg-white/10 text-white' };
+const TONE = { red: 'bg-danger-solid/20 text-danger', gold: 'bg-[#e9b949]/15 text-[#e9b949]', green: 'bg-positive/15 text-positive', plain: 'bg-white/10 text-white' };
 const STATUS: Record<string, string> = { requested: 'was requested', confirmed: 'was confirmed', assigned: 'has a guard assigned', in_progress: 'started', done: 'finished', cancelled: 'was cancelled' };
 const when = (t: number) => { const d = new Date(t); const same = d.toDateString() === new Date().toDateString(); return same ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
 
@@ -54,8 +54,8 @@ export default function ClientHome({ name }: { name: string }) {
       <section aria-label="Map of your site" className="relative h-[62vh] min-h-[420px] overflow-hidden rounded-xl border border-white/10 lg:h-[540px]">
         <Image src={IMG.mapBackdrop.src} alt="" fill priority sizes="100vw" className="object-cover" style={{ objectPosition: IMG.mapBackdrop.position }} />
         <SiteMap pins={pins} label="Map showing your site and recent alerts" className="absolute inset-0" />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#070d1b]/90 to-transparent" />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#070d1b]/95 to-transparent" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#1c1917]/90 to-transparent" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#1c1917]/95 to-transparent" />
 
         <div className="absolute inset-x-3 top-3 z-[500] flex items-start justify-between gap-3 lg:inset-x-5 lg:top-5">
           <div className="min-w-0">
@@ -67,10 +67,10 @@ export default function ClientHome({ name }: { name: string }) {
         </div>
 
         <div className="absolute inset-x-3 bottom-3 z-[500] lg:inset-x-5 lg:bottom-5 lg:max-w-xl">
-          <div className="rounded-xl border border-white/15 bg-[#0a1322]/90 p-3 backdrop-blur">
+          <div className="rounded-xl border border-white/15 bg-[#26211d]/90 p-3 backdrop-blur">
             {guard ? (
               <div className="flex items-center gap-3">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-[#f4b400] text-sm font-extrabold text-[#05080f]">{initials(guard.name)}</span>
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-[#e9b949] text-sm font-extrabold text-[#1c1917]">{initials(guard.name)}</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-extrabold text-white">{guard.name}</p>
                   <p className="flex items-center gap-1 truncate text-2xs text-white/70"><MapPin size={11} aria-hidden />{active!.siteName}{active!.siteAddress ? `, ${active!.siteAddress}` : ''}</p>
@@ -81,14 +81,14 @@ export default function ClientHome({ name }: { name: string }) {
             ) : (
               <div className="flex items-center justify-between gap-3">
                 <p className="text-sm text-white/80">No guard is assigned to a site right now.</p>
-                <Link href="/client-dashboard/bookings#request" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg bg-[#f4b400] px-4 text-sm font-extrabold text-[#05080f]"><Plus size={16} aria-hidden />Book guard</Link>
+                <Link href="/client-dashboard/bookings#request" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg bg-[#e9b949] px-4 text-sm font-extrabold text-[#1c1917]"><Plus size={16} aria-hidden />Book guard</Link>
               </div>
             )}
           </div>
         </div>
       </section>
 
-      <dl className="grid grid-cols-3 divide-x divide-white/10 rounded-xl border border-white/10 bg-[#0a1322]/60 text-center">
+      <dl className="grid grid-cols-3 divide-x divide-white/10 rounded-xl border border-white/10 bg-[#26211d]/60 text-center">
         {[['Open bookings', String(open.length)], ['Alerts, 30 days', String(month.length)], ['Average response', fmtSec(resp)]].map(([k, v]) => (
           <div key={k} className="px-2 py-3"><dd className="font-display text-2xl font-extrabold text-white">{v}</dd><dt className="text-2xs text-white/60">{k}</dt></div>
         ))}

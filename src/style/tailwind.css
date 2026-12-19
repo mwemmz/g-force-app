@@ -34,33 +34,51 @@
 
   --chrome: #0a1322;
   --chrome-border: #1d2c4a;
+  --panel: #0a1322;
+  --hero-ink: #070d1b;
+  --on-gold: #05080f;
+  --emergency: #e5251d;
+  --emergency-text: #ff6a62;
 }
 
-/* The client app: deep navy panels, gold accents, white buttons. Red stays for emergencies only. */
+/* The client app: a calm, warm night mode. Soft gold for actions, warm charcoal panels, red only for the emergency button. */
 .client-dashboard {
-  --background: #070d1b;
-  --foreground: #f2f5fb;
-  --primary: #f4b400;
-  --primary-foreground: #05080f;
-  --secondary: #1a2b52;
-  --secondary-foreground: #f2f5fb;
-  --accent: #f4b400;
-  --accent-foreground: #05080f;
-  --muted: #14233f;
-  --muted-foreground: #a3b3cc;
-  --card: #101c36;
-  --card-foreground: #f2f5fb;
-  --border: #2a3d68;
-  --input: #0d1830;
-  --ring: #f4b400;
-  --danger: #ff7a70;
-  --danger-solid: #e2231a;
-  --positive: #3ccf91;
-  --warning: #f4b400;
-  --info: #8bb8ee;
-  background-image: linear-gradient(180deg, #11224d 0%, #0a1430 38%, #070d1b 100%);
+  --background: #1c1917;
+  --foreground: #f7f2ea;
+  --primary: #e9b949;
+  --primary-foreground: #1c1917;
+  --secondary: #3a322c;
+  --secondary-foreground: #f7f2ea;
+  --accent: #e9b949;
+  --accent-foreground: #1c1917;
+  --muted: #302a25;
+  --muted-foreground: #bcb0a2;
+  --card: #292420;
+  --card-foreground: #f7f2ea;
+  --border: #40372f;
+  --input: #231f1c;
+  --ring: #e9b949;
+  --danger: #ff9086;
+  --danger-solid: #d94a3d;
+  --positive: #7cd3a0;
+  --warning: #e9b949;
+  --info: #a9c8e6;
+  --chrome: #231f1c;
+  --chrome-border: #40372f;
+  --sidebar: #231f1c;
+  --sidebar-foreground: #f7f2ea;
+  --panel: #26211d;       /* floating panels: call card, dialogs */
+  --hero-ink: #1c1917;    /* base colour of photo header bands */
+  --on-gold: #1c1917;
+  --emergency: #d94a3d;
+  --emergency-text: #ff9086;
+  background-image: linear-gradient(180deg, #2c2622 0%, #211d1a 40%, #1c1917 100%);
   background-attachment: fixed;
 }
+.client-dashboard .gf-map .leaflet-tile-pane { filter: invert(1) sepia(0.4) brightness(0.88) contrast(0.9) saturate(0.7); }
+.client-dashboard .gf-map .leaflet-control-attribution { background: rgba(28, 25, 23, 0.75); color: #bcb0a2; }
+.client-dashboard .gf-map .leaflet-bar a, .client-dashboard .gf-map .leaflet-tooltip { background: #26211d; border-color: #40372f; }
+.client-dashboard .gf-map .leaflet-tooltip-top:before { border-top-color: #40372f; }
 
 @layer base {
   * {
@@ -226,3 +244,16 @@
 .gf-map .leaflet-bar a { background: #0a1322; color: #fff; border-color: #1d2c4a; }
 .gf-map .leaflet-tooltip { background: #0a1322; color: #fff; border: 1px solid #2a3d68; border-radius: 8px; box-shadow: none; font-weight: 600; }
 .gf-map .leaflet-tooltip-top:before { border-top-color: #2a3d68; }
+
+/* Client app: softer, rounder panels with no hard outlines. */
+.client-dashboard .gf-panel {
+  background: rgba(41, 36, 32, 0.9);
+  border: 1px solid rgba(247, 242, 234, 0.06);
+  border-radius: 20px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+}
+.client-dashboard .rounded-xl { border-radius: 20px; }
+.client-dashboard .rounded-lg { border-radius: 14px; }
+.client-dashboard [class*="border-white/1"], .client-dashboard [class*="border-white/2"] { border-color: rgba(247, 242, 234, 0.08); }
+body:has(.client-dashboard) { background-color: #1c1917; }
+.client-dashboard { background-color: #1c1917; }

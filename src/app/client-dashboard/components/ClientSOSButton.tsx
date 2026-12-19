@@ -70,7 +70,7 @@ export default function ClientSOSButton() {
           )}
         </>
       )}
-      <button onClick={() => requestCall()} className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-extrabold transition-transform duration-150 ease-strong active:scale-[0.97] ${open ? 'bg-white text-[#0a1322]' : 'border border-white/25 text-white'}`}>
+      <button onClick={() => requestCall()} className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-extrabold transition-transform duration-150 ease-strong active:scale-[0.97] ${open ? 'bg-white text-[#26211d]' : 'border border-white/25 text-white'}`}>
         <Phone size={16} aria-hidden />{open ? 'Talk to the control room now' : 'Call the control room'}
       </button>
       <p className="text-center text-2xs text-muted-foreground">Calls to the control room may be recorded and written out, to help us respond and for your safety.</p>

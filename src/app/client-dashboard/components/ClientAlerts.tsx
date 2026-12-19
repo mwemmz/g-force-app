@@ -35,7 +35,7 @@ export default function ClientAlerts() {
       <div className="lg:col-span-3">
       <PageHero img={IMG.alerts} title="Emergency alerts" sub="How fast the control room answers you">
         <p className="font-display text-3xl font-extrabold leading-tight text-white lg:text-5xl">{loading ? '...' : fmtSec(mean)}</p>
-        <p className="flex items-center justify-end gap-1.5 text-2xs text-white/70"><i className="h-1.5 w-1.5 rounded-full bg-[#f4b400]" />average response</p>
+        <p className="flex items-center justify-end gap-1.5 text-2xs text-white/70"><i className="h-1.5 w-1.5 rounded-full bg-[#e9b949]" />average response</p>
       </PageHero>
 
       <div className="mt-5">
@@ -43,14 +43,14 @@ export default function ClientAlerts() {
       </div>
 
       <div role="group" aria-label="Time range" className="mt-3 flex gap-1 rounded-lg bg-white/10 p-1.5">
-        {RANGES.map(([id]) => <button key={id} aria-pressed={range === id} onClick={() => setRange(id)} className={`min-h-9 flex-1 rounded-md text-2xs font-bold transition-[background-color,color,transform] duration-150 ease-strong active:scale-[0.96] ${range === id ? 'bg-[#f4b400] text-[#05080f]' : 'text-white/80'}`}>{id}</button>)}
+        {RANGES.map(([id]) => <button key={id} aria-pressed={range === id} onClick={() => setRange(id)} className={`min-h-9 flex-1 rounded-md text-2xs font-bold transition-[background-color,color,transform] duration-150 ease-strong active:scale-[0.96] ${range === id ? 'bg-[#e9b949] text-[#1c1917]' : 'text-white/80'}`}>{id}</button>)}
       </div>
 
       </div>
 
       <div className="lg:col-span-2">
       <div role="tablist" aria-label="Details" className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:mt-0">
-        {TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-10 shrink-0 rounded-lg px-5 text-sm font-bold transition-[background-color,transform] duration-150 ease-strong active:scale-[0.96] ${tab === t ? 'bg-[#f4b400] text-[#05080f]' : 'bg-white text-[#0a1322]'}`}>{t}</button>)}
+        {TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-10 shrink-0 rounded-lg px-5 text-sm font-bold transition-[background-color,transform] duration-150 ease-strong active:scale-[0.96] ${tab === t ? 'bg-[#e9b949] text-[#1c1917]' : 'bg-white text-[#26211d]'}`}>{t}</button>)}
       </div>
 
       <div role="tabpanel" className="mt-2">
