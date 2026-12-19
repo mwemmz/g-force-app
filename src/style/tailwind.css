@@ -232,7 +232,7 @@
 /* ---- Client app, light mode: bright, clean, blue-white with the same gold. Toggled with .gf-light on the app wrapper. ---- */
 .client-dashboard.gf-light {
   --background: #f5f8fd;
-  --foreground: #0e1a33;
+  --foreground: #060d1f;
   --primary: #f4b400;
   --primary-foreground: #1a1405;
   --secondary: #e4ecf8;
@@ -240,18 +240,18 @@
   --accent: #f4b400;
   --accent-foreground: #1a1405;
   --muted: #e9eff9;
-  --muted-foreground: #55668a;
+  --muted-foreground: #34466b;
   --card: #ffffff;
   --card-foreground: #0e1a33;
   --border: #d6e0f0;
   --input: #ffffff;
   --ring: #1d4ed8;
-  --danger: #c62828;
+  --danger: #a81d1d;
   --danger-solid: #e0301e;
-  --positive: #12874e;
+  --positive: #0b6b3c;
   --warning: #b07a00;
   --info: #1d4ed8;
-  --gold: #8a6100;
+  --gold: #6b4a00;
   --chrome: #0a1322;
   --chrome-border: #1d2c4a;
   background-image: linear-gradient(180deg, #dfeafc 0%, #f5f8fd 38%, #f5f8fd 100%);
@@ -270,3 +270,11 @@
 .gf-light .gf-map .leaflet-bar a, .gf-light .gf-map .leaflet-tooltip { background: #ffffff; color: #0e1a33; border-color: #d6e0f0; }
 .gf-light .gf-map .leaflet-tooltip-top:before { border-top-color: #d6e0f0; }
 .gf-light .gf-hero-img { opacity: 0; }
+
+/* Light mode: no faded text. Every dimmed text shade is lifted to a strong, readable ink. */
+.gf-light [class*="text-foreground/"] { color: rgba(6, 13, 31, 0.88); }
+.gf-light [class*="text-muted-foreground"] { color: #34466b; }
+.gf-light input::placeholder, .gf-light textarea::placeholder { color: #4a5b80; opacity: 1; }
+.gf-light .gf-keepdark [class*="text-foreground/"] { color: rgba(242, 245, 251, 0.9); }
+.gf-light .gf-keepdark [class*="text-muted-foreground"] { color: #c3cfe3; }
+.gf-light [class*="border-foreground/"] { border-color: rgba(6, 13, 31, 0.28); }
