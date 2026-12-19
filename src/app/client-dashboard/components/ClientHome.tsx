@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { dial } from '@/lib/dial';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Bell, CalendarCheck, MapPin, Phone, Plus, ShieldAlert, Siren, Radio, CheckCircle2, ClipboardList } from 'lucide-react';
@@ -74,7 +75,7 @@ export default function ClientHome({ name }: { name: string }) {
                   <p className="truncate text-sm font-extrabold text-white">{guard.name}</p>
                   <p className="flex items-center gap-1 truncate text-2xs text-white/70"><MapPin size={11} aria-hidden />{active!.siteName}{active!.siteAddress ? `, ${active!.siteAddress}` : ''}</p>
                 </div>
-                <a href={`tel:${guard.phone}`} aria-label={`Call ${guard.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-white/20 text-white"><Phone size={18} aria-hidden /></a>
+                <a href={`tel:${guard.phone}`} onClick={(e) => dial(e, String(guard.phone))} aria-label={`Call ${guard.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-white/20 text-white"><Phone size={18} aria-hidden /></a>
                 <Link href="/client-dashboard/assigned-guard" className="hidden h-11 items-center rounded-lg border border-white/20 px-3 text-xs font-bold text-white sm:flex">Profile</Link>
               </div>
             ) : (

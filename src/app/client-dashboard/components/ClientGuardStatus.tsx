@@ -1,6 +1,7 @@
 'use client';
 
 import PhotoPanel from '@/components/PhotoPanel';
+import { dial } from '@/lib/dial';
 import { IMG } from '@/lib/imagery';
 import React from 'react';
 import Link from 'next/link';
@@ -63,7 +64,7 @@ export default function ClientGuardStatus() {
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-3">
-          <a href={`tel:${g.phone}`} className={`${pill} bg-[#f4b400] text-[#05080f]`}><Phone size={18} aria-hidden />Call {first}</a>
+          <a href={`tel:${g.phone}`} onClick={(e) => dial(e, String(g.phone))} className={`${pill} bg-[#f4b400] text-[#05080f]`}><Phone size={18} aria-hidden />Call {first}</a>
           <a href={`sms:${g.phone}`} className={`${pill} border border-white/25 bg-black/30 text-white`}><MessageSquare size={18} aria-hidden />Message</a>
         </div>
         <p className="mt-2 text-center text-xs text-muted-foreground">{g.phone}</p>
@@ -95,7 +96,7 @@ export default function ClientGuardStatus() {
           <section aria-label="Other guards on duty" className="gf-panel p-5">
             <h2 className="text-base font-extrabold text-white">Also on duty</h2>
             <ul className="mt-2 divide-y divide-white/10">
-              {others.map((x) => <li key={x.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{x.guard!.name}</p><p className="truncate text-2xs text-muted-foreground">{x.siteName}</p></div><a href={`tel:${x.guard!.phone}`} aria-label={`Call ${x.guard!.name}`} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[#0a1322]"><Phone size={16} aria-hidden /></a></li>)}
+              {others.map((x) => <li key={x.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-white">{x.guard!.name}</p><p className="truncate text-2xs text-muted-foreground">{x.siteName}</p></div><a href={`tel:${x.guard!.phone}`} onClick={(e) => dial(e, String(x.guard!.phone))} aria-label={`Call ${x.guard!.name}`} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[#0a1322]"><Phone size={16} aria-hidden /></a></li>)}
             </ul>
           </section>
         )}

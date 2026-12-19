@@ -1,6 +1,7 @@
 'use client';
 
 import PhotoPanel from '@/components/PhotoPanel';
+import { dial } from '@/lib/dial';
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
@@ -72,7 +73,7 @@ export default function ClientBookingPanel() {
         <div className="mt-6 grid max-w-xl grid-cols-3 gap-2 rounded-xl border border-white/10 bg-black/35 p-2 backdrop-blur-md">
           <Link href="/client-dashboard#emergency-sos" className={tile}><span className="grid h-11 w-11 place-items-center rounded-lg bg-danger-solid"><AlertTriangle size={19} aria-hidden /></span>Emergency</Link>
           <a href="#request" className={tile}><span className="grid h-11 w-11 place-items-center rounded-lg bg-[#f4b400] text-[#05080f]"><CalendarPlus size={19} aria-hidden /></span>Request</a>
-          {callGuard ? <a href={`tel:${callGuard}`} className={tile}><span className="grid h-11 w-11 place-items-center rounded-lg bg-white/10 text-white"><Phone size={19} aria-hidden /></span>Call guard</a>
+          {callGuard ? <a href={`tel:${callGuard}`} onClick={(e) => dial(e, String(callGuard))} className={tile}><span className="grid h-11 w-11 place-items-center rounded-lg bg-white/10 text-white"><Phone size={19} aria-hidden /></span>Call guard</a>
             : <Link href="/client-dashboard/assigned-guard" className={tile}><span className="grid h-11 w-11 place-items-center rounded-lg bg-white/10 text-white"><Shield size={19} aria-hidden /></span>My guard</Link>}
         </div>
       </PhotoPanel>
