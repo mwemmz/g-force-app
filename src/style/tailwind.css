@@ -31,6 +31,7 @@
   --positive: #3ccf91;
   --warning: #f4b400;
   --info: #7fb0e8;
+  --gold: #f4b400;
 
   --chrome: #0a1322;
   --chrome-border: #1d2c4a;
@@ -58,6 +59,7 @@
   --positive: #3ccf91;
   --warning: #f4b400;
   --info: #8bb8ee;
+  --gold: #f4b400;
   background-image: linear-gradient(180deg, #11224d 0%, #0a1430 38%, #070d1b 100%);
   background-attachment: fixed;
 }
@@ -226,3 +228,45 @@
 .gf-map .leaflet-bar a { background: #0a1322; color: #fff; border-color: #1d2c4a; }
 .gf-map .leaflet-tooltip { background: #0a1322; color: #fff; border: 1px solid #2a3d68; border-radius: 8px; box-shadow: none; font-weight: 600; }
 .gf-map .leaflet-tooltip-top:before { border-top-color: #2a3d68; }
+
+/* ---- Client app, light mode: bright, clean, blue-white with the same gold. Toggled with .gf-light on the app wrapper. ---- */
+.client-dashboard.gf-light {
+  --background: #f5f8fd;
+  --foreground: #0e1a33;
+  --primary: #f4b400;
+  --primary-foreground: #1a1405;
+  --secondary: #e4ecf8;
+  --secondary-foreground: #0e1a33;
+  --accent: #f4b400;
+  --accent-foreground: #1a1405;
+  --muted: #e9eff9;
+  --muted-foreground: #55668a;
+  --card: #ffffff;
+  --card-foreground: #0e1a33;
+  --border: #d6e0f0;
+  --input: #ffffff;
+  --ring: #1d4ed8;
+  --danger: #c62828;
+  --danger-solid: #e0301e;
+  --positive: #12874e;
+  --warning: #b07a00;
+  --info: #1d4ed8;
+  --gold: #8a6100;
+  --chrome: #0a1322;
+  --chrome-border: #1d2c4a;
+  background-image: linear-gradient(180deg, #dfeafc 0%, #f5f8fd 38%, #f5f8fd 100%);
+  background-color: #f5f8fd;
+}
+/* Photos stay night-time in both modes: anything inside .gf-keepdark uses the dark colours. */
+.gf-keepdark {
+  --background: #070d1b; --foreground: #f2f5fb; --card: #101c36; --card-foreground: #f2f5fb;
+  --border: #2a3d68; --muted-foreground: #a3b3cc; --danger: #ff7a70; --gold: #f4b400; --positive: #3ccf91;
+  --primary-foreground: #05080f; color: #f2f5fb;
+}
+.gf-light .gf-panel { background: #ffffff; border: 1px solid #d6e0f0; box-shadow: 0 6px 24px rgba(20, 40, 90, 0.08); backdrop-filter: none; }
+.gf-light .gf-map .leaflet-tile-pane { filter: none; }
+.gf-light .gf-map .leaflet-control-attribution { background: rgba(255, 255, 255, 0.85); color: #55668a; }
+.gf-light .gf-map .leaflet-control-attribution a { color: #1d4ed8; }
+.gf-light .gf-map .leaflet-bar a, .gf-light .gf-map .leaflet-tooltip { background: #ffffff; color: #0e1a33; border-color: #d6e0f0; }
+.gf-light .gf-map .leaflet-tooltip-top:before { border-top-color: #d6e0f0; }
+.gf-light .gf-hero-img { opacity: 0; }

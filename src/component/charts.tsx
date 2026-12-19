@@ -11,10 +11,10 @@ export function WeekBars({ labels, white, gold, todayIndex, summary }: { labels:
       {labels.map((l, i) => (
         <div key={i} className="flex flex-1 flex-col items-center gap-2">
           <div className="flex h-24 items-end gap-1 lg:h-44 lg:gap-1.5" aria-hidden>
-            <span className="w-2 rounded-[2px] bg-white/90 lg:w-3" style={{ height: h(white[i]), opacity: white[i] ? 1 : 0.22 }} />
-            <span className="w-2 rounded-[2px] bg-[#f4b400] lg:w-3" style={{ height: h(gold[i]), opacity: gold[i] ? 1 : 0.22 }} />
+            <span className="w-2 rounded-[2px] bg-foreground/90 lg:w-3" style={{ height: h(white[i]), opacity: white[i] ? 1 : 0.22 }} />
+            <span className="w-2 rounded-[2px] bg-primary lg:w-3" style={{ height: h(gold[i]), opacity: gold[i] ? 1 : 0.22 }} />
           </div>
-          <span aria-hidden className={`text-2xs ${i === todayIndex ? 'font-bold text-white' : 'text-muted-foreground'}`}>{l}</span>
+          <span aria-hidden className={`text-2xs ${i === todayIndex ? 'font-bold text-foreground' : 'text-muted-foreground'}`}>{l}</span>
         </div>
       ))}
     </div>
@@ -52,21 +52,21 @@ export function LineChart({ pts, fmtV, fmtT, summary, empty }: { pts: Pt[]; fmtV
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary} className="w-full touch-pan-y select-none" onPointerMove={move} onPointerLeave={() => setHi(null)}>
       {ticks.map((tv, i) => (
         <g key={i}>
-          <line x1={L} x2={W - R} y1={y(tv)} y2={y(tv)} stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
-          <text x={L - 8} y={y(tv) + 3.5} textAnchor="end" fontSize="10" fill="#a3b3cc">{fmtV(tv)}</text>
+          <line x1={L} x2={W - R} y1={y(tv)} y2={y(tv)} style={{ stroke: 'var(--border)' }} strokeWidth="1" />
+          <text x={L - 8} y={y(tv) + 3.5} textAnchor="end" fontSize="10" style={{ fill: 'var(--muted-foreground)' }}>{fmtV(tv)}</text>
         </g>
       ))}
-      <path d={path} fill="none" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
-      <line x1={ax} x2={ax} y1={ay} y2={H - B} stroke="#f4b400" strokeWidth="1.5" strokeDasharray="3 3" />
-      <circle cx={ax} cy={ay} r="4" fill="#f4b400" stroke="#070d1b" strokeWidth="2" />
+      <path d={path} fill="none" style={{ stroke: 'var(--foreground)' }} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+      <line x1={ax} x2={ax} y1={ay} y2={H - B} style={{ stroke: 'var(--primary)' }} strokeWidth="1.5" strokeDasharray="3 3" />
+      <circle cx={ax} cy={ay} r="4" style={{ fill: 'var(--primary)', stroke: 'var(--background)' }} strokeWidth="2" />
       <g>
         <rect x={bx} y={by} width="68" height="34" rx="10" fill="#3a4c78" />
         <text x={bx + 34} y={by + 15} textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">{fmtV(pts[a].v)}</text>
         {delta !== null && <text x={bx + 34} y={by + 28} textAnchor="middle" fontSize="9" fill="#d3dcec">{delta >= 0 ? '+' : ''}{fmtV(delta)}</text>}
       </g>
-      <text x={L} y={H - 8} textAnchor="start" fontSize="10" fill="#a3b3cc">{fmtT(pts[0].t)}</text>
-      {pts.length > 2 && <text x={(L + W - R) / 2} y={H - 8} textAnchor="middle" fontSize="10" fill="#a3b3cc">{fmtT((t0 + t1) / 2)}</text>}
-      {pts.length > 1 && <text x={W - R} y={H - 8} textAnchor="end" fontSize="10" fill="#a3b3cc">{fmtT(t1)}</text>}
+      <text x={L} y={H - 8} textAnchor="start" fontSize="10" style={{ fill: 'var(--muted-foreground)' }}>{fmtT(pts[0].t)}</text>
+      {pts.length > 2 && <text x={(L + W - R) / 2} y={H - 8} textAnchor="middle" fontSize="10" style={{ fill: 'var(--muted-foreground)' }}>{fmtT((t0 + t1) / 2)}</text>}
+      {pts.length > 1 && <text x={W - R} y={H - 8} textAnchor="end" fontSize="10" style={{ fill: 'var(--muted-foreground)' }}>{fmtT(t1)}</text>}
     </svg>
   );
 }

@@ -16,7 +16,7 @@ const config: Config = {
         card: v('card'), 'card-foreground': v('card-foreground'), border: v('border'), input: v('input'), ring: v('ring'),
         positive: v('positive'), warning: v('warning'), danger: v('danger'), 'danger-solid': v('danger-solid'), info: v('info'),
         // Fixed dark navy used for the top bar and side bar in both themes.
-        chrome: v('chrome'), 'chrome-border': v('chrome-border'),
+        gold: v('gold'), chrome: v('chrome'), 'chrome-border': v('chrome-border'),
       },
       // One corner scale for the whole app: controls 12px, cards 20px, large panels 28px, pills fully round.
       borderRadius: { none: '0', sm: '8px', DEFAULT: '12px', md: '12px', lg: '14px', xl: '16px', '2xl': '20px', '3xl': '28px', full: '9999px' },

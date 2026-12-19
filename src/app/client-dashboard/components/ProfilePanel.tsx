@@ -20,7 +20,7 @@ export default function ProfilePanel({ user }: { user: PageUser }) {
   return (
     <>
       <PageHero img={IMG.profile} title={user.fullName} sub={`${user.clientType ?? 'client'} client${user.companyName ? ` · ${user.companyName}` : ''}`}>
-        <div className="grid h-14 w-14 place-items-center rounded-xl bg-[#f4b400] font-extrabold text-[#05080f]">{user.fullName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</div>
+        <div className="grid h-14 w-14 place-items-center rounded-xl bg-primary font-extrabold text-primary-foreground">{user.fullName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</div>
       </PageHero>
       <div className="gf-panel space-y-3 p-5">
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
@@ -35,9 +35,9 @@ export default function ProfilePanel({ user }: { user: PageUser }) {
         <Field label="New password" hint="At least 12 characters. Other devices will be signed out."><input className={inputCls} type="password" autoComplete="new-password" required value={pw} onChange={(e) => setPw(e.target.value)} maxLength={128} /></Field>
         <ErrorNote text={err} />
         {ok && <p role="status" className="text-xs text-positive">Password changed.</p>}
-        <button className="inline-flex h-12 w-full items-center justify-center rounded-lg bg-[#f4b400] text-sm font-extrabold text-[#05080f] transition-transform duration-150 ease-strong active:scale-[0.97]">Change password</button>
+        <button className="inline-flex h-12 w-full items-center justify-center rounded-lg bg-primary text-sm font-extrabold text-primary-foreground transition-transform duration-150 ease-strong active:scale-[0.97]">Change password</button>
       </form>
-      <button onClick={async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; }} className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-white lg:col-span-2 lg:mx-auto lg:max-w-sm text-sm font-extrabold text-[#0a1322] transition-transform duration-150 ease-strong active:scale-[0.97]"><LogOut size={17} aria-hidden />Sign out</button>
+      <button onClick={async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; }} className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-foreground lg:col-span-2 lg:mx-auto lg:max-w-sm text-sm font-extrabold text-card transition-transform duration-150 ease-strong active:scale-[0.97]"><LogOut size={17} aria-hidden />Sign out</button>
     </>
   );
 }

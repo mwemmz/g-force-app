@@ -53,7 +53,7 @@ export default function SiteMap({ pins, onPick, className = '', label }: { pins:
 
   return (
     <div className={className}>
-      <div ref={host} role="region" aria-label={label} className="gf-map absolute inset-0 bg-[#0a1322]" />
+      <div ref={host} role="region" aria-label={label} className="gf-map absolute inset-0 bg-card" />
     </div>
   );
 }

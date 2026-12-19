@@ -7,6 +7,8 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Activity, CalendarCheck, ChevronsLeft, ChevronsRight, ClipboardList, Home, LayoutDashboard, LogOut, Menu, MessageCircle, Mic, Shield, UserRound, Users, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import ClientTabBar from './ClientTabBar';
+import ThemeToggle from './ThemeToggle';
+import { useTheme } from '@/lib/theme';
 
 type Item = { id: string; label: string; icon: React.ElementType; href: string; active: boolean };
 interface Props { variant: 'client' | 'admin'; name: string; role?: string; subtitle?: string | null; badge?: React.ReactNode; hideTabs?: boolean; children: React.ReactNode }
@@ -21,6 +23,7 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
+  useTheme(); // applies the saved light/dark choice to the client wrapper
 
   useEffect(() => { try { setCollapsed(localStorage.getItem(KEY) === '1'); } catch { /* storage unavailable: keep default */ } }, []);
   const toggle = () => setCollapsed((v) => { const n = !v; try { localStorage.setItem(KEY, n ? '1' : '0'); } catch { /* ignore */ } return n; });
@@ -80,6 +83,7 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
         </nav>
         <div className="space-y-1 border-t border-white/10 p-3">
           <div className={`px-3 pb-2 text-xs leading-tight text-white/75 ${collapsed ? 'md:hidden' : ''}`}><p className="truncate font-semibold text-white">{name}</p><p className="truncate">{[subtitle, role].filter(Boolean).join(' · ')}</p></div>
+          {variant === 'client' && <ThemeToggle withLabel className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white ${collapsed ? 'md:justify-center md:px-0 [&>span]:md:sr-only' : ''}`} />}
           <button onClick={signOut} title="Sign out" className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white ${collapsed ? 'md:justify-center md:px-0' : ''}`}><LogOut size={19} className="shrink-0" aria-hidden /><span className={label}>Sign out</span></button>
           <button onClick={toggle} aria-label={collapsed ? 'Expand menu' : 'Collapse menu'} aria-expanded={!collapsed} title={collapsed ? 'Expand menu' : 'Collapse menu'}
             className={`hidden min-h-10 w-full items-center gap-3 rounded-lg px-3 text-xs font-semibold text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white md:flex ${collapsed ? 'justify-center px-0' : ''}`}>
