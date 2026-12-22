@@ -1,4 +1,5 @@
 import 'server-only';
+import { notify } from '../push';
 import { getDb } from '../db';
 import { audit } from '../audit';
 import { can } from '../authz';
@@ -121,13 +122,19 @@ export async function sendMessage(s: Session, id: string, b: { body: string; pin
   const lim = staff ? 60 : 12;
   const recent = await db.q<Row>(`select count(*)::int as n from chat_messages where sender_id = $1 and created_at > now() - interval '10 minutes'`, [s.userId]);
   if (recent[0].n >= lim) throw tooMany('You are sending messages very quickly. Please wait a few minutes.');
-  return db.tx(async (q) => {
+  const saved = await db.tx(async (q) => {
     const r = await q<Row>(`insert into chat_messages (group_id, sender_id, body, pinned) values ($1,$2,$3,$4) returning id, seq::int as seq, created_at`, [id, s.userId, b.body, !!b.pinned]);
     await q(`insert into chat_reads (group_id, user_id, last_seq) values ($1,$2,$3) on conflict (group_id, user_id) do update set last_seq = greatest(chat_reads.last_seq, excluded.last_seq)`, [id, s.userId, r[0].seq]);
     // Message text is never written to the audit log.
     await audit(q, { actor: { id: s.userId, role: s.role }, action: 'chat.message', entity: 'chat_group', entityId: id, ip, meta: { groupName: g.name, pinned: !!b.pinned } });
     return { id: r[0].id, seq: r[0].seq, at: r[0].created_at };
   });
+  // Only G-Force posts alert people. Clients chatting in an open group would otherwise buzz everyone's phone.
+  if (staff) {
+    const to = await db.q<Row>(`select u.id from chat_groups g join users u on u.role = 'client' and u.status = 'active' and ${IS_MEMBER} where g.id = $1`, [id]);
+    notify(to.map((u) => u.id as string), { body: 'You have a new message from G-Force.', url: '/client-dashboard/messages', tag: 'gf-group' });
+  }
+  return saved;
 }
 
 export async function deleteMessage(s: Session, groupId: string, messageId: string, ip: string) {

@@ -7,6 +7,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Activity, Bell, Building2, CalendarCheck, ChevronsLeft, ChevronsRight, ClipboardList, Home, LayoutDashboard, LogOut, Menu, MessageCircle, Messages, MapPinned, Mic, Settings, Shield, Star, UserRound, Users, X } from '@/components/icons';
 import { api } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
+import { turnOff } from '@/lib/push';
 import ClientTabBar from './ClientTabBar';
 import ThemeToggle from './ThemeToggle';
 import { useTheme } from '@/lib/theme';
@@ -69,7 +70,7 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
     { id: 'notifications', label: 'Notifications', icon: Bell, href: '/admin-dashboard?tab=notifications', active: tab === 'notifications', group: 'Account', badge: badges?.notifications },
     { id: 'settings', label: 'Settings', icon: Settings, href: '/admin-dashboard?tab=settings', active: tab === 'settings', group: 'Account' },
   ];
-  const signOut = async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; };
+  const signOut = async () => { await turnOff().catch(() => null); await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; };
   const label = collapsed ? 'md:sr-only' : '';
 
   return (

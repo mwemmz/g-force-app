@@ -1,5 +1,6 @@
 'use client';
 
+import { turnOff } from '@/lib/push';
 import React, { useState } from 'react';
 import { api, errorText } from '@/lib/api';
 import { LogOut } from '@/components/icons';
@@ -37,7 +38,7 @@ export default function ProfilePanel({ user }: { user: PageUser }) {
         {ok && <p role="status" className="text-xs text-positive">Password changed.</p>}
         <button className="inline-flex h-12 w-full items-center justify-center rounded-lg bg-primary text-sm font-extrabold text-primary-foreground transition-transform duration-150 ease-strong active:scale-[0.97]">Change password</button>
       </form>
-      <button onClick={async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; }} className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-foreground lg:col-span-2 lg:mx-auto lg:max-w-sm text-sm font-extrabold text-card transition-transform duration-150 ease-strong active:scale-[0.97]"><LogOut size={17} aria-hidden />Sign out</button>
+      <button onClick={async () => { await turnOff().catch(() => null); await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; }} className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-foreground lg:col-span-2 lg:mx-auto lg:max-w-sm text-sm font-extrabold text-card transition-transform duration-150 ease-strong active:scale-[0.97]"><LogOut size={17} aria-hidden />Sign out</button>
     </>
   );
 }

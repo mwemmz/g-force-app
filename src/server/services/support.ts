@@ -6,6 +6,7 @@ import { HttpError, notFound } from '../http';
 import { env } from '../env';
 import { askModel, type Turn } from '../llm';
 import { FAQ } from '../support-faq';
+import { notify } from '../push';
 
 type Row = Record<string, any>;
 export const HANDOFF_TEXT = 'Thanks. A G-Force team member will reply here within 24 hours.';
@@ -116,11 +117,12 @@ export async function staffThread(id: string) {
 
 export async function staffReply(s: Session, id: string, body: string, close: boolean, ip: string) {
   const db = await getDb();
-  const t = await db.q<Row>('select id from support_threads where id = $1', [id]);
+  const t = await db.q<Row>('select id, client_id from support_threads where id = $1', [id]);
   if (!t[0]) throw notFound();
   await addMessage(id, 'staff', body, s.userId);
   await db.q(`update support_threads set status = $2, due_at = null, updated_at = now() where id = $1`, [id, close ? 'closed' : 'answered']);
   await audit(db.q, { actor: { id: s.userId, role: s.role }, action: 'support.staff_reply', entity: 'support_thread', entityId: id, ip, meta: { closed: close } });
+  notify([t[0].client_id as string], { body: 'G-Force replied to your question.', url: '/client-dashboard/ask', tag: 'gf-ask' });
   return staffThread(id);
 }
 

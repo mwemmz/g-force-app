@@ -14,11 +14,11 @@ export type Capability =
   | 'support:use' | 'support:handle' | 'call:use'
   | 'recording:create' | 'recording:read' | 'recording:delete'
   | 'client:read' | 'checkin:create' | 'checkin:read' | 'rating:create' | 'rating:read'
-  | 'chat:read' | 'chat:post' | 'chat:manage' | 'notify:read';
+  | 'chat:read' | 'chat:post' | 'chat:manage' | 'notify:read' | 'push:subscribe';
 
 // Explicit allow-list. A capability that is not listed for a role is denied.
 const GRANTS: Record<Role, Capability[]> = {
-  client: ['booking:create', 'booking:read_own', 'alert:create', 'alert:read_own', 'support:use', 'call:use', 'recording:create', 'rating:create', 'chat:read'],
+  client: ['booking:create', 'booking:read_own', 'alert:create', 'alert:read_own', 'support:use', 'call:use', 'recording:create', 'rating:create', 'chat:read', 'push:subscribe'],
   guard: ['recording:create', 'recording:read', 'call:use', 'alert:create', 'alert:read_own', 'checkin:create'],
   operator: ['booking:read_all', 'booking:transition', 'alert:read_all', 'alert:handle', 'guard:read', 'ops:read', 'report:read', 'support:handle', 'call:use', 'recording:create', 'recording:read', 'client:read', 'checkin:read', 'rating:read', 'chat:read', 'chat:post', 'notify:read'],
   supervisor: [

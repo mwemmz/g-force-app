@@ -8,10 +8,11 @@ import { IMG } from '@/lib/imagery';
 import { Messages, Siren } from '@/components/icons';
 import { usePoll } from '@/lib/usePoll';
 import { ErrorNote } from '@/components/ui/Field';
+import PushToggle from '@/components/PushToggle';
 
 type Group = { id: string; name: string; kindLabel: string; posting: string; unread: number; last: { body: string; at: string } | null };
 
-export default function ClientMessages() {
+export default function ClientMessages({ owner }: { owner: string }) {
   const { data, error, reload } = usePoll<Group[]>('/chat/groups', 10000);
   const [open, setOpen] = useState<string | null>(null);
   return (
@@ -19,6 +20,7 @@ export default function ClientMessages() {
       {/* An open chat gets the whole screen, so the box for writing is never hidden. */}
       {!open && (<>
         <PageHero img={IMG.alerts} title="Messages" sub="Notices and chats from G-Force" />
+        <PushToggle owner={owner} />
         <Link href="/client-dashboard/ask" className="gf-panel flex min-h-14 items-center gap-3 p-4 text-sm font-bold text-foreground"><Messages size={22} aria-hidden />Ask G-Force a question<span className="ml-auto text-xs font-normal text-muted-foreground">Private. We reply within 24 hours.</span></Link>
         <p className="flex items-start gap-2 text-xs text-muted-foreground"><Siren size={16} className="mt-0.5 shrink-0" aria-hidden />In an emergency, use the red alert button on your home screen, not messages.</p>
       </>)}

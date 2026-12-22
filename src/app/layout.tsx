@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   title: 'G-Force - Security Management Platform',
   description:
     'G-Force connects security companies with clients in Lusaka for real-time emergency dispatch, guard verification, and service bookings.',
-  icons: { icon: [{ url: '/homepage.png', type: 'image/png' }] },
+  icons: { icon: [{ url: '/homepage.png', type: 'image/png' }], apple: [{ url: '/icons/apple-touch-icon.png' }] },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

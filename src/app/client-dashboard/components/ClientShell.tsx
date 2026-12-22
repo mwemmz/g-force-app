@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { AlertTriangle } from '@/components/icons';
 import AppShell from '@/components/AppShell';
 import CallDock from '@/components/CallDock';
+import PushReconnect from '@/components/PushReconnect';
 import type { PageUser } from '@/server/page-session';
 
 // Phone-first column for every client screen. `footer` replaces the tab bar with two action buttons that stay at the bottom.
@@ -15,6 +16,7 @@ export default function ClientShell({ user, footer, children }: { user: PageUser
   return (
     <Suspense fallback={null}>
       <CallDock side="client" />
+      <PushReconnect owner={user.email} />
       <AppShell variant="client" name={user.fullName} subtitle={user.companyName ?? (user.clientType === 'corporate' ? 'Company' : 'Individual')} badge={sos} hideTabs={!!footer}>
         <main className={`mx-auto w-full max-w-md flex-1 px-4 pt-4 md:max-w-[1400px] md:px-8 md:pb-10 md:pt-6 ${footer ? 'pb-4' : 'pb-32'}`}>
           {children}

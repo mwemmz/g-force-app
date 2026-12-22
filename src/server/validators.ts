@@ -1,5 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
+import { isPushEndpoint } from './push';
 
 // Every request body is parsed once with a strict schema: wrong types and unknown keys are rejected.
 const COMMON_PASSWORDS = new Set([
@@ -201,3 +202,9 @@ export const chatGroupUpdateBody = z.object({
 }).strict().refine((b) => Object.keys(b).length > 0, 'Nothing to update');
 export const chatSendBody = z.object({ body: z.string().trim().min(1, 'Type a message').max(2000), pinned: z.boolean().optional() }).strict();
 export const chatReadQuery = z.object({ after: z.coerce.number().int().min(0).optional() }).strict();
+
+export const pushSubscribeBody = z.object({
+  endpoint: z.string().max(1000).refine(isPushEndpoint, 'This browser\u2019s alert service is not supported.'),
+  keys: z.object({ p256dh: z.string().regex(/^[A-Za-z0-9_-]{40,200}$/), auth: z.string().regex(/^[A-Za-z0-9_-]{10,100}$/) }).strict(),
+}).strict();
+export const pushUnsubscribeBody = z.object({ endpoint: z.string().max(1000) }).strict();

@@ -352,4 +352,24 @@ export const MIGRATIONS: { id: string; statements: string[] }[] = [
       `alter table notif_seen enable row level security`,
     ],
   },
+  {
+    id: '008_push_notifications',
+    statements: [
+      // One row per phone or browser that asked for alerts. It goes away when that sign-in is removed (sign out, password reset, account disabled).
+      `create table push_subscriptions (
+        id uuid primary key default gen_random_uuid(),
+        user_id uuid not null references users(id) on delete cascade,
+        session_id uuid not null references sessions(id) on delete cascade,
+        endpoint text not null unique check (char_length(endpoint) <= 1000),
+        p256dh text not null check (char_length(p256dh) <= 200),
+        auth text not null check (char_length(auth) <= 100),
+        created_at timestamptz not null default now()
+      )`,
+      `create index push_subscriptions_user on push_subscriptions (user_id)`,
+      // The server's own signing key pair for web push, made once. The private half is encrypted.
+      `create table app_keys (name text primary key, value text not null)`,
+      `alter table push_subscriptions enable row level security`,
+      `alter table app_keys enable row level security`,
+    ],
+  },
 ];
