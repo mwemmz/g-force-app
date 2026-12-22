@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
 import { turnOff } from '@/lib/push';
 import ClientTabBar from './ClientTabBar';
+import StaffTabBar from './StaffTabBar';
 import ThemeToggle from './ThemeToggle';
 import { useTheme } from '@/lib/theme';
 
@@ -76,8 +77,7 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
   return (
     <div className={`${variant === 'client' ? 'client-dashboard ' : ''}min-h-[100dvh] bg-background`}>
       {/* Phone top row: menu, brand, quick action. Clients get a floating tab bar instead. */}
-      {variant === 'admin' && <div className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-chrome-border bg-chrome px-3 text-white md:hidden">
-        <button onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} className="grid h-11 w-11 place-items-center rounded-lg transition-colors duration-150 hover:bg-white/10"><Menu size={22} /></button>
+      {variant === 'admin' && <div className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-chrome-border bg-chrome px-4 text-white md:hidden">
         <Link href="/admin-dashboard" className="flex items-center gap-2"><Image src="/homepage.png" alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover" /><span className="font-extrabold tracking-tight">G-Force</span></Link>
         <div className="flex-1" />
         {badge}
@@ -117,6 +117,7 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
         {badge && <div className="sticky top-0 z-20 hidden h-14 items-center justify-end border-b border-border bg-card px-6 md:flex">{badge}</div>}
         {children}
       </div>
+      {variant === 'admin' && <StaffTabBar items={items} onMore={() => setOpen(true)} moreBadge={(badges?.needsStaff ?? 0) + (badges?.notifications ?? 0)} />}
       {variant === 'client' && !hideTabs && <ClientTabBar items={items.map((i) => ({ ...i }))} />}
     </div>
   );

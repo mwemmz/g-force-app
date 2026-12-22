@@ -39,8 +39,24 @@ export default function ClientsPanel({ type, isAdmin }: { type: 'individual' | '
       </div>
       <ErrorNote text={error} />
       <div className="grid gap-4 xl:grid-cols-[1fr_24rem]">
-        <div className={`${card} overflow-x-auto`}>
-          <table className="w-full min-w-[640px] text-left text-xs">
+        <div className={`${card} md:overflow-x-auto`}>
+          {/* Phones: one row per client. The wide table would be cut off. */}
+          <ul className="divide-y divide-border md:hidden">
+            {data?.items.map((c) => (
+              <li key={c.id}>
+                <button className="flex min-h-14 w-full items-center gap-3 py-2 text-left" onClick={() => { setOpen(c.id); setTimeout(() => document.querySelector('[aria-label="Client file"]')?.scrollIntoView(), 300); }} aria-label={`Open ${c.fullName}`}>
+                  {c.type === 'corporate' ? <Building2 size={22} className="shrink-0 text-muted-foreground" aria-hidden /> : <UserRound size={22} className="shrink-0 text-muted-foreground" aria-hidden />}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-foreground">{c.company || c.fullName}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{c.openBookings} open booking{c.openBookings === 1 ? '' : 's'}{c.alerts30d ? `, ${c.alerts30d} alert${c.alerts30d === 1 ? '' : 's'} in 30 days` : ''}</span>
+                  </span>
+                  {c.status !== 'active' && <Pill status={c.status} />}
+                </button>
+              </li>
+            ))}
+            {data && !data.items.length && <li className="py-6 text-center text-sm text-muted-foreground">No clients match.</li>}
+          </ul>
+          <table className="hidden w-full min-w-[640px] md:table text-left text-xs">
             <thead className="text-muted-foreground"><tr><th className="py-2">Client</th><th>Type</th><th>Open bookings</th><th>Alerts (30 days)</th><th>Status</th><th>Joined</th></tr></thead>
             <tbody className="[&_td]:py-2.5 [&_td]:pr-3">
               {data?.items.map((c) => (
@@ -62,7 +78,7 @@ export default function ClientsPanel({ type, isAdmin }: { type: 'individual' | '
             </tbody>
           </table>
         </div>
-        <div>{open ? <ClientFile id={open} isAdmin={isAdmin} onClose={() => setOpen(null)} /> : <div className={`${card} text-sm text-muted-foreground`}>Choose a client to see their bookings, alerts, groups and your team&apos;s notes.</div>}</div>
+        <div>{open ? <ClientFile id={open} isAdmin={isAdmin} onClose={() => setOpen(null)} /> : <div className={`${card} hidden text-sm text-muted-foreground md:block`}>Choose a client to see their bookings, alerts, groups and your team&apos;s notes.</div>}</div>
       </div>
     </div>
   );

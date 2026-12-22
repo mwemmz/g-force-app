@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { fmtDuration } from '@/lib/api';
+import PhoneBoard from './PhoneBoard';
 
 // The escalation text goes out after this many seconds (same number the server uses).
 const TARGET = 60;
@@ -29,7 +30,9 @@ export default function SituationBoard({ k, oldestUnansweredAt, canManageStaff }
   ];
 
   return (
-    <section aria-label="Situation" className="grid overflow-hidden rounded-xl border border-white/10 bg-[#0a1322]/80 lg:grid-cols-12">
+    <>
+    <PhoneBoard k={k} waiting={waiting} canManageStaff={canManageStaff} />
+    <section aria-label="Situation" className="hidden md:grid overflow-hidden rounded-xl border border-white/10 bg-[#0a1322]/80 lg:grid-cols-12">
       <div className={`relative p-5 lg:col-span-5 ${hot ? 'bg-[#e5251d]/10' : ''}`}>
         <p className={`flex items-center gap-2 text-xs font-bold ${hot ? 'text-[#ff6b63]' : 'text-[#2fbf71]'}`}>
           <span className={`h-2.5 w-2.5 rounded-full ${hot ? 'bg-[#e5251d] motion-safe:animate-pulse' : 'bg-[#2fbf71]'}`} aria-hidden />
@@ -72,5 +75,6 @@ export default function SituationBoard({ k, oldestUnansweredAt, canManageStaff }
         ))}
       </ul>
     </section>
+    </>
   );
 }

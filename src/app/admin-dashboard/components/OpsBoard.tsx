@@ -66,11 +66,11 @@ export default function OpsBoard({ canCancel, canManageStaff = false }: { canCan
   );
 
   return (
-    <div className="max-w-screen-2xl mx-auto space-y-6">
+    <div className="max-w-screen-2xl mx-auto space-y-3 md:space-y-6">
       <ErrorNote text={err ?? ov.error} />
       {k && <SituationBoard k={k} canManageStaff={canManageStaff} oldestUnansweredAt={(ov.data?.alerts ?? []).filter((a) => a.status === 'triggered').map((a) => a.triggeredAt).sort()[0] ?? null} />}
 
-      <section className={card} aria-label="Emergencies">
+      <section className={`${card} ${ov.data?.alerts.length ? '' : 'hidden md:block'}`} aria-label="Emergencies">
         <h2 className={`${cardTitle} mb-3`}>Emergencies</h2>
         {ov.data && ov.data.alerts.length === 0 && <p className="text-sm text-muted-foreground">No open emergencies.</p>}
         <ul className="space-y-3">
@@ -112,7 +112,7 @@ export default function OpsBoard({ canCancel, canManageStaff = false }: { canCan
       </section>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <section className={`${card} xl:col-span-2`} aria-label="Bookings">
+        <section className={`${card} hidden md:block xl:col-span-2`} aria-label="Bookings">
           <h2 className={`${cardTitle} mb-3`}>Bookings</h2>
           {bk.data && bk.data.length === 0 && <p className="text-sm text-muted-foreground">No bookings yet.</p>}
           <ul className="space-y-3 md:hidden">
@@ -145,8 +145,8 @@ export default function OpsBoard({ canCancel, canManageStaff = false }: { canCan
         <section className={card} aria-label="Recent activity">
           <h2 className={`${cardTitle} mb-3`}>Recent activity</h2>
           <ul className="space-y-3">
-            {ov.data?.activity.map((a) => (
-              <li key={a.id} className="text-xs">
+            {ov.data?.activity.map((a, n) => (
+              <li key={a.id} className={`text-xs ${n > 4 ? 'hidden md:list-item' : ''}`}>
                 <p className="font-bold text-foreground">{ACTION_TEXT[a.action] ?? a.action}</p>
                 <p className="text-muted-foreground">{fmtDateTime(a.at)}{a.actorName ? ` · ${a.actorName}` : ''}</p>
               </li>
