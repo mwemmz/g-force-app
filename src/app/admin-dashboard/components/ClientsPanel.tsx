@@ -29,12 +29,12 @@ export default function ClientsPanel({ type, isAdmin }: { type: 'individual' | '
     <div className="mx-auto max-w-screen-xl space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-foreground">{title}</h1>
-          <p className="text-xs text-muted-foreground">{data ? `${data.counts.total} clients: ${data.counts.individual} individual, ${data.counts.corporate} corporate. ` : ''}Notes are for staff only. Clients never see them.</p>
+          <p className="text-sm font-bold text-foreground" aria-live="polite">{data ? (type ? `${data.counts[type]} ${title.toLowerCase()}` : `${data.counts.total} clients: ${data.counts.individual} individual, ${data.counts.corporate} corporate`) : 'Loading...'}</p>
+          <p className="text-xs text-muted-foreground">Choose a client to see their file.{data && data.items.length >= 100 ? ' Showing the first 100: search to find others.' : ''}</p>
         </div>
         <label className="relative block w-full sm:w-72">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <input className={`${inputCls} pl-9`} placeholder="Search name, company, email or phone" value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} aria-label="Search clients" />
+          <input className={`${inputCls} pl-9`} placeholder="Search name, company, email or phone" value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} aria-label={`Search ${title.toLowerCase()}`} />
         </label>
       </div>
       <ErrorNote text={error} />
@@ -42,10 +42,10 @@ export default function ClientsPanel({ type, isAdmin }: { type: 'individual' | '
         <div className={`${card} overflow-x-auto`}>
           <table className="w-full min-w-[640px] text-left text-xs">
             <thead className="text-muted-foreground"><tr><th className="py-2">Client</th><th>Type</th><th>Open bookings</th><th>Alerts (30 days)</th><th>Status</th><th>Joined</th></tr></thead>
-            <tbody>
+            <tbody className="[&_td]:py-2.5 [&_td]:pr-3">
               {data?.items.map((c) => (
                 <tr key={c.id} className={`cursor-pointer border-t border-border align-top hover:bg-muted ${open === c.id ? 'bg-muted' : ''}`} onClick={() => setOpen(c.id)}>
-                  <td className="py-2.5">
+                  <td>
                     <button className="text-left" onClick={() => setOpen(c.id)} aria-label={`Open ${c.fullName}`}>
                       <p className="font-bold text-foreground">{c.company || c.fullName}</p>
                       <p className="text-muted-foreground">{c.company ? `${c.fullName} · ` : ''}{c.email}</p>
@@ -103,7 +103,7 @@ function ClientFile({ id, isAdmin, onClose }: { id: string; isAdmin: boolean; on
       <ErrorNote text={err ?? error} />
 
       <Block title="Groups">{data.groups.length ? <div className="flex flex-wrap gap-1.5">{data.groups.map((g) => <Link key={g.id} href="/admin-dashboard?tab=messages" className="rounded-full border border-border px-2.5 py-1 text-2xs font-bold text-foreground hover:bg-muted">{g.name}</Link>)}</div> : <Empty>Not in any group.</Empty>}</Block>
-      <Block title="Bookings">{data.bookings.length ? <ul className="space-y-1.5 text-xs">{data.bookings.map((b) => <li key={b.id} className="flex items-center justify-between gap-2"><span><span className="font-semibold text-foreground">{b.siteName}</span><span className="block text-muted-foreground">{b.startDate} to {b.endDate}{b.guardName ? ` · ${b.guardName}` : ''}</span></span><Pill status={b.status} /></li>)}</ul> : <Empty>No bookings yet.</Empty>}</Block>
+      <Block title="Bookings">{data.bookings.length ? <ul className="space-y-1.5 text-xs">{data.bookings.map((b) => <li key={b.id} className="flex items-center justify-between gap-2"><span><span className="font-semibold text-foreground">{b.siteName}</span><span className="block text-muted-foreground">{fmtDate(b.startDate)} to {fmtDate(b.endDate)}{b.guardName ? ` · ${b.guardName}` : ''}</span></span><Pill status={b.status} /></li>)}</ul> : <Empty>No bookings yet.</Empty>}</Block>
       <Block title="Recent alerts">{data.alerts.length ? <ul className="space-y-1.5 text-xs">{data.alerts.map((a) => <li key={a.id} className="flex items-center justify-between gap-2"><span className="capitalize text-foreground">{a.type} <span className="text-muted-foreground">· {fmtDateTime(a.at)}</span></span><Pill status={a.status} /></li>)}</ul> : <Empty>No alerts.</Empty>}</Block>
       <Block title="Staff notes">
         <form onSubmit={addNote} className="space-y-2">

@@ -65,7 +65,6 @@ export default function ClientBookingPanel() {
 
   return (
     <div className="space-y-6">
-      <RatePrompt />
       <PhotoPanel label="Overview" src={IMG.bookings.src} position={IMG.bookings.position} className="flex min-h-[340px] flex-col justify-end p-5 lg:min-h-[420px] lg:p-10">
         <div className="max-w-2xl">
           <p className="flex items-center gap-2 text-xs font-bold text-foreground/80"><span className={`h-2 w-2 rounded-full ${active.length ? 'bg-primary' : 'bg-foreground/40'}`} aria-hidden />{open} open request{open === 1 ? '' : 's'}</p>
@@ -79,6 +78,7 @@ export default function ClientBookingPanel() {
             : <Link href="/client-dashboard/assigned-guard" className={tile}><span className="grid h-11 w-11 place-items-center rounded-lg bg-foreground/10 text-foreground"><Shield size={19} aria-hidden /></span>My guard</Link>}
         </div>
       </PhotoPanel>
+      <RatePrompt />
 
       <section aria-label="Your bookings">
         <div className="mb-3 space-y-3 px-1">

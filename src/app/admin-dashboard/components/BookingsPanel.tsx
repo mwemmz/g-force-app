@@ -12,7 +12,7 @@ type Booking = {
   id: string; status: string; services: string[]; siteName: string; siteAddress: string; startDate: string; endDate: string; guardsRequested: number;
   client: { name: string; type: string | null; company: string | null }; guard: { id: string; name: string } | null;
 };
-const FILTERS: [string, string][] = [['', 'All'], ['requested', 'New'], ['confirmed', 'Confirmed'], ['assigned', 'Assigned'], ['in_progress', 'On duty'], ['done', 'Finished'], ['cancelled', 'Cancelled']];
+const FILTERS: [string, string][] = [['', 'All'], ['requested', 'Requested'], ['confirmed', 'Confirmed'], ['assigned', 'Assigned'], ['in_progress', 'In progress'], ['done', 'Done'], ['cancelled', 'Cancelled']];
 
 export default function BookingsPanel({ canCancel }: { canCancel: boolean }) {
   const [status, setStatus] = useState('');
@@ -25,7 +25,7 @@ export default function BookingsPanel({ canCancel }: { canCancel: boolean }) {
 
   return (
     <div className="mx-auto max-w-screen-xl space-y-4">
-      <div><h1 className="text-2xl font-extrabold tracking-tight text-foreground">Bookings</h1><p className="text-xs text-muted-foreground">Confirm requests, assign a guard, then start and finish the job.</p></div>
+      <div><p className="text-sm text-muted-foreground">Confirm requests, assign a guard, then start and finish the job.</p></div>
       <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter bookings">
         {FILTERS.map(([v, l]) => <button key={v} role="tab" aria-selected={status === v} onClick={() => setStatus(v)} className={`min-h-9 rounded-full border px-3.5 text-xs font-bold ${status === v ? 'border-transparent bg-primary text-primary-foreground' : 'border-border text-foreground hover:bg-muted'}`}>{l}</button>)}
       </div>
@@ -43,7 +43,7 @@ export default function BookingsPanel({ canCancel }: { canCancel: boolean }) {
                 <select aria-label="Guard to assign" className={`${inputCls} !w-auto !py-1 text-xs`} value={pick[b.id] ?? ''} onChange={(e) => setPick({ ...pick, [b.id]: e.target.value })}><option value="">Choose guard</option>{guards.map((g) => <option key={g.id} value={g.id}>{g.fullName}</option>)}</select>
                 <button className={btnGhost} disabled={!pick[b.id]} onClick={() => act(b.id, { action: 'assign', guardId: pick[b.id] })}>Assign</button></>)}
               {b.status === 'assigned' && <button className={btnGhost} onClick={() => act(b.id, { action: 'start' })}>Start</button>}
-              {b.status === 'in_progress' && <button className={btnGhost} onClick={() => act(b.id, { action: 'complete' })}>Finish</button>}
+              {b.status === 'in_progress' && <button className={btnGhost} onClick={() => act(b.id, { action: 'complete' })}>Complete</button>}
               {canCancel && ['requested', 'confirmed', 'assigned'].includes(b.status) && <button className={btnGhost} onClick={() => { if (confirm('Cancel this booking?')) act(b.id, { action: 'cancel' }); }}>Cancel</button>}
             </div>
           </li>

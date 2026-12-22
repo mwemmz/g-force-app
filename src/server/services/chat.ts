@@ -94,8 +94,11 @@ export async function getGroup(s: Session, id: string, after?: number) {
   const members = staff && g.kind === 'special'
     ? await db.q<Row>(`select u.id, u.full_name, u.company_name, u.client_type from chat_group_members m join users u on u.id = m.user_id where m.group_id = $1 order by u.full_name`, [id])
     : [];
+  const memberCount = staff
+    ? (await db.q<Row>(`select count(*)::int as n from chat_groups g join users u on u.role = 'client' and u.status = 'active' and ${IS_MEMBER} where g.id = $1`, [id]))[0].n
+    : undefined;
   return {
-    group: { id: g.id, name: g.name, description: g.description, kind: g.kind, kindLabel: KIND_LABEL[g.kind], posting: g.posting, archived: g.archived },
+    group: { memberCount, id: g.id, name: g.name, description: g.description, kind: g.kind, kindLabel: KIND_LABEL[g.kind], posting: g.posting, archived: g.archived },
     canPost: staff ? !g.archived : (g.posting === 'everyone' && !g.archived),
     members: members.map((m) => ({ id: m.id, name: m.full_name, company: m.company_name, type: m.client_type })),
     messages: rows.map((m) => {

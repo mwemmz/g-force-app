@@ -16,9 +16,12 @@ export default function ClientMessages() {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="space-y-4">
-      <PageHero img={IMG.alerts} title="Messages" sub="Notices and chats from G-Force" />
-      <Link href="/client-dashboard/ask" className="gf-panel flex min-h-14 items-center gap-3 p-4 text-sm font-bold text-foreground"><Messages size={22} aria-hidden />Ask G-Force a question<span className="ml-auto text-xs font-normal text-muted-foreground">Private. We reply within 24 hours.</span></Link>
-      <p className="flex items-start gap-2 text-xs text-muted-foreground"><Siren size={16} className="mt-0.5 shrink-0" aria-hidden />In an emergency, use the red alert button on your home screen, not messages.</p>
+      {/* An open chat gets the whole screen, so the box for writing is never hidden. */}
+      {!open && (<>
+        <PageHero img={IMG.alerts} title="Messages" sub="Notices and chats from G-Force" />
+        <Link href="/client-dashboard/ask" className="gf-panel flex min-h-14 items-center gap-3 p-4 text-sm font-bold text-foreground"><Messages size={22} aria-hidden />Ask G-Force a question<span className="ml-auto text-xs font-normal text-muted-foreground">Private. We reply within 24 hours.</span></Link>
+        <p className="flex items-start gap-2 text-xs text-muted-foreground"><Siren size={16} className="mt-0.5 shrink-0" aria-hidden />In an emergency, use the red alert button on your home screen, not messages.</p>
+      </>)}
       <ErrorNote text={error} />
       {open ? <GroupChat key={open} groupId={open} staff={false} onBack={() => { setOpen(null); void reload(); }} /> : (
         <ul className="space-y-2" aria-label="Your groups">

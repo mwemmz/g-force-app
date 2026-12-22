@@ -19,7 +19,7 @@ export default function RatingsPanel() {
   const max = Math.max(1, ...Object.values(s?.distribution ?? { 1: 1 }));
   return (
     <div className="mx-auto max-w-screen-xl space-y-4">
-      <div><h1 className="text-2xl font-extrabold tracking-tight text-foreground">Ratings and feedback</h1><p className="text-xs text-muted-foreground">Clients rate a guard after each finished booking.</p></div>
+      <div><p className="text-xs text-muted-foreground">Clients rate a guard after each finished booking.</p></div>
       <ErrorNote text={error} />
       {s && (
         <div className="grid gap-4 md:grid-cols-3">

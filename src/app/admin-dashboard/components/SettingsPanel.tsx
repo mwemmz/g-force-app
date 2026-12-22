@@ -25,7 +25,7 @@ export default function SettingsPanel() {
   const a = data?.account, s = data?.system;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div><h1 className="text-2xl font-extrabold tracking-tight text-foreground">Settings</h1><p className="text-xs text-muted-foreground">Your account and how the system is set up. System values are set by the technical team.</p></div>
+      <div><p className="text-xs text-muted-foreground">Your account and how the system is set up. System values are set by the technical team.</p></div>
       <ErrorNote text={error} />
       <section className="rounded-2xl border border-border bg-card p-4"><h2 className="text-sm font-bold text-foreground">Your account</h2>
         <div className="divide-y divide-border">

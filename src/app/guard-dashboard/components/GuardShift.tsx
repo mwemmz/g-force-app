@@ -38,6 +38,7 @@ export default function GuardShift() {
   const help = usePoll<OpenAlert[]>('/alerts?status=open&limit=1', 5000);
   const me = usePoll<Me>('/checkins/me', 30000);
   const [postBusy, setPostBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [asking, setAsking] = useState(false);
   const [helpBusy, setHelpBusy] = useState(false);
   const open = help.data?.[0] ?? null;
@@ -57,7 +58,7 @@ export default function GuardShift() {
     try {
       const pos = await position();
       await api('/checkins', { body: { kind: me.data.checkedIn ? 'out' : 'in', ...(pos ?? {}) } });
-      await me.reload();
+      await me.reload(); setLeaving(false);
     } catch (e) { setErr(errorText(e)); } finally { setPostBusy(false); }
   };
   const begin = async (s: Shift) => { setShift(s); setErr(null); await v.start(); };
@@ -69,7 +70,7 @@ export default function GuardShift() {
     catch (e) { setErr(errorText(e)); } finally { setSending(false); }
   };
   const signOut = async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; };
-  const title = shift === 'start' ? 'Starting my shift' : 'Ending my shift';
+  const title = shift === 'start' ? 'Start of shift report' : 'End of shift report';
 
   if (sent) return (
     <div className="space-y-6 text-center" role="status">
@@ -128,17 +129,26 @@ export default function GuardShift() {
         </div>
       )}
       {me.data && (
-        <section className="space-y-2 text-center" aria-label="My post">
-          {me.data.checkedIn && <p className="text-lg text-white/80">You are at {me.data.site ?? 'your post'}.</p>}
-          <button onClick={() => void toggleCheckin()} disabled={postBusy} className={`${big} ${me.data.checkedIn ? 'bg-white text-[#0a1322]' : 'bg-[#2fbf71] text-[#05080f]'}`}>
-            <Check size={34} aria-hidden />{postBusy ? 'Please wait...' : me.data.checkedIn ? 'I am leaving my post' : 'I am at my post'}
-          </button>
+        <section className="space-y-2 text-center" aria-label="My post" aria-live="polite">
+          {!me.data.checkedIn ? (
+            <button onClick={() => void toggleCheckin()} disabled={postBusy} className={`${big} bg-[#2fbf71] text-[#05080f]`}><Check size={34} aria-hidden />{postBusy ? 'Please wait...' : 'I am at my post'}</button>
+          ) : (
+            <>
+              <p className="text-lg text-white">At {me.data.site ?? 'your post'}{me.data.since ? ` since ${when(me.data.since)}` : ''}</p>
+              {leaving ? (
+                <>
+                  <button onClick={() => void toggleCheckin()} disabled={postBusy} className={`${big} bg-white text-[#0a1322]`}>{postBusy ? 'Please wait...' : 'Yes, I am leaving'}</button>
+                  <button onClick={() => setLeaving(false)} disabled={postBusy} className={quiet}>No, I am staying</button>
+                </>
+              ) : <button onClick={() => setLeaving(true)} className={quiet}><LogOut size={26} aria-hidden />I am leaving my post</button>}
+            </>
+          )}
         </section>
       )}
       {err && !shift && <p role="alert" className="rounded-xl bg-[#e5251d]/20 p-4 text-lg font-bold text-[#ffb3ae]">{err}</p>}
       <p className="border-t border-white/15 pt-5 text-center text-xl text-white">What do you want to report?</p>
-      <button onClick={() => void begin('start')} className={`${big} bg-[#f4b400] text-[#05080f]`}><Mic size={34} aria-hidden />Starting my shift</button>
-      <button onClick={() => void begin('end')} className={`${big} bg-white text-[#0a1322]`}><Mic size={34} aria-hidden />Ending my shift</button>
+      <button onClick={() => void begin('start')} className={`${big} bg-[#f4b400] text-[#05080f]`}><Mic size={34} aria-hidden />Start of shift report</button>
+      <button onClick={() => void begin('end')} className={`${big} bg-white text-[#0a1322]`}><Mic size={34} aria-hidden />End of shift report</button>
       <p className="text-center text-base text-white/70">Tap one, then talk. Your phone will ask to use the microphone: tap Allow.</p>
       {v.error && (
         <div role="alert" className="space-y-3 rounded-2xl bg-[#e5251d]/20 p-4">
@@ -150,7 +160,7 @@ export default function GuardShift() {
         <section aria-labelledby="past-h" className="space-y-2 border-t border-white/15 pt-5">
           <h2 id="past-h" className="text-lg font-bold text-white/80">Sent before</h2>
           <ul className="space-y-2">
-            {past.data.recordings.map((r) => <li key={r.id} className="flex items-center justify-between rounded-xl bg-white/10 px-4 py-3 text-lg text-white"><span>{r.shift === 'start' ? 'Starting my shift' : 'Ending my shift'}</span><span className="flex items-center gap-2 text-white/80"><Check size={24} className="text-[#2fbf71]" aria-hidden />{when(r.createdAt)}</span></li>)}
+            {past.data.recordings.map((r) => <li key={r.id} className="flex items-center justify-between rounded-xl bg-white/10 px-4 py-3 text-lg text-white"><span>{r.shift === 'start' ? 'Start of shift' : 'End of shift'}</span><span className="flex items-center gap-2 text-white/80"><Check size={24} className="text-[#2fbf71]" aria-hidden />{when(r.createdAt)}</span></li>)}
           </ul>
         </section>
       )}

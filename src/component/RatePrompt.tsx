@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Star } from '@/components/icons';
-import { api, errorText } from '@/lib/api';
+import { api, errorText, fmtDate } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
 import { ErrorNote } from '@/components/ui/Field';
 
@@ -16,8 +16,9 @@ export default function RatePrompt() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [thanks, setThanks] = useState(false);
+  const [later, setLater] = useState<string | null>(null);
   const p = data?.[0];
-  if (!p && !thanks) return null;
+  if ((!p && !thanks) || (p && later === p.bookingId)) return null;
   if (!p) return <p role="status" className="gf-panel p-4 text-sm font-bold text-foreground">Thank you. Your rating helps us look after you better.</p>;
 
   async function submit(e: React.FormEvent) {
@@ -27,7 +28,7 @@ export default function RatePrompt() {
   }
   return (
     <form onSubmit={submit} className="gf-panel space-y-3 p-4" aria-label="Rate your guard">
-      <div><h2 className="text-base font-extrabold text-foreground">How was {p.guardName ? p.guardName : 'your guard'} at {p.siteName}?</h2><p className="text-xs text-muted-foreground">Finished {p.endDate}. Only G-Force staff see your rating.</p></div>
+      <div><h2 className="text-base font-extrabold text-foreground">How was {p.guardName ? p.guardName : 'your guard'} at {p.siteName}?</h2><p className="text-xs text-muted-foreground">Finished {fmtDate(p.endDate)}. Only G-Force staff see your rating.</p></div>
       <div className="flex gap-1" role="radiogroup" aria-label="Stars">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} onClick={() => setStars(n)} className="grid h-12 w-12 place-items-center rounded-lg active:scale-95">
@@ -38,6 +39,7 @@ export default function RatePrompt() {
       <textarea className="min-h-16 w-full rounded-lg border border-border bg-input px-3 py-2 text-base text-foreground placeholder:text-muted-foreground sm:text-sm" placeholder="Anything you want us to know? (optional)" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} aria-label="Comment" />
       <ErrorNote text={err} />
       <button className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground disabled:opacity-50" disabled={!stars || busy}>Send rating</button>
+      <button type="button" className="ml-2 min-h-11 px-3 text-sm font-bold text-muted-foreground underline" onClick={() => setLater(p.bookingId)}>Not now</button>
     </form>
   );
 }

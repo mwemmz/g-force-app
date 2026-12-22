@@ -22,6 +22,8 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
   const pathname = usePathname();
   const sp = useSearchParams();
   const tab = sp.get('tab') ?? 'overview';
+  const groups = usePoll<{ unread: number }[]>(variant === 'client' ? '/chat/groups' : null, 20000).data;
+  const unread = groups?.reduce((n, g) => n + g.unread, 0) ?? 0;
   const ctype = sp.get('type');
   const badges = usePoll<{ pendingBookings: number; needsStaff: number; notifications: number }>(variant === 'admin' ? '/ops/badges' : null, 15000).data;
   const [collapsed, setCollapsed] = useState(false);
@@ -48,14 +50,14 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
     { id: 'bookings', label: 'Bookings', icon: CalendarCheck, href: '/client-dashboard/bookings', active: pathname === '/client-dashboard/bookings' },
     { id: 'alerts', label: 'Alerts', icon: Activity, href: '/client-dashboard/alerts', active: pathname === '/client-dashboard/alerts' },
     { id: 'guard', label: 'My guard', icon: Shield, href: '/client-dashboard/assigned-guard', active: pathname === '/client-dashboard/assigned-guard' },
-    { id: 'messages', label: 'Messages', icon: Messages, href: '/client-dashboard/messages', active: pathname === '/client-dashboard/messages' || pathname === '/client-dashboard/ask' },
+    { id: 'messages', label: 'Messages', badge: unread, icon: Messages, href: '/client-dashboard/messages', active: pathname === '/client-dashboard/messages' || pathname === '/client-dashboard/ask' },
     { id: 'profile', label: 'Profile', icon: UserRound, href: '/client-dashboard/profile', active: pathname === '/client-dashboard/profile' },
   ] : [
     { id: 'ops', label: 'Operations', icon: LayoutDashboard, href: '/admin-dashboard', active: pathname === '/admin-dashboard' && tab === 'overview', group: 'Overview' },
     { id: 'c-ind', label: 'Individual Clients', icon: UserRound, href: '/admin-dashboard?tab=clients&type=individual', active: tab === 'clients' && ctype === 'individual', group: 'Clients' },
     { id: 'c-corp', label: 'Corporate Clients', icon: Building2, href: '/admin-dashboard?tab=clients&type=corporate', active: tab === 'clients' && ctype === 'corporate', group: 'Clients' },
     { id: 'c-all', label: 'All Clients', icon: Users, href: '/admin-dashboard?tab=clients', active: tab === 'clients' && !ctype, group: 'Clients' },
-    { id: 'messages', label: 'Messages', icon: Messages, href: '/admin-dashboard?tab=messages', active: tab === 'messages', group: 'Communication' },
+    { id: 'messages', label: 'Client groups', icon: Messages, href: '/admin-dashboard?tab=messages', active: tab === 'messages', group: 'Communication' },
     { id: 'support', label: 'Client questions', icon: MessageCircle, href: '/admin-dashboard?tab=support', active: tab === 'support', group: 'Communication', badge: badges?.needsStaff },
     { id: 'bookings', label: 'Bookings', icon: CalendarCheck, href: '/admin-dashboard?tab=bookings', active: tab === 'bookings', group: 'Operations', badge: badges?.pendingBookings },
     { id: 'checkins', label: 'Guard Check-ins', icon: MapPinned, href: '/admin-dashboard?tab=checkins', active: tab === 'checkins', group: 'Operations' },

@@ -15,7 +15,7 @@ export default function NotificationsPanel() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex items-end justify-between gap-3">
-        <div><h1 className="text-2xl font-extrabold tracking-tight text-foreground">Notifications</h1><p className="text-xs text-muted-foreground">{data ? (data.unread ? `${data.unread} new` : 'You are all caught up.') : 'Loading...'}</p></div>
+        <div><p className="text-xs text-muted-foreground">{data ? (data.unread ? `${data.unread} new` : 'You are all caught up.') : 'Loading...'}</p></div>
         <button className={btnGhost} onClick={markSeen} disabled={!data?.unread}>Mark all as read</button>
       </div>
       <ErrorNote text={error} />

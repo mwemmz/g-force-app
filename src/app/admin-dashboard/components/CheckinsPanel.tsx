@@ -16,7 +16,7 @@ export default function CheckinsPanel() {
   const inCount = data?.onSite.filter((g) => g.state === 'in').length ?? 0;
   return (
     <div className="mx-auto max-w-screen-xl space-y-4">
-      <div><h1 className="text-2xl font-extrabold tracking-tight text-foreground">Guard check-ins</h1><p className="text-xs text-muted-foreground">{data ? `${inCount} of ${data.onSite.length} guards are at their post right now.` : 'Loading...'}</p></div>
+      <div><p className="text-xs text-muted-foreground">{data ? `${inCount} of ${data.onSite.length} guards are at their post right now.` : 'Loading...'}</p></div>
       <ErrorNote text={error} />
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border border-border bg-card p-4" aria-label="Who is at their post">

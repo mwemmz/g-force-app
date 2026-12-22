@@ -30,7 +30,7 @@ export default function AdminDashboardClient({ role, canWriteGuards, canCancel }
   const users = tab === 'users' && role === 'admin';
   const heroes: Record<string, [Img, string, string]> = {
     clients: [IMG.users, ctype === 'corporate' ? 'Corporate clients' : ctype === 'individual' ? 'Individual clients' : 'All clients', 'Who we protect, their bookings and alerts'],
-    messages: [IMG.alerts, 'Messages', 'Talk to clients in groups instead of WhatsApp'],
+    messages: [IMG.alerts, 'Client groups', 'Announcements and group chats with clients'],
     bookings: [IMG.bookings, 'Bookings', 'Requests, assignments and jobs in progress'],
     checkins: [IMG.guards, 'Guard check-ins', 'Who is at their post right now'],
     ratings: [IMG.guard, 'Ratings and feedback', 'How clients rate our guards'],

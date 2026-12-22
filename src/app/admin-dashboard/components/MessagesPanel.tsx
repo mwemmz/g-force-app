@@ -20,13 +20,23 @@ export default function MessagesPanel({ canManage }: { canManage: boolean }) {
   const groups = usePoll<Group[]>('/chat/groups', 8000);
   const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  // One tap for the two groups the control room needs most, so nobody starts from a blank page.
+  const starter = async () => {
+    setBusy(true); setErr(null);
+    try {
+      await api('/chat/groups', { body: { name: 'Corporate clients', kind: 'all_corporate', posting: 'staff_only' } });
+      await api('/chat/groups', { body: { name: 'Individual clients', kind: 'all_individual', posting: 'staff_only' } });
+    } catch (e) { setErr(errorText(e)); } finally { setBusy(false); groups.reload(); }
+  };
   return (
     <div className="mx-auto max-w-screen-xl space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><h1 className="text-2xl font-extrabold tracking-tight text-foreground">Messages to clients</h1><p className="text-xs text-muted-foreground">Groups for all corporate clients, all individual clients, or a special list. Clients see only the groups they belong to.</p></div>
+        <div><p className="text-sm text-muted-foreground">Groups for all corporate clients, all individual clients, or a special list. Clients see only the groups they belong to.</p></div>
         {canManage && <button className={btnPrimary} onClick={() => setCreating((v) => !v)}>{creating ? 'Close' : 'New group'}</button>}
       </div>
-      <ErrorNote text={groups.error} />
+      <ErrorNote text={err ?? groups.error} />
       {creating && canManage && <CreateGroup onDone={(id) => { setCreating(false); groups.reload(); if (id) setOpen(id); }} />}
       <div className="grid gap-4 md:grid-cols-[20rem_1fr]">
         <ul className={`space-y-2 ${open ? 'hidden md:block' : ''}`} aria-label="Groups">
@@ -37,7 +47,7 @@ export default function MessagesPanel({ canManage }: { canManage: boolean }) {
               {g.last && <span className="mt-1 block truncate text-xs text-muted-foreground">{g.last.body}</span>}
             </button></li>
           ))}
-          {groups.data && !groups.data.length && <li className="rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">No groups yet.{canManage ? ' Choose New group to make the first one.' : ''}</li>}
+          {groups.data && !groups.data.length && <li className="rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">No groups yet.{canManage ? <span className="mt-3 block"><button className={btnPrimary} disabled={busy} onClick={starter}>Create corporate and individual groups</button><span className="mt-2 block text-xs">Both start as announcements only.</span></span> : ' A supervisor can create them.'}</li>}
         </ul>
         <div>
           {open ? <div className="space-y-3">
@@ -60,7 +70,7 @@ function ClientPicker({ chosen, setChosen }: { chosen: string[]; setChosen: (v: 
       <ul className="max-h-48 overflow-y-auto rounded-lg border border-border">
         {data?.items.map((c) => <li key={c.id}><label className="flex min-h-11 cursor-pointer items-center gap-2.5 border-b border-border px-3 text-xs last:border-0 hover:bg-muted"><input type="checkbox" checked={chosen.includes(c.id)} onChange={() => toggle(c.id)} /><span className="font-bold text-foreground">{c.company || c.fullName}</span><span className="text-muted-foreground">{c.type === 'corporate' ? 'Corporate' : 'Individual'}</span></label></li>)}
       </ul>
-      <p className="text-2xs text-muted-foreground">{chosen.length} chosen</p>
+      <p className="text-2xs text-muted-foreground">{chosen.length} chosen{data && data.items.length >= 100 ? '. Showing the first 100: search to find others.' : ''}</p>
     </div>
   );
 }
@@ -84,7 +94,7 @@ function CreateGroup({ onDone }: { onDone: (id?: string) => void }) {
       </div>
       {f.kind === 'special' ? <ClientPicker chosen={members} setChosen={setMembers} /> : <p className="text-xs text-muted-foreground">New clients of this type join automatically.</p>}
       <ErrorNote text={err} />
-      <div className="flex gap-2"><button className={btnPrimary} disabled={busy}>Create group</button><button type="button" className={btnGhost} onClick={() => onDone()}>Cancel</button></div>
+      <div className="flex gap-2"><button className={btnPrimary} disabled={busy || (f.kind === 'special' && !members.length)}>Create group</button><button type="button" className={btnGhost} onClick={() => onDone()}>Cancel</button></div>
     </form>
   );
 }
@@ -106,7 +116,7 @@ function GroupAdmin({ id, group, onChange }: { id: string; group?: Group; onChan
         {group.kind === 'special' && <button className={btnGhost} onClick={() => setAdding((v) => !v)}>{adding ? 'Hide member list' : 'Add people'}</button>}
       </div>
       {group.kind === 'special' && adding && <div className="space-y-2"><ClientPicker chosen={chosen} setChosen={setChosen} /><button className={btnPrimary} disabled={!chosen.length} onClick={async () => { if (await patch({ addMembers: chosen })) { setChosen([]); setAdding(false); members.reload(); } }}>Add {chosen.length || ''} to group</button></div>}
-      {group.kind === 'special' && members.data && <ul className="flex flex-wrap gap-1.5">{members.data.members.map((m) => <li key={m.id} className="flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-2xs font-bold text-foreground">{m.company || m.name}<button aria-label={`Remove ${m.name}`} className="text-muted-foreground hover:text-danger" onClick={async () => { if (await patch({ removeMembers: [m.id] })) members.reload(); }}>x</button></li>)}</ul>}
+      {group.kind === 'special' && members.data && <ul className="flex flex-wrap gap-1.5">{members.data.members.map((m) => <li key={m.id} className="flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-2xs font-bold text-foreground">{m.company || m.name}<button aria-label={`Remove ${m.name}`} className="-mr-1.5 grid h-7 w-7 place-items-center rounded-full text-sm text-muted-foreground hover:bg-muted hover:text-danger" onClick={async () => { if (confirm(`Remove ${m.company || m.name} from this group?`) && await patch({ removeMembers: [m.id] })) members.reload(); }}>x</button></li>)}</ul>}
     </section>
   );
 }
