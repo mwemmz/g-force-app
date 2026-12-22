@@ -264,4 +264,92 @@ export const MIGRATIONS: { id: string; statements: string[] }[] = [
       `alter table alerts add constraint alerts_type_check check (type in ('panic','intruder','fire','medical','other','backup'))`,
     ],
   },
+  {
+    id: '007_clients_checkins_ratings_groups',
+    statements: [
+      // Private notes staff keep about a client. Clients never see them.
+      `create table client_notes (
+        id uuid primary key default gen_random_uuid(),
+        client_id uuid not null references users(id) on delete cascade,
+        author_id uuid references users(id) on delete set null,
+        body text not null check (char_length(body) between 1 and 1000),
+        created_at timestamptz not null default now()
+      )`,
+      `create index client_notes_client on client_notes (client_id, created_at desc)`,
+      // A guard says "I am at my post" or "I am leaving my post". Location is optional and only taken at that moment.
+      `create table guard_checkins (
+        id uuid primary key default gen_random_uuid(),
+        guard_id uuid not null references guards(id) on delete cascade,
+        user_id uuid references users(id) on delete set null,
+        kind text not null check (kind in ('in','out')),
+        site text check (site is null or char_length(site) <= 120),
+        lat double precision check (lat is null or lat between -90 and 90),
+        lng double precision check (lng is null or lng between -180 and 180),
+        note text check (note is null or char_length(note) <= 300),
+        at timestamptz not null default now()
+      )`,
+      `create index guard_checkins_guard on guard_checkins (guard_id, at desc)`,
+      `create index guard_checkins_recent on guard_checkins (at desc)`,
+      // One rating per finished booking, written by the client who made it.
+      `create table ratings (
+        id uuid primary key default gen_random_uuid(),
+        booking_id uuid not null unique references bookings(id) on delete cascade,
+        client_id uuid not null references users(id) on delete cascade,
+        guard_id uuid references guards(id) on delete set null,
+        stars integer not null check (stars between 1 and 5),
+        comment text check (comment is null or char_length(comment) <= 1000),
+        created_at timestamptz not null default now()
+      )`,
+      `create index ratings_recent on ratings (created_at desc)`,
+      `create index ratings_guard on ratings (guard_id)`,
+      // Group conversations run by the control room. The three built-in kinds follow the client list automatically; "special" groups have named members.
+      `create table chat_groups (
+        id uuid primary key default gen_random_uuid(),
+        name text not null check (char_length(name) between 2 and 80),
+        description text check (description is null or char_length(description) <= 300),
+        kind text not null check (kind in ('all_clients','all_individual','all_corporate','special')),
+        posting text not null default 'staff_only' check (posting in ('staff_only','everyone')),
+        archived boolean not null default false,
+        created_by uuid references users(id) on delete set null,
+        created_at timestamptz not null default now()
+      )`,
+      `create table chat_group_members (
+        group_id uuid not null references chat_groups(id) on delete cascade,
+        user_id uuid not null references users(id) on delete cascade,
+        added_at timestamptz not null default now(),
+        primary key (group_id, user_id)
+      )`,
+      `create index chat_group_members_user on chat_group_members (user_id)`,
+      `create table chat_messages (
+        id uuid primary key default gen_random_uuid(),
+        seq bigint generated always as identity,
+        group_id uuid not null references chat_groups(id) on delete cascade,
+        sender_id uuid references users(id) on delete set null,
+        body text not null check (char_length(body) between 1 and 2000),
+        pinned boolean not null default false,
+        deleted_at timestamptz,
+        created_at timestamptz not null default now()
+      )`,
+      `create index chat_messages_group on chat_messages (group_id, seq)`,
+      `create table chat_reads (
+        group_id uuid not null references chat_groups(id) on delete cascade,
+        user_id uuid not null references users(id) on delete cascade,
+        last_seq bigint not null default 0,
+        primary key (group_id, user_id)
+      )`,
+      // Where each staff member last looked at their notifications.
+      `create table notif_seen (
+        user_id uuid primary key references users(id) on delete cascade,
+        seen_at timestamptz not null default now()
+      )`,
+      `alter table client_notes enable row level security`,
+      `alter table guard_checkins enable row level security`,
+      `alter table ratings enable row level security`,
+      `alter table chat_groups enable row level security`,
+      `alter table chat_group_members enable row level security`,
+      `alter table chat_messages enable row level security`,
+      `alter table chat_reads enable row level security`,
+      `alter table notif_seen enable row level security`,
+    ],
+  },
 ];

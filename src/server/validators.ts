@@ -156,3 +156,48 @@ export const recordingMeta = z
   .strict();
 export const transcriptBody = z.object({ transcript: z.string().trim().min(1).max(20000) }).strict();
 export const recordingListQuery = z.object({ kind: z.enum(['voicemail', 'call', 'shift_note']).optional(), limit: z.coerce.number().int().min(1).max(100).default(50) }).strict();
+
+// ---- Clients, check-ins, ratings, group chat, notifications ----
+export const clientListQuery = z.object({
+  type: z.enum(['individual', 'corporate']).optional(),
+  q: z.string().trim().max(80).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  offset: z.coerce.number().int().min(0).max(10_000).default(0),
+}).strict();
+export const clientNoteBody = z.object({ body: z.string().trim().min(1, 'Write a note').max(1000) }).strict();
+
+export const checkinBody = z.object({
+  kind: z.enum(['in', 'out']),
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
+  note: z.string().trim().max(300).optional(),
+}).strict();
+export const checkinListQuery = z.object({ guardId: uuid.optional(), limit: z.coerce.number().int().min(1).max(200).default(60) }).strict();
+
+export const ratingBody = z.object({
+  bookingId: uuid,
+  stars: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(1000).optional(),
+}).strict();
+export const ratingListQuery = z.object({
+  max: z.coerce.number().int().min(1).max(5).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+}).strict();
+
+export const chatGroupCreateBody = z.object({
+  name: z.string().trim().min(2).max(80),
+  description: z.string().trim().max(300).optional(),
+  kind: z.enum(['all_clients', 'all_individual', 'all_corporate', 'special']),
+  posting: z.enum(['staff_only', 'everyone']).default('staff_only'),
+  memberIds: z.array(uuid).max(500).optional(),
+}).strict();
+export const chatGroupUpdateBody = z.object({
+  name: z.string().trim().min(2).max(80).optional(),
+  description: z.string().trim().max(300).nullable().optional(),
+  posting: z.enum(['staff_only', 'everyone']).optional(),
+  archived: z.boolean().optional(),
+  addMembers: z.array(uuid).max(500).optional(),
+  removeMembers: z.array(uuid).max(500).optional(),
+}).strict().refine((b) => Object.keys(b).length > 0, 'Nothing to update');
+export const chatSendBody = z.object({ body: z.string().trim().min(1, 'Type a message').max(2000), pinned: z.boolean().optional() }).strict();
+export const chatReadQuery = z.object({ after: z.coerce.number().int().min(0).optional() }).strict();

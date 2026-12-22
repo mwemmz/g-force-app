@@ -4,13 +4,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Activity, CalendarCheck, ChevronsLeft, ChevronsRight, ClipboardList, Home, LayoutDashboard, LogOut, Menu, MessageCircle, Mic, Shield, UserRound, Users, X } from '@/components/icons';
+import { Activity, Bell, Building2, CalendarCheck, ChevronsLeft, ChevronsRight, ClipboardList, Home, LayoutDashboard, LogOut, Menu, MessageCircle, Messages, MapPinned, Mic, Settings, Shield, Star, UserRound, Users, X } from '@/components/icons';
 import { api } from '@/lib/api';
+import { usePoll } from '@/lib/usePoll';
 import ClientTabBar from './ClientTabBar';
 import ThemeToggle from './ThemeToggle';
 import { useTheme } from '@/lib/theme';
 
-type Item = { id: string; label: string; icon: React.ElementType; href: string; active: boolean };
+type Item = { id: string; label: string; icon: React.ElementType; href: string; active: boolean; group?: string; badge?: number };
 interface Props { variant: 'client' | 'admin'; name: string; role?: string; subtitle?: string | null; badge?: React.ReactNode; hideTabs?: boolean; children: React.ReactNode }
 
 const KEY = 'gf.nav.collapsed';
@@ -19,7 +20,10 @@ const KEY = 'gf.nav.collapsed';
 // and a hamburger row with a slide-in menu on phones.
 export default function AppShell({ variant, name, role, subtitle, badge, hideTabs, children }: Props) {
   const pathname = usePathname();
-  const tab = useSearchParams().get('tab') ?? 'overview';
+  const sp = useSearchParams();
+  const tab = sp.get('tab') ?? 'overview';
+  const ctype = sp.get('type');
+  const badges = usePoll<{ pendingBookings: number; needsStaff: number; notifications: number }>(variant === 'admin' ? '/ops/badges' : null, 15000).data;
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -44,15 +48,24 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
     { id: 'bookings', label: 'Bookings', icon: CalendarCheck, href: '/client-dashboard/bookings', active: pathname === '/client-dashboard/bookings' },
     { id: 'alerts', label: 'Alerts', icon: Activity, href: '/client-dashboard/alerts', active: pathname === '/client-dashboard/alerts' },
     { id: 'guard', label: 'My guard', icon: Shield, href: '/client-dashboard/assigned-guard', active: pathname === '/client-dashboard/assigned-guard' },
-    { id: 'ask', label: 'Ask G-Force', icon: MessageCircle, href: '/client-dashboard/ask', active: pathname === '/client-dashboard/ask' },
+    { id: 'messages', label: 'Messages', icon: Messages, href: '/client-dashboard/messages', active: pathname === '/client-dashboard/messages' || pathname === '/client-dashboard/ask' },
     { id: 'profile', label: 'Profile', icon: UserRound, href: '/client-dashboard/profile', active: pathname === '/client-dashboard/profile' },
   ] : [
-    { id: 'ops', label: 'Operations', icon: LayoutDashboard, href: '/admin-dashboard', active: pathname === '/admin-dashboard' && tab === 'overview' },
-    { id: 'guards', label: 'Guards', icon: Shield, href: '/admin-dashboard?tab=guards', active: pathname === '/admin-dashboard' && tab === 'guards' },
-    ...(role === 'admin' ? [{ id: 'users', label: 'Staff accounts', icon: Users, href: '/admin-dashboard?tab=users', active: pathname === '/admin-dashboard' && tab === 'users' }] : []),
-    { id: 'support', label: 'Client questions', icon: MessageCircle, href: '/admin-dashboard?tab=support', active: pathname === '/admin-dashboard' && tab === 'support' },
-    { id: 'recordings', label: 'Recordings', icon: Mic, href: '/admin-dashboard?tab=recordings', active: pathname === '/admin-dashboard' && tab === 'recordings' },
-    { id: 'reports', label: 'Reports & audit', icon: ClipboardList, href: '/history-audit', active: pathname === '/history-audit' },
+    { id: 'ops', label: 'Operations', icon: LayoutDashboard, href: '/admin-dashboard', active: pathname === '/admin-dashboard' && tab === 'overview', group: 'Overview' },
+    { id: 'c-ind', label: 'Individual Clients', icon: UserRound, href: '/admin-dashboard?tab=clients&type=individual', active: tab === 'clients' && ctype === 'individual', group: 'Clients' },
+    { id: 'c-corp', label: 'Corporate Clients', icon: Building2, href: '/admin-dashboard?tab=clients&type=corporate', active: tab === 'clients' && ctype === 'corporate', group: 'Clients' },
+    { id: 'c-all', label: 'All Clients', icon: Users, href: '/admin-dashboard?tab=clients', active: tab === 'clients' && !ctype, group: 'Clients' },
+    { id: 'messages', label: 'Messages', icon: Messages, href: '/admin-dashboard?tab=messages', active: tab === 'messages', group: 'Communication' },
+    { id: 'support', label: 'Client questions', icon: MessageCircle, href: '/admin-dashboard?tab=support', active: tab === 'support', group: 'Communication', badge: badges?.needsStaff },
+    { id: 'bookings', label: 'Bookings', icon: CalendarCheck, href: '/admin-dashboard?tab=bookings', active: tab === 'bookings', group: 'Operations', badge: badges?.pendingBookings },
+    { id: 'checkins', label: 'Guard Check-ins', icon: MapPinned, href: '/admin-dashboard?tab=checkins', active: tab === 'checkins', group: 'Operations' },
+    { id: 'ratings', label: 'Ratings & Feedback', icon: Star, href: '/admin-dashboard?tab=ratings', active: tab === 'ratings', group: 'Operations' },
+    { id: 'guards', label: 'Guard Management', icon: Shield, href: '/admin-dashboard?tab=guards', active: tab === 'guards', group: 'Operations' },
+    { id: 'recordings', label: 'Recordings', icon: Mic, href: '/admin-dashboard?tab=recordings', active: tab === 'recordings', group: 'Operations' },
+    { id: 'reports', label: 'History & Audit', icon: ClipboardList, href: '/history-audit', active: pathname === '/history-audit', group: 'Operations' },
+    ...(role === 'admin' ? [{ id: 'users', label: 'Staff accounts', icon: Users, href: '/admin-dashboard?tab=users', active: tab === 'users', group: 'Account' }] : []),
+    { id: 'notifications', label: 'Notifications', icon: Bell, href: '/admin-dashboard?tab=notifications', active: tab === 'notifications', group: 'Account', badge: badges?.notifications },
+    { id: 'settings', label: 'Settings', icon: Settings, href: '/admin-dashboard?tab=settings', active: tab === 'settings', group: 'Account' },
   ];
   const signOut = async () => { await api('/auth/logout', { method: 'POST', body: {} }).catch(() => null); window.location.href = '/'; };
   const label = collapsed ? 'md:sr-only' : '';
@@ -75,11 +88,15 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
           <button ref={closeRef} onClick={() => setOpen(false)} className="ml-auto grid h-10 w-10 place-items-center rounded-lg hover:bg-white/10 md:hidden" aria-label="Close menu"><X size={20} /></button>
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Main">
-          {items.map((i) => { const Icon = i.icon; return (
-            <Link key={i.id} href={i.href} aria-current={i.active ? 'page' : undefined} title={i.label}
-              className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors duration-150 ${collapsed ? 'md:justify-center md:px-0' : ''} ${i.active ? 'bg-white/10 text-white' : 'text-white/75 hover:bg-white/10 hover:text-white'}`}>
-              <Icon size={22} weight={i.active ? "fill" : "duotone"} className={`shrink-0 ${i.active ? 'text-[#f4b400]' : ''}`} aria-hidden /><span className={label}>{i.label}</span>
-            </Link>); })}
+          {items.map((i, n) => { const Icon = i.icon; const head = i.group && i.group !== items[n - 1]?.group ? i.group : null; return (
+            <React.Fragment key={i.id}>
+              {head && variant === 'admin' && n > 0 && <p className={`px-3 pb-1 pt-4 text-2xs font-extrabold uppercase tracking-wider text-white/50 ${collapsed ? 'md:hidden' : ''}`}>{head}</p>}
+              <Link href={i.href} aria-current={i.active ? 'page' : undefined} title={i.label}
+                className={`relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors duration-150 ${collapsed ? 'md:justify-center md:px-0' : ''} ${i.active ? 'bg-white/10 text-white' : 'text-white/75 hover:bg-white/10 hover:text-white'}`}>
+                <Icon size={22} weight={i.active ? "fill" : "duotone"} className={`shrink-0 ${i.active ? 'text-[#f4b400]' : ''}`} aria-hidden /><span className={label}>{i.label}</span>
+                {!!i.badge && <span className={`ml-auto grid min-w-5 place-items-center rounded-full bg-danger-solid px-1.5 text-2xs font-extrabold leading-5 text-white ${collapsed ? 'md:absolute md:right-1 md:top-1 md:ml-0' : ''}`} aria-label={`${i.badge} waiting`}>{i.badge > 99 ? '99+' : i.badge}</span>}
+              </Link>
+            </React.Fragment>); })}
         </nav>
         <div className="space-y-1 border-t border-white/10 p-3">
           <div className={`px-3 pb-2 text-xs leading-tight text-white/75 ${collapsed ? 'md:hidden' : ''}`}><p className="truncate font-semibold text-white">{name}</p><p className="truncate">{[subtitle, role].filter(Boolean).join(' · ')}</p></div>

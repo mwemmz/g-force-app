@@ -7,6 +7,7 @@ import { api, errorText } from '@/lib/api';
 import { uploadRecording, useVoiceRecorder } from '@/lib/recorder';
 import { usePoll } from '@/lib/usePoll';
 
+type Me = { checkedIn: boolean; since: string | null; site: string | null };
 type Past = { id: string; shift: string | null; createdAt: string };
 type Shift = 'start' | 'end';
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -35,6 +36,8 @@ export default function GuardShift() {
   const v = useVoiceRecorder(MAX);
   const past = usePoll<{ recordings: Past[] }>('/recordings?kind=shift_note&limit=3', 60000);
   const help = usePoll<OpenAlert[]>('/alerts?status=open&limit=1', 5000);
+  const me = usePoll<Me>('/checkins/me', 30000);
+  const [postBusy, setPostBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const [helpBusy, setHelpBusy] = useState(false);
   const open = help.data?.[0] ?? null;
@@ -48,6 +51,15 @@ export default function GuardShift() {
     } catch (e) { setErr(errorText(e)); } finally { setHelpBusy(false); }
   };
 
+  const toggleCheckin = async () => {
+    if (!me.data) return;
+    setPostBusy(true); setErr(null);
+    try {
+      const pos = await position();
+      await api('/checkins', { body: { kind: me.data.checkedIn ? 'out' : 'in', ...(pos ?? {}) } });
+      await me.reload();
+    } catch (e) { setErr(errorText(e)); } finally { setPostBusy(false); }
+  };
   const begin = async (s: Shift) => { setShift(s); setErr(null); await v.start(); };
   const home = () => { v.reset(); setShift(null); setSent(false); setErr(null); };
   const send = async () => {
@@ -114,6 +126,14 @@ export default function GuardShift() {
           <button onClick={() => requestCall()} className={quiet}><Phone size={28} aria-hidden />Call the control room</button>
           <p className="text-center text-sm text-white/60">Calls may be recorded.</p>
         </div>
+      )}
+      {me.data && (
+        <section className="space-y-2 text-center" aria-label="My post">
+          {me.data.checkedIn && <p className="text-lg text-white/80">You are at {me.data.site ?? 'your post'}.</p>}
+          <button onClick={() => void toggleCheckin()} disabled={postBusy} className={`${big} ${me.data.checkedIn ? 'bg-white text-[#0a1322]' : 'bg-[#2fbf71] text-[#05080f]'}`}>
+            <Check size={34} aria-hidden />{postBusy ? 'Please wait...' : me.data.checkedIn ? 'I am leaving my post' : 'I am at my post'}
+          </button>
+        </section>
       )}
       {err && !shift && <p role="alert" className="rounded-xl bg-[#e5251d]/20 p-4 text-lg font-bold text-[#ffb3ae]">{err}</p>}
       <p className="border-t border-white/15 pt-5 text-center text-xl text-white">What do you want to report?</p>

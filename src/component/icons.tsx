@@ -8,7 +8,7 @@ import {
   ShieldSlash, ShieldCheck as PhShieldCheck, ArrowCounterClockwise, Broadcast, Printer as PhPrinter, Plus as PhPlus, PhoneX, PhoneCall as PhPhoneCall,
   Moon as PhMoon, MicrophoneSlash, ChatText, ChatCircle, List, CircleNotch, SquaresFour, House, Heartbeat, Flame as PhFlame, DownloadSimple,
   Copy as PhCopy, CaretDoubleRight, CaretDoubleLeft, CaretLeft, CheckCircle, Check as PhCheck, CalendarPlus as PhCalendarPlus, CalendarDots,
-  Bell as PhBell, Pulse,
+  Bell as PhBell, Pulse, Star as PhStar, MapPinLine, Gear, Buildings, MagnifyingGlass, PushPin, ChatsCircle, ArrowLeft as PhArrowLeft,
 } from '@phosphor-icons/react';
 import type { IconProps, IconWeight } from '@phosphor-icons/react';
 
@@ -33,3 +33,5 @@ export const ChevronLeft = make(CaretLeft, 'bold'), ChevronsLeft = make(CaretDou
 export const Square = make(PhSquare, 'fill'), Circle = make(PhCircle, 'fill'), Loader2 = make(CircleNotch, 'bold');
 export const Trash2 = make(Trash), Copy = make(PhCopy), Download = make(DownloadSimple), Printer = make(PhPrinter), RotateCcw = make(ArrowCounterClockwise, 'bold');
 export const Sun = make(PhSun), Moon = make(PhMoon);
+export const Star = make(PhStar), MapPinned = make(MapPinLine), Settings = make(Gear), Building2 = make(Buildings), Search = make(MagnifyingGlass, 'bold');
+export const Pin = make(PushPin), Messages = make(ChatsCircle), ArrowLeft = make(PhArrowLeft, 'bold');

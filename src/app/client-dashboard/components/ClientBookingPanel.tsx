@@ -1,6 +1,7 @@
 'use client';
 
 import PhotoPanel from '@/components/PhotoPanel';
+import RatePrompt from '@/components/RatePrompt';
 import { dial } from '@/lib/dial';
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -64,6 +65,7 @@ export default function ClientBookingPanel() {
 
   return (
     <div className="space-y-6">
+      <RatePrompt />
       <PhotoPanel label="Overview" src={IMG.bookings.src} position={IMG.bookings.position} className="flex min-h-[340px] flex-col justify-end p-5 lg:min-h-[420px] lg:p-10">
         <div className="max-w-2xl">
           <p className="flex items-center gap-2 text-xs font-bold text-foreground/80"><span className={`h-2 w-2 rounded-full ${active.length ? 'bg-primary' : 'bg-foreground/40'}`} aria-hidden />{open} open request{open === 1 ? '' : 's'}</p>
