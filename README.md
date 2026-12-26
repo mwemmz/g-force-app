@@ -28,7 +28,7 @@ npm run audit:deps  # known-vulnerability check on production dependencies
 - Emergencies: panic, intruder, fire, medical, other. Operators acknowledge, dispatch and resolve. If nobody acknowledges within 60 seconds the on-call supervisors are sent an SMS.
 - Reports: incident timeline with response times, bookings, guard assignments. CSV export, and print to PDF.
 - Audit log: every sign-in, change and export. It can only be added to.
-- Data kept: name, phone, email, role, site. No national ID numbers. Location only when an emergency button is pressed.
+- Data kept: name, phone, email, role, site. For guards registered through the form also: photo, ID document and NRC or passport number (all three encrypted), emergency contact, and optionally gender, date of birth, home address and start date. **Use test details only until the legal review.**
 
 Not in the MVP: guard app, payments, invoices, messaging, ratings, email verification and password-reset by email.
 

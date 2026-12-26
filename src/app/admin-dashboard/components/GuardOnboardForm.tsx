@@ -86,6 +86,7 @@ export default function GuardOnboardForm({ onClose, onDone }: { onClose: () => v
           <button type="button" onClick={close} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-lg hover:bg-muted"><X size={22} aria-hidden /></button>
         </header>
         <div className="space-y-6 p-4">
+          <p className="rounded-lg border border-border bg-muted px-3 py-2 text-xs font-semibold text-foreground">Use test details only. Real IDs must wait for the legal review.</p>
           <fieldset>
             <legend className={h}>Photo and ID</legend>
             <div className="grid gap-3 sm:grid-cols-2">
