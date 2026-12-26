@@ -2,7 +2,8 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Flame, HeartPulse, Phone, ShieldAlert, X } from '@/components/icons';
-import { api, errorText, fmtDateTime } from '@/lib/api';
+import { errorText, fmtDateTime } from '@/lib/api';
+import { sendSos } from '@/lib/sendSos';
 import { usePoll } from '@/lib/usePoll';
 import Pill from '@/components/ui/Pill';
 import { requestCall } from '@/components/CallDock';
@@ -27,13 +28,8 @@ export default function ClientSOSButton() {
 
   async function send() {
     setMsg(null);
-    // Location is only read now, because the person pressed the button. If it is refused, the alert still goes.
-    const pos = await new Promise<GeolocationPosition | null>((res) => {
-      if (!navigator.geolocation) return res(null);
-      navigator.geolocation.getCurrentPosition(res, () => res(null), { enableHighAccuracy: true, timeout: 5000, maximumAge: 10000 });
-    });
     try {
-      await api('/alerts', { body: { type, ...(pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude } : {}) } });
+      await sendSos(type);
       setMsg('Help has been alerted. Stay where it is safe. The control room can see your alert.');
       reload();
     } catch (e) { setMsg(errorText(e) + ' If you are in danger, call the emergency line directly.'); }

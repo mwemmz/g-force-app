@@ -10,6 +10,7 @@ import { usePoll } from '@/lib/usePoll';
 import { avg, firstResponse, fmtSec, initials, type Alert } from '@/lib/clientData';
 import { findActive, type Booking } from './ClientGuardStatus';
 import ClientSOSButton from './ClientSOSButton';
+import FloatingSOS from './FloatingSOS';
 import type { Pin } from '@/components/SiteMap';
 import Image from 'next/image';
 import { IMG } from '@/lib/imagery';
@@ -52,7 +53,8 @@ export default function ClientHome({ name }: { name: string }) {
 
   return (
     <div>
-      <section aria-label="Map of your site" className="relative h-[62vh] min-h-[420px] overflow-hidden border-b border-foreground/10 md:h-[calc(100dvh-3.5rem)]">
+      <FloatingSOS />
+      <section aria-label="Map of your site" className="relative isolate h-[62vh] min-h-[420px] overflow-hidden border-b border-foreground/10 md:h-[calc(100dvh-3.5rem)]">
         <Image src={IMG.mapBackdrop.src} alt="" fill priority sizes="100vw" className="gf-hero-img object-cover" style={{ objectPosition: IMG.mapBackdrop.position }} />
         <SiteMap pins={pins} label="Map showing your site and recent alerts" className="absolute inset-0" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-background/90 to-transparent" />
