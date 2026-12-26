@@ -229,6 +229,10 @@
 .gf-map .leaflet-tooltip { background: #0a1322; color: #fff; border: 1px solid #2a3d68; border-radius: 8px; box-shadow: none; font-weight: 600; }
 .gf-map .leaflet-tooltip-top:before { border-top-color: #2a3d68; }
 
+/* Say which scheme the page is in. Without this, phones that darken web pages repaint light mode dark, so the switch seems to do nothing. */
+html { color-scheme: dark; }
+html:has(.client-dashboard.gf-light) { color-scheme: only light; }
+
 /* ---- Client app, light mode: bright, clean, blue-white with the same gold. Toggled with .gf-light on the app wrapper. ---- */
 .client-dashboard.gf-light {
   --background: #f5f8fd;
