@@ -52,7 +52,7 @@ export default function ClientHome({ name }: { name: string }) {
 
   return (
     <div className="space-y-5">
-      <section aria-label="Map of your site" className="relative h-[62vh] min-h-[420px] overflow-hidden rounded-xl border border-foreground/10 lg:h-[540px]">
+      <section aria-label="Map of your site" className="relative h-[62vh] min-h-[420px] overflow-hidden border-foreground/10 max-md:-mt-4 max-md:ml-[calc(50%-50vw)] max-md:w-screen max-md:border-b md:rounded-xl md:border lg:h-[540px]">
         <Image src={IMG.mapBackdrop.src} alt="" fill priority sizes="100vw" className="gf-hero-img object-cover" style={{ objectPosition: IMG.mapBackdrop.position }} />
         <SiteMap pins={pins} label="Map showing your site and recent alerts" className="absolute inset-0" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-background/90 to-transparent" />

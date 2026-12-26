@@ -19,6 +19,7 @@ export default function SiteMap({ pins, onPick, className = '', label }: { pins:
 
   useEffect(() => {
     let dead = false;
+    let watch: ResizeObserver | undefined;
     (async () => {
       const L = (await import('leaflet')).default;
       if (dead || !host.current || state.current.map) return;
@@ -28,9 +29,12 @@ export default function SiteMap({ pins, onPick, className = '', label }: { pins:
       L.control.zoom({ position: 'bottomright' }).addTo(map);
       map.on('click', (e) => pick.current?.(e.latlng.lat, e.latlng.lng));
       state.current = { map, layer: L.layerGroup().addTo(map), L };
+      // Leaflet only notices window resizes. When the box itself changes (menu folded, page settling), redraw so no strips are left blank at the sides.
+      watch = new ResizeObserver(() => map.invalidateSize());
+      watch.observe(host.current);
       draw();
     })();
-    return () => { dead = true; state.current.map?.remove(); state.current = {}; };
+    return () => { dead = true; watch?.disconnect(); state.current.map?.remove(); state.current = {}; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
