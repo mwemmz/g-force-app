@@ -4,5 +4,5 @@ import { pageUser, requirePage } from '@/server/page-session';
 
 export default async function ClientDashboardPage() {
   const u = pageUser(await requirePage({ client: true }));
-  return <ClientShell user={u}><ClientHome name={u.fullName} /></ClientShell>;
+  return <ClientShell user={u} bleed><ClientHome name={u.fullName} /></ClientShell>;
 }
