@@ -103,6 +103,25 @@ export const guardUpdateBody = z
   .strict()
   .refine((b) => Object.keys(b).length > 0, 'Nothing to update');
 
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().startsWith(d), 'Not a real date');
+const adult = (d: string) => { const t = new Date(); t.setUTCFullYear(t.getUTCFullYear() - 18); return d <= t.toISOString().slice(0, 10) && d >= '1930-01-01'; };
+export const guardOnboardBody = z
+  .object({
+    fullName: z.string().trim().min(2).max(120),
+    phone,
+    role: z.enum(GUARD_ROLES),
+    site: z.string().trim().max(120).optional(),
+    nationalId: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9\/ -]{4,29}$/, 'Check the ID or passport number'),
+    email: email.optional(),
+    gender: z.enum(['male', 'female']).optional(),
+    dateOfBirth: day.refine(adult, 'A guard must be at least 18').optional(),
+    homeAddress: z.string().trim().max(240).optional(),
+    emergencyName: z.string().trim().min(2).max(120),
+    emergencyPhone: phone,
+    startDate: day.optional(),
+  })
+  .strict();
+
 export const staffCreateBody = z
   .object({
     fullName: z.string().trim().min(2).max(120),

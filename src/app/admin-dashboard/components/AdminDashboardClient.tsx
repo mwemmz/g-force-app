@@ -58,7 +58,7 @@ export default function AdminDashboardClient({ role, canWriteGuards, canCancel }
       <div className="hidden md:block">{hero}</div>
       {/* Phones get a plain title: a photograph there only pushes the work off the screen. */}
       <h1 className={tab === 'overview' ? 'sr-only md:hidden' : 'font-display text-2xl font-extrabold tracking-tight text-foreground md:hidden'}>{hero.props.title}</h1>
-      {body ?? (recordings ? <RecordingsPanel role={role} /> : support ? <SupportInbox /> : users ? <UsersPanel /> : guards ? <GuardsPanel canWrite={canWriteGuards} /> : <OpsBoard canCancel={canCancel} canManageStaff={role === 'admin'} />)}
+      {body ?? (recordings ? <RecordingsPanel role={role} /> : support ? <SupportInbox /> : users ? <UsersPanel /> : guards ? <GuardsPanel canWrite={canWriteGuards} canDelete={role === 'admin'} /> : <OpsBoard canCancel={canCancel} canManageStaff={role === 'admin'} />)}
     </div>
   );
 }

@@ -32,6 +32,7 @@ const ACTION_TEXT: Record<string, string> = {
   'alert.false_alarm': 'Marked false alarm', 'alert.escalated': 'Escalated to on-call supervisor', 'booking.created': 'Booking requested', 'booking.confirm': 'Booking confirmed',
   'booking.assign': 'Guard assigned to booking', 'booking.start': 'Booking started', 'booking.complete': 'Booking completed', 'booking.cancel': 'Booking cancelled',
   'guard.created': 'Guard added', 'guard.updated': 'Guard updated',
+  'guard.onboarded': 'Guard registered', 'guard.file_viewed': 'Guard file opened', 'guard.id_viewed': 'Guard ID opened', 'guard.documents_deleted': 'Guard documents deleted',
 };
 
 export default function OpsBoard({ canCancel, canManageStaff = false }: { canCancel: boolean; canManageStaff?: boolean }) {

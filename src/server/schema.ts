@@ -372,4 +372,35 @@ export const MIGRATIONS: { id: string; statements: string[] }[] = [
       `alter table app_keys enable row level security`,
     ],
   },
+  {
+    id: '009_guard_onboarding',
+    statements: [
+      // Identity details are kept apart from the roster, so ordinary guard lists never carry them.
+      // The ID number and both files are encrypted; national_id_hash only serves to spot the same person twice.
+      `create table guard_profiles (
+        guard_id uuid primary key references guards(id) on delete cascade,
+        national_id_enc text,
+        national_id_hash text unique,
+        email text check (email is null or char_length(email) <= 254),
+        gender text check (gender is null or gender in ('male','female')),
+        date_of_birth date,
+        home_address text check (home_address is null or char_length(home_address) <= 240),
+        emergency_name text not null check (char_length(emergency_name) between 2 and 120),
+        emergency_phone text not null check (char_length(emergency_phone) <= 20),
+        start_date date,
+        onboarded_by uuid references users(id) on delete set null,
+        created_at timestamptz not null default now()
+      )`,
+      `create table guard_documents (
+        guard_id uuid not null references guards(id) on delete cascade,
+        kind text not null check (kind in ('portrait','id')),
+        mime text not null check (mime in ('image/jpeg','image/png','application/pdf')),
+        data bytea not null,
+        created_at timestamptz not null default now(),
+        primary key (guard_id, kind)
+      )`,
+      `alter table guard_profiles enable row level security`,
+      `alter table guard_documents enable row level security`,
+    ],
+  },
 ];

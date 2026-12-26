@@ -30,6 +30,25 @@ export function decrypt(blob: string, aad: string): string {
   return Buffer.concat([d.update(Buffer.from(ct, 'base64url')), d.final()]).toString('utf8');
 }
 
+/** AES-256-GCM for files: 12-byte nonce, 16-byte tag, then the data. `aad` ties it to one record. */
+export function encryptBytes(plain: Buffer, aad: string): Buffer {
+  const iv = randomBytes(12);
+  const c = createCipheriv('aes-256-gcm', env.encryptionKey, iv);
+  c.setAAD(Buffer.from(aad));
+  const ct = Buffer.concat([c.update(plain), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), ct]);
+}
+
+export function decryptBytes(blob: Buffer, aad: string): Buffer {
+  const d = createDecipheriv('aes-256-gcm', env.encryptionKey, blob.subarray(0, 12), { authTagLength: 16 });
+  d.setAAD(Buffer.from(aad));
+  d.setAuthTag(blob.subarray(12, 28));
+  return Buffer.concat([d.update(blob.subarray(28)), d.final()]);
+}
+
+/** Keyed fingerprint of a private value, so duplicates can be found without storing it in the clear. */
+export const fingerprint = (value: string, aad: string) => createHmac('sha256', env.encryptionKey).update(`${aad}:${value}`).digest('hex');
+
 // ---- TOTP (RFC 6238, SHA-1, 6 digits, 30 s) ----
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
