@@ -2,7 +2,6 @@
 
 import React, { Suspense } from 'react';
 import Link from 'next/link';
-import { AlertTriangle } from '@/components/icons';
 import AppShell from '@/components/AppShell';
 import { usePoll } from '@/lib/usePoll';
 
@@ -12,8 +11,9 @@ function EmergencyBadge() {
   const { data } = usePoll<{ openAlerts: number }>('/ops/count', 8000);
   const n = data?.openAlerts ?? 0;
   return (
-    <Link href="/admin-dashboard" className={`${n ? 'flex' : 'hidden md:flex'} min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-extrabold ${n ? 'border-danger/40 bg-danger/10 text-danger' : 'border-border bg-muted text-muted-foreground'}`}>
-      <AlertTriangle size={14} className={n ? 'motion-safe:animate-pulse' : ''} aria-hidden />{n}<span className="hidden sm:inline">&nbsp;open {n === 1 ? 'emergency' : 'emergencies'}</span>
+    <Link href="/admin-dashboard" className={`${n ? 'flex' : 'hidden md:flex'} min-h-10 flex-col items-end justify-center leading-tight text-white`}>
+      <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-white/60">Emergencies</span>
+      <span className="flex items-center gap-2 text-sm font-extrabold tabular-nums">{n} open<span aria-hidden className={`h-2.5 w-2.5 rounded-full ${n ? 'bg-[#ff6b63] motion-safe:animate-pulse' : 'bg-[#2fbf71]'}`} /></span>
     </Link>
   );
 }

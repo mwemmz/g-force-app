@@ -3,20 +3,16 @@
 import React, { useState } from 'react';
 import { api, errorText, fmtDateTime, fmtDuration } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
-import { serviceLabel } from '@/lib/services';
 import Pill from '@/components/ui/Pill';
 import SituationBoard from './SituationBoard';
+import BookingRow, { type Booking, type Guard } from './BookingRow';
+import { ListPanel, ListRow, type BarTone } from '@/components/ui/ListPanel';
 import { requestCall } from '@/components/CallDock';
 import { ErrorNote, btnDanger, btnGhost, inputCls } from '@/components/ui/Field';
 
-type Guard = { id: string; fullName: string; role: string; site: string | null; status: string };
 type Alert = {
   id: string; type: string; status: string; addressText: string | null; lat: number | null; lng: number | null; triggeredAt: string; acknowledgedAt: string | null;
   escalatedAt: string | null; guard: { id: string; name: string; phone: string } | null; client: { id: string; name: string; type: string | null; company: string | null; phone: string | null };
-};
-type Booking = {
-  id: string; status: string; services: string[]; siteName: string; siteAddress: string; startDate: string; endDate: string; guardsRequested: number;
-  client: { name: string; type: string | null; company: string | null }; guard: { id: string; name: string } | null;
 };
 type Overview = {
   kpis: { openAlerts: number; unacknowledged: number; escalatedOpen: number; pendingBookings: number; activeBookings: number; activeGuards: number; avgAckSeconds24h: number; onCallSupervisors: number };
@@ -24,8 +20,6 @@ type Overview = {
   alerts: Alert[];
 };
 
-const card = 'rounded-2xl border border-border bg-card p-5';
-const cardTitle = 'text-sm font-bold tracking-wide text-foreground';
 const TYPE_LABEL: Record<string, string> = { panic: 'Panic', intruder: 'Intruder', fire: 'Fire', medical: 'Medical', other: 'Other', backup: 'Guard needs backup' };
 const ACTION_TEXT: Record<string, string> = {
   'alert.triggered': 'Emergency raised', 'alert.acknowledge': 'Emergency acknowledged', 'alert.dispatch': 'Guard dispatched', 'alert.resolve': 'Emergency resolved',
@@ -35,10 +29,18 @@ const ACTION_TEXT: Record<string, string> = {
   'guard.onboarded': 'Guard registered', 'guard.file_viewed': 'Guard file opened', 'guard.id_viewed': 'Guard ID opened', 'guard.documents_deleted': 'Guard documents deleted',
 };
 
+const ALERT_TONE: Record<string, BarTone> = { triggered: 'bad', acknowledged: 'warn', dispatched: 'info', resolved: 'good', false_alarm: 'mute' };
+const OPEN = ['triggered', 'acknowledged', 'dispatched'];
+const ago = (iso: string) => {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  return m < 1 ? 'just now' : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.floor(m / 60)}h ago` : `${Math.floor(m / 1440)}d ago`;
+};
+
 export default function OpsBoard({ canCancel, canManageStaff = false }: { canCancel: boolean; canManageStaff?: boolean }) {
   const ov = usePoll<Overview>('/ops/overview', 4000);
   const bk = usePoll<Booking[]>('/bookings?limit=50&offset=0', 8000);
   const gd = usePoll<Guard[]>('/guards', 30000);
+  const recent = usePoll<Alert[]>('/alerts?limit=20&offset=0', 8000);
   const [err, setErr] = useState<string | null>(null);
   const [pick, setPick] = useState<Record<string, string>>({});
   const guards = (gd.data ?? []).filter((g) => g.status === 'active');
@@ -49,112 +51,79 @@ export default function OpsBoard({ canCancel, canManageStaff = false }: { canCan
     try { await api(path, { body }); await Promise.all([ov.reload(), bk.reload()]); } catch (e) { setErr(errorText(e)); ov.reload(); bk.reload(); }
   };
 
-  const actions = (b: Booking) => (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {b.status === 'requested' && <button className={btnGhost} onClick={() => act(`/bookings/${b.id}/transition`, { action: 'confirm' })}>Confirm</button>}
-      {b.status === 'confirmed' && (
+  // Unanswered first, longest wait at the top: those are the ones that need a person now.
+  const open = [...(ov.data?.alerts ?? [])].sort((a, b) => Number(b.status === 'triggered') - Number(a.status === 'triggered') || a.triggeredAt.localeCompare(b.triggeredAt));
+  const closed = (recent.data ?? []).filter((a) => !OPEN.includes(a.status)).slice(0, Math.max(0, 5 - open.length));
+  const bookings = bk.data ?? [];
+  const live = bookings.filter((b) => ['requested', 'confirmed', 'assigned', 'in_progress'].includes(b.status));
+  const running = live.filter((b) => b.status === 'in_progress');
+  const cover = { onDuty: new Set(running.flatMap((b) => (b.guard ? [b.guard.id] : []))).size, running: running.length, open: live.length };
+
+  const alertRow = (a: Alert) => {
+    const isOpen = OPEN.includes(a.status);
+    return (
+      <ListRow key={a.id} tone={ALERT_TONE[a.status] ?? 'mute'} highlight={a.status === 'triggered'} aside={
         <>
-          <select aria-label="Guard to assign" className={`${inputCls} !w-auto !py-1 text-xs`} value={pick[b.id] ?? ''} onChange={(e) => setPick({ ...pick, [b.id]: e.target.value })}>
-            <option value="">Guard</option>{guards.map((g) => <option key={g.id} value={g.id}>{g.fullName}</option>)}
-          </select>
-          <button className={btnGhost} disabled={!pick[b.id]} onClick={() => act(`/bookings/${b.id}/transition`, { action: 'assign', guardId: pick[b.id] })}>Assign</button>
+          {isOpen && <button className={btnGhost} onClick={() => requestCall({ clientId: a.client.id, alertId: a.id })}>Call in app</button>}
+          {a.status === 'triggered' && <button className={btnDanger} onClick={() => act(`/alerts/${a.id}/transition`, { action: 'acknowledge' })}>Acknowledge</button>}
+          {a.status === 'acknowledged' && (
+            <>
+              <select aria-label="Guard to dispatch" className={`${inputCls} !w-40 !py-1.5 text-xs`} value={pick[a.id] ?? ''} onChange={(e) => setPick({ ...pick, [a.id]: e.target.value })}>
+                <option value="">Choose guard</option>{guards.map((g) => <option key={g.id} value={g.id}>{g.fullName} ({g.role})</option>)}
+              </select>
+              <button className={btnGhost} disabled={!pick[a.id]} onClick={() => act(`/alerts/${a.id}/transition`, { action: 'dispatch', guardId: pick[a.id] })}>Dispatch</button>
+            </>
+          )}
+          {(a.status === 'acknowledged' || a.status === 'dispatched') && (
+            <>
+              <button className={btnGhost} onClick={() => act(`/alerts/${a.id}/transition`, { action: 'resolve' })}>Resolve</button>
+              <button className={btnGhost} onClick={() => act(`/alerts/${a.id}/transition`, { action: 'false_alarm' })}>False alarm</button>
+            </>
+          )}
+          <time className="min-w-16 text-right text-xs text-muted-foreground" dateTime={a.triggeredAt} title={fmtDateTime(a.triggeredAt)}>{ago(a.triggeredAt)}</time>
         </>
-      )}
-      {b.status === 'assigned' && <button className={btnGhost} onClick={() => act(`/bookings/${b.id}/transition`, { action: 'start' })}>Start</button>}
-      {b.status === 'in_progress' && <button className={btnGhost} onClick={() => act(`/bookings/${b.id}/transition`, { action: 'complete' })}>Complete</button>}
-      {canCancel && ['requested', 'confirmed', 'assigned'].includes(b.status) && <button className={btnGhost} onClick={() => { if (confirm('Cancel this booking?')) act(`/bookings/${b.id}/transition`, { action: 'cancel' }); }}>Cancel</button>}
-    </div>
-  );
+      }>
+        <p className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-bold text-foreground">{TYPE_LABEL[a.type] ?? a.type}</span><Pill status={a.status} />
+          {a.escalatedAt && isOpen && <Pill tone="warn">Escalated by SMS</Pill>}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {a.client.company ? `${a.client.company} (${a.client.name})` : a.client.name} · {a.addressText ?? 'No address on file'}
+          {isOpen && a.lat != null && a.lng != null && <> · <a className="underline" target="_blank" rel="noopener noreferrer" href={`https://www.openstreetmap.org/?mlat=${a.lat}&mlon=${a.lng}#map=17/${a.lat}/${a.lng}`}>Open map</a></>}
+          {isOpen && a.client.phone && <> · <a className="underline" href={`tel:${a.client.phone}`}>{a.client.phone}</a></>}
+          {a.guard && <> · Guard: {a.guard.name}</>}
+        </p>
+      </ListRow>
+    );
+  };
 
   return (
-    <div className="max-w-screen-2xl mx-auto space-y-3 md:space-y-6">
+    <div className="space-y-3 md:space-y-5">
+      {k && <SituationBoard k={k} cover={cover} canManageStaff={canManageStaff} oldestUnansweredAt={open.filter((a) => a.status === 'triggered').map((a) => a.triggeredAt).sort()[0] ?? null} />}
       <ErrorNote text={err ?? ov.error} />
-      {k && <SituationBoard k={k} canManageStaff={canManageStaff} oldestUnansweredAt={(ov.data?.alerts ?? []).filter((a) => a.status === 'triggered').map((a) => a.triggeredAt).sort()[0] ?? null} />}
 
-      <section className={`${card} ${ov.data?.alerts.length ? '' : 'hidden md:block'}`} aria-label="Emergencies">
-        <h2 className={`${cardTitle} mb-3`}>Emergencies</h2>
-        {ov.data && ov.data.alerts.length === 0 && <p className="text-sm text-muted-foreground">No open emergencies.</p>}
-        <ul className="space-y-3">
-          {ov.data?.alerts.map((a) => (
-            <li key={a.id} className={`rounded-xl border p-3 ${a.status === 'triggered' ? 'border-danger/50 bg-danger/10' : 'border-border bg-muted/40'}`}>
-              <div className="flex flex-wrap items-center gap-2">
-                <Pill tone="bad">{TYPE_LABEL[a.type] ?? a.type}</Pill><Pill status={a.status} />
-                {a.escalatedAt && <Pill tone="warn">Escalated by SMS</Pill>}
-                <span className="ml-auto text-2xs text-muted-foreground">{fmtDateTime(a.triggeredAt)}</span>
-              </div>
-              <p className="mt-2 text-sm font-bold text-foreground">{a.client.company ? `${a.client.company} (${a.client.name})` : a.client.name}</p>
-              <p className="text-xs text-muted-foreground">
-                {a.addressText ?? 'No address on file'}
-                {a.lat != null && a.lng != null && <> · <a className="underline" target="_blank" rel="noopener noreferrer" href={`https://www.openstreetmap.org/?mlat=${a.lat}&mlon=${a.lng}#map=17/${a.lat}/${a.lng}`}>Open map</a></>}
-                {a.client.phone && <> · <a className="underline" href={`tel:${a.client.phone}`}>{a.client.phone}</a></>}
-              </p>
-              {a.guard && <p className="text-xs text-muted-foreground">Guard: {a.guard.name}</p>}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <button className={btnGhost} onClick={() => requestCall({ clientId: a.client.id, alertId: a.id })}>Call in app</button>
-                {a.status === 'triggered' && <button className={btnDanger} onClick={() => act(`/alerts/${a.id}/transition`, { action: 'acknowledge' })}>Acknowledge</button>}
-                {(a.status === 'acknowledged' || a.status === 'dispatched') && (
-                  <>
-                    {a.status === 'acknowledged' && (
-                      <>
-                        <select aria-label="Guard to dispatch" className={`${inputCls} !w-auto !py-1.5 text-xs`} value={pick[a.id] ?? ''} onChange={(e) => setPick({ ...pick, [a.id]: e.target.value })}>
-                          <option value="">Choose guard</option>{guards.map((g) => <option key={g.id} value={g.id}>{g.fullName} ({g.role})</option>)}
-                        </select>
-                        <button className={btnGhost} disabled={!pick[a.id]} onClick={() => act(`/alerts/${a.id}/transition`, { action: 'dispatch', guardId: pick[a.id] })}>Dispatch</button>
-                      </>
-                    )}
-                    <button className={btnGhost} onClick={() => act(`/alerts/${a.id}/transition`, { action: 'resolve' })}>Resolve</button>
-                    <button className={btnGhost} onClick={() => act(`/alerts/${a.id}/transition`, { action: 'false_alarm' })}>False alarm</button>
-                  </>
-                )}
-              </div>
+      {/* Phones show this only when something is open, so the screen stays short. */}
+      <ListPanel title={open.length ? 'Emergencies' : 'Latest emergencies'} label="Emergencies" href="/history-audit" className={open.length ? '' : 'hidden md:block'}
+        empty={!ov.data ? 'Loading...' : !open.length && !closed.length ? 'No emergencies yet.' : null}>
+        {open.map(alertRow)}
+        {closed.map(alertRow)}
+      </ListPanel>
+
+      <div className="grid grid-cols-1 items-start gap-5 min-[1400px]:grid-cols-3">
+        <ListPanel title="Bookings" href="/admin-dashboard?tab=bookings" className="hidden md:block min-[1400px]:col-span-2" empty={!bk.data ? 'Loading...' : !bookings.length ? 'No bookings yet.' : null}>
+          {[...live, ...bookings.filter((b) => !live.includes(b))].slice(0, 8).map((b) => (
+            <BookingRow key={b.id} b={b} guards={guards} picked={pick[b.id] ?? ''} onPick={(v) => setPick({ ...pick, [b.id]: v })} onAct={(body) => act(`/bookings/${b.id}/transition`, body)} canCancel={canCancel} />
+          ))}
+        </ListPanel>
+
+        <ListPanel title="Recent activity" empty={!ov.data ? 'Loading...' : !ov.data.activity.length ? 'Nothing yet.' : null}>
+          {ov.data?.activity.map((a, n) => (
+            <li key={a.id} className={`px-4 py-2.5 text-xs md:px-5 ${n > 4 ? 'hidden md:list-item' : ''}`}>
+              <p className="font-bold text-foreground">{ACTION_TEXT[a.action] ?? a.action}</p>
+              <p className="text-muted-foreground">{fmtDateTime(a.at)}{a.actorName ? ` · ${a.actorName}` : ''}</p>
             </li>
           ))}
-        </ul>
-      </section>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <section className={`${card} hidden md:block xl:col-span-2`} aria-label="Bookings">
-          <h2 className={`${cardTitle} mb-3`}>Bookings</h2>
-          {bk.data && bk.data.length === 0 && <p className="text-sm text-muted-foreground">No bookings yet.</p>}
-          <ul className="space-y-3 md:hidden">
-            {bk.data?.map((b) => (
-              <li key={b.id} className="rounded-xl border border-border bg-muted/40 p-3 text-xs">
-                <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="text-sm font-bold text-foreground">{b.client.company ?? b.client.name}</p><p className="text-muted-foreground">{b.siteName}</p></div><Pill status={b.status} /></div>
-                <p className="mt-2 text-muted-foreground">{b.services.map(serviceLabel).join(', ')} · {b.guardsRequested} guard{b.guardsRequested > 1 ? 's' : ''}</p>
-                <p className="text-muted-foreground">{b.startDate} to {b.endDate}{b.guard ? ` · ${b.guard.name}` : ''}</p>
-                <div className="mt-3">{actions(b)}</div>
-              </li>
-            ))}
-          </ul>
-          <table className="hidden w-full text-left text-xs md:table">
-            <thead className="text-muted-foreground"><tr><th className="py-2 pr-3">Client and site</th><th className="pr-3">Services</th><th className="pr-3">Dates</th><th className="pr-3">Status</th><th>Action</th></tr></thead>
-            <tbody>
-              {bk.data?.map((b) => (
-                <tr key={b.id} className="border-t border-border align-top">
-                  <td className="py-2 pr-3"><p className="font-bold text-foreground">{b.client.company ?? b.client.name}</p><p className="text-muted-foreground">{b.siteName}</p></td>
-                  <td className="pr-3 text-muted-foreground">{b.services.map(serviceLabel).join(', ')}<br />{b.guardsRequested} guard{b.guardsRequested > 1 ? 's' : ''}</td>
-                  <td className="pr-3 text-muted-foreground whitespace-nowrap">{b.startDate}<br />to {b.endDate}</td>
-                  <td className="pr-3"><Pill status={b.status} />{b.guard && <p className="mt-1 text-muted-foreground">{b.guard.name}</p>}</td>
-                  <td>{actions(b)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-
-
-        <section className={card} aria-label="Recent activity">
-          <h2 className={`${cardTitle} mb-3`}>Recent activity</h2>
-          <ul className="space-y-3">
-            {ov.data?.activity.map((a, n) => (
-              <li key={a.id} className={`text-xs ${n > 4 ? 'hidden md:list-item' : ''}`}>
-                <p className="font-bold text-foreground">{ACTION_TEXT[a.action] ?? a.action}</p>
-                <p className="text-muted-foreground">{fmtDateTime(a.at)}{a.actorName ? ` · ${a.actorName}` : ''}</p>
-              </li>
-            ))}
-            {ov.data && ov.data.activity.length === 0 && <li className="text-sm text-muted-foreground">Nothing yet.</li>}
-          </ul>
-        </section>
+        </ListPanel>
       </div>
     </div>
   );

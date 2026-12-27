@@ -14,9 +14,8 @@ import RatingsPanel from './RatingsPanel';
 import MessagesPanel from './MessagesPanel';
 import NotificationsPanel from './NotificationsPanel';
 import SettingsPanel from './SettingsPanel';
-import PageHero from '@/components/PageHero';
+import StaffBand from '@/components/StaffBand';
 import CallDock from '@/components/CallDock';
-import { IMG, type Img } from '@/lib/imagery';
 
 export default function AdminDashboardClient({ role, canWriteGuards, canCancel }: { role: string; canWriteGuards: boolean; canCancel: boolean }) {
   const sp = useSearchParams();
@@ -28,22 +27,20 @@ export default function AdminDashboardClient({ role, canWriteGuards, canCancel }
   const recordings = tab === 'recordings';
   const guards = tab === 'guards';
   const users = tab === 'users' && role === 'admin';
-  const heroes: Record<string, [Img, string, string]> = {
-    clients: [IMG.users, ctype === 'corporate' ? 'Corporate clients' : ctype === 'individual' ? 'Individual clients' : 'All clients', 'Who we protect, their bookings and alerts'],
-    messages: [IMG.alerts, 'Client groups', 'Announcements and group chats with clients'],
-    bookings: [IMG.bookings, 'Bookings', 'Requests, assignments and jobs in progress'],
-    checkins: [IMG.guards, 'Guard check-ins', 'Who is at their post right now'],
-    ratings: [IMG.guard, 'Ratings and feedback', 'How clients rate our guards'],
-    notifications: [IMG.opsBoard, 'Notifications', 'What needs your attention'],
-    settings: [IMG.profile, 'Settings', 'Your account and system set-up'],
+  const heads: Record<string, [string, string]> = {
+    clients: [ctype === 'corporate' ? 'Corporate clients' : ctype === 'individual' ? 'Individual clients' : 'All clients', 'Who we protect, their bookings and alerts'],
+    messages: ['Client groups', 'Announcements and group chats with clients'],
+    bookings: ['Bookings', 'Confirm requests, assign a guard, then start and finish the job'],
+    checkins: ['Guard check-ins', 'Who is at their post right now'],
+    ratings: ['Ratings and feedback', 'How clients rate our guards'],
+    notifications: ['Notifications', 'What needs your attention'],
+    settings: ['Settings', 'Your account and system set-up'],
   };
-  const h = heroes[tab];
-  const hero = h ? <PageHero img={h[0]} title={h[1]} sub={h[2]} />
-    : recordings ? <PageHero img={IMG.alerts} title="Recordings" sub="Voice messages, recorded calls and guard shift notes" />
-    : support ? <PageHero img={IMG.users} title="Client questions" sub="Reply within 24 hours. Emergencies belong in the alert queue." />
-    : users ? <PageHero img={IMG.users} title="Team accounts" sub="Create staff, reset sign-in and set who is on call" />
-    : guards ? <PageHero img={IMG.guards} title="Guards" sub="Everyone on the roster and where they are posted" />
-    : <PageHero img={IMG.opsBoard} title="Control room" sub="Live alerts, bookings and response times" />;
+  const head = heads[tab]
+    ?? (recordings ? ['Recordings', 'Voice messages, recorded calls and guard shift notes']
+    : support ? ['Client questions', 'Reply within 24 hours. Emergencies belong in the alert queue.']
+    : users ? ['Team accounts', 'Create staff, reset sign-in and set who is on call']
+    : guards ? ['Guards', 'Everyone on the roster and where they are posted'] : null);
   const body = tab === 'clients' ? <ClientsPanel key={ctype ?? 'all'} type={ctype} isAdmin={role === 'admin'} />
     : tab === 'messages' ? <MessagesPanel canManage={role === 'admin' || role === 'supervisor'} />
     : tab === 'bookings' ? <BookingsPanel canCancel={canCancel} />
@@ -54,11 +51,12 @@ export default function AdminDashboardClient({ role, canWriteGuards, canCancel }
     : null;
   return (
     <div className="space-y-3 md:space-y-5">
-      <CallDock side="staff" />
-      <div className="hidden md:block">{hero}</div>
-      {/* Phones get a plain title: a photograph there only pushes the work off the screen. */}
-      <h1 className={tab === 'overview' ? 'sr-only md:hidden' : 'font-display text-2xl font-extrabold tracking-tight text-foreground md:hidden'}>{hero.props.title}</h1>
+      {head && <StaffBand title={head[0]} sub={head[1]} />}
       {body ?? (recordings ? <RecordingsPanel role={role} /> : support ? <SupportInbox /> : users ? <UsersPanel /> : guards ? <GuardsPanel canWrite={canWriteGuards} canDelete={role === 'admin'} /> : <OpsBoard canCancel={canCancel} canManageStaff={role === 'admin'} />)}
+      {/* The dashboard carries its own heading on wide screens; this one is for phone screen readers. */}
+      {!head && <h1 className="sr-only md:hidden">Control room</h1>}
+      {/* Floats over the page; kept last so it never pushes the band down. */}
+      <CallDock side="staff" />
     </div>
   );
 }
