@@ -46,7 +46,7 @@ export default function ClientSOSButton() {
 
   return (
     <section className="gf-panel space-y-4 border-danger/40 p-5" aria-label="Emergency">
-      <div><h2 className="flex items-center gap-2 text-lg font-extrabold text-foreground"><AlertTriangle size={18} className="text-danger" aria-hidden />Emergency</h2><p className="text-xs text-muted-foreground">Choose what is happening, then press the button. We share your location only when you press it.</p></div>
+      <div><h2 className="flex items-center gap-2 text-lg font-extrabold text-foreground"><AlertTriangle size={18} className="text-danger" aria-hidden />Emergency</h2><p className="text-xs text-muted-foreground">Choose what is happening, then press SOS. We share your location only when you press it.</p></div>
       {open ? (
         <div role="status" className="rounded-xl border border-danger/40 bg-danger/10 p-4">
           <div className="flex items-center gap-2"><Pill status={open.status} /><span className="text-xs text-muted-foreground">Raised {fmtDateTime(open.triggeredAt)}</span></div>
@@ -59,11 +59,13 @@ export default function ClientSOSButton() {
               <button key={t.id} role="radio" aria-checked={type === t.id} onClick={() => setType(t.id)} disabled={count !== null}
                 className={`flex min-h-11 items-center gap-2 rounded-lg border px-4 py-2 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 ease-strong active:scale-[0.97] disabled:opacity-60 ${type === t.id ? 'border-danger bg-danger/10 text-danger' : 'border-border text-muted-foreground hover:text-foreground'}`}><Icon size={15} aria-hidden />{t.label}</button>); })}
           </div>
-          {count === null ? (
-            <button onClick={start} className="flex min-h-[72px] w-full items-center justify-center gap-3 rounded-lg bg-danger-solid px-4 text-lg font-extrabold tracking-wide text-white transition-[transform,opacity] duration-150 ease-strong hover:opacity-90 active:scale-[0.97]"><AlertTriangle size={22} aria-hidden />Send emergency alert</button>
-          ) : (
-            <button onClick={stop} className="flex min-h-[72px] w-full items-center justify-center gap-3 rounded-lg border-2 border-danger px-4 text-lg font-extrabold text-danger transition-transform duration-150 ease-strong active:scale-[0.97]"><X size={22} aria-hidden />Sending in {count}... tap to cancel</button>
-          )}
+          <div className="py-3">
+            {count === null ? (
+              <button onClick={start} aria-label="Send SOS emergency alert" className="mx-auto flex h-44 w-44 flex-col items-center justify-center rounded-full text-center font-extrabold transition-transform duration-150 ease-strong active:scale-[0.96] bg-danger-solid text-4xl tracking-wide text-white shadow-[0_0_34px_rgba(230,57,70,0.55)]">SOS</button>
+            ) : (
+              <button onClick={stop} aria-label={`Sending in ${count} seconds. Tap to cancel.`} className="mx-auto flex h-44 w-44 flex-col items-center justify-center rounded-full text-center font-extrabold transition-transform duration-150 ease-strong active:scale-[0.96] border-4 border-danger text-danger"><span aria-hidden className="text-5xl tabular-nums">{count}</span><span aria-hidden className="mt-1 text-sm">Tap to cancel</span></button>
+            )}
+          </div>
         </>
       )}
       <button onClick={() => requestCall()} className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-extrabold transition-transform duration-150 ease-strong active:scale-[0.97] ${open ? 'bg-foreground text-card' : 'border border-foreground/25 text-foreground'}`}>
