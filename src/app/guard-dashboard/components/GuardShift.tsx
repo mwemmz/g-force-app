@@ -6,6 +6,7 @@ import { requestCall } from '@/component/CallDock';
 import { api, errorText } from '@/lib/api';
 import { uploadRecording, useVoiceRecorder } from '@/lib/recorder';
 import { usePoll } from '@/lib/usePoll';
+import JobShare from './JobShare';
 
 type Me = { checkedIn: boolean; since: string | null; site: string | null };
 type Past = { id: string; shift: string | null; createdAt: string };
@@ -108,6 +109,7 @@ export default function GuardShift() {
   // Start
   return (
     <div className="space-y-6">
+      <JobShare />
       {open ? (
         <section aria-live="polite" className="space-y-4 rounded-2xl border-2 border-[#ff6a62] bg-[#e5251d]/15 p-5 text-center">
           <p className="font-display text-2xl font-extrabold text-white">Backup requested</p>

@@ -41,29 +41,54 @@ export const registerBody = z
   .strict()
   .refine((b) => b.clientType !== 'corporate' || !!b.companyName, { message: 'Company name is required', path: ['companyName'] });
 
-export const SERVICE_IDS = ['patrol', 'cctv', 'access', 'k9', 'vip'] as const;
+export const SERVICE_IDS = ['guard', 'patrol', 'cctv', 'access', 'k9', 'vip'] as const;
 export const bookingCreateBody = z
   .object({
     services: z.array(z.enum(SERVICE_IDS)).min(1).max(5).refine((a) => new Set(a).size === a.length, 'Duplicate services'),
     siteName: z.string().trim().min(2).max(120),
     siteAddress: z.string().trim().min(5).max(240),
     startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Enter a start time').optional(),
+    durationHours: z.number().int().min(1, 'At least 1 hour').max(720, 'No more than 30 days').optional(),
     guardsRequested: z.number().int().min(1).max(50),
     notes: z.string().trim().max(1000).optional(),
     siteLat: z.number().min(-90).max(90).optional(),
     siteLng: z.number().min(-180).max(180).optional(),
   })
   .strict()
-  .refine((b) => b.endDate >= b.startDate, { message: 'End date must be on or after the start date', path: ['endDate'] })
+  .superRefine((b, c) => {
+    const bad = (path: string, message: string) => c.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
+    if (Number.isNaN(Date.parse(b.startDate)) || !new Date(b.startDate).toISOString().startsWith(b.startDate)) return bad('startDate', 'Not a real date');
+    if (b.services.includes('guard')) {
+      // A guard booking is a date, a start time and a length. The server works out the end date.
+      if (b.services.length > 1) bad('services', 'Book guards on their own, not together with other services');
+      if (!b.startTime) bad('startTime', 'Enter a start time');
+      if (!b.durationHours) bad('durationHours', 'Enter how long you need the guards');
+      if (b.endDate) bad('endDate', 'Not used for a guard booking');
+      // Times are Lusaka time (UTC+2, no daylight saving).
+      if (b.startTime && Date.parse(`${b.startDate}T${b.startTime}:00+02:00`) < Date.now() - 3600_000) bad('startDate', 'That start time has already passed');
+    } else {
+      if (!b.endDate) bad('endDate', 'Enter an end date');
+      else if (b.endDate < b.startDate) bad('endDate', 'End date must be on or after the start date');
+      if (b.startTime || b.durationHours) bad('startTime', 'Start time and duration are only for guard bookings');
+    }
+  })
   .refine((b) => (b.siteLat === undefined) === (b.siteLng === undefined), { message: 'Send both coordinates or neither', path: ['siteLat'] });
 
 export const bookingTransitionBody = z
   .object({
     action: z.enum(['confirm', 'assign', 'start', 'complete', 'cancel']),
     guardId: uuid.optional(),
+    guardIds: z.array(uuid).min(1).max(50).optional(),
   })
   .strict();
+
+export const guardLocationBody = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  accuracy: z.number().min(0).max(100_000).optional(),
+}).strict();
 
 export const alertCreateBody = z
   .object({

@@ -53,6 +53,7 @@ export async function seedDemo(db: Db): Promise<void> {
   await bk(c2, 'requested', ['patrol', 'access'], 'Demo Mall, parking level B', 'Great East Road, Lusaka', 3, null, 6, -15.3990, 28.3310);
   await bk(c1, 'confirmed', ['patrol'], 'Roma home', 'Roma, Lusaka', 5, null, 1, -15.3920, 28.3150);
   await bk(c1, 'done', ['patrol'], 'Kabulonga residence', 'Kabulonga Road, Lusaka', -45, gid[0], 1, -15.4010, 28.3340);
+  await db.q('insert into booking_guards (booking_id, guard_id) select id, assigned_guard_id from bookings where assigned_guard_id is not null');
 
   const al = (client: string, type: string, status: string, minsAgo: number, ack: number | null, res: number | null, guard: string | null, addr: string, lat: number, lng: number) =>
     db.q(

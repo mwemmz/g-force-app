@@ -278,7 +278,7 @@ describe('sessions', () => {
 
 describe('bookings workflow', () => {
   it('follows Requested, Confirmed, Assigned, In progress, Done and refuses skipped steps', async () => {
-    const mk = await call((await R('bookings')).POST, req('POST', '/x', { cookie: cookies.clientA, body: bookingBody }));
+    const mk = await call((await R('bookings')).POST, req('POST', '/x', { cookie: cookies.clientA, body: { ...bookingBody, guardsRequested: 1 } }));
     const id = mk.body.data.id;
     const t = (await R('bookings/[id]/transition')).POST;
     const go = (cookie: string, body: object) => call(t, req('POST', '/x', { cookie, body }), { id });

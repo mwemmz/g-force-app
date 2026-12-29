@@ -7,30 +7,34 @@ import { HttpError, conflict, forbidden, notFound, tooMany } from '../http';
 
 const COLS = `b.id, b.status, b.services, b.site_name, b.site_address,
   to_char(b.start_date,'YYYY-MM-DD') as start_date, to_char(b.end_date,'YYYY-MM-DD') as end_date,
-  b.guards_requested, b.notes, b.site_lat, b.site_lng, b.created_at, b.updated_at, b.assigned_guard_id,
-  u.full_name as client_name, u.client_type, u.company_name, g.full_name as guard_name, g.phone as guard_phone`;
+  b.guards_requested, to_char(b.start_time,'HH24:MI') as start_time, b.duration_hours, b.notes, b.site_lat, b.site_lng, b.created_at, b.updated_at, b.assigned_guard_id,
+  u.full_name as client_name, u.client_type, u.company_name, g.full_name as guard_name, g.phone as guard_phone,
+  (select coalesce(json_agg(json_build_object('id', x.id, 'name', x.full_name, 'phone', x.phone) order by (x.id = b.assigned_guard_id) desc, x.full_name), '[]'::json)
+     from booking_guards bg join guards x on x.id = bg.guard_id where bg.booking_id = b.id) as guards`;
 const FROM = `from bookings b join users u on u.id = b.client_id left join guards g on g.id = b.assigned_guard_id`;
 
 type Row = Record<string, any>;
 const shape = (r: Row, staff: boolean) => ({
   id: r.id, status: r.status, services: r.services, siteName: r.site_name, siteAddress: r.site_address,
-  startDate: r.start_date, endDate: r.end_date, guardsRequested: r.guards_requested, notes: r.notes, siteLat: r.site_lat, siteLng: r.site_lng,
+  startDate: r.start_date, endDate: r.end_date, guardsRequested: r.guards_requested, startTime: r.start_time, durationHours: r.duration_hours, guards: r.guards, notes: r.notes, siteLat: r.site_lat, siteLng: r.site_lng,
   createdAt: r.created_at, updatedAt: r.updated_at,
   ...(staff ? { client: { name: r.client_name, type: r.client_type, company: r.company_name } } : {}),
   guard: r.assigned_guard_id ? { id: r.assigned_guard_id, name: r.guard_name, phone: r.guard_phone } : null,
 });
 
 export async function createBooking(s: Session, b: {
-  services: string[]; siteName: string; siteAddress: string; startDate: string; endDate: string; guardsRequested: number; notes?: string; siteLat?: number; siteLng?: number;
+  services: string[]; siteName: string; siteAddress: string; startDate: string; endDate?: string; startTime?: string; durationHours?: number; guardsRequested: number; notes?: string; siteLat?: number; siteLng?: number;
 }, ip: string) {
   const db = await getDb();
+  // Guard bookings: the end date follows from the start and the length (wall-clock arithmetic, Lusaka has no daylight saving).
+  const endDate = b.endDate ?? new Date(Date.parse(`${b.startDate}T${b.startTime}:00Z`) + b.durationHours! * 3600_000 - 1).toISOString().slice(0, 10);
   const recent = await db.q<{ n: number }>(`select count(*)::int as n from bookings where client_id = $1 and created_at > now() - interval '1 hour'`, [s.userId]);
   if (recent[0].n >= 10) throw tooMany('You have sent many requests. Please wait before sending another.');
   return db.tx(async (q) => {
     const rows = await q<Row>(
-      `insert into bookings (client_id, services, site_name, site_address, start_date, end_date, guards_requested, notes, site_lat, site_lng)
-       values ($1,$2::text[],$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
-      [s.userId, b.services, b.siteName, b.siteAddress, b.startDate, b.endDate, b.guardsRequested, b.notes ?? null, b.siteLat ?? null, b.siteLng ?? null],
+      `insert into bookings (client_id, services, site_name, site_address, start_date, end_date, guards_requested, notes, site_lat, site_lng, start_time, duration_hours)
+       values ($1,$2::text[],$3,$4,$5,$6,$7,$8,$9,$10,$11::time,$12) returning id`,
+      [s.userId, b.services, b.siteName, b.siteAddress, b.startDate, endDate, b.guardsRequested, b.notes ?? null, b.siteLat ?? null, b.siteLng ?? null, b.startTime ?? null, b.durationHours ?? null],
     );
     await audit(q, { actor: { id: s.userId, role: s.role }, action: 'booking.created', entity: 'booking', entityId: rows[0].id, ip, meta: { services: b.services } });
     const out = await q<Row>(`select ${COLS} ${FROM} where b.id = $1`, [rows[0].id]);
@@ -52,9 +56,9 @@ export async function listBookings(s: Session, o: { limit: number; offset: numbe
   return rows.map((r) => shape(r, staff));
 }
 
-export async function transitionBooking(s: Session, id: string, a: { action: string; guardId?: string }, ip: string) {
+export async function transitionBooking(s: Session, id: string, a: { action: string; guardId?: string; guardIds?: string[] }, ip: string) {
   const db = await getDb();
-  const cur = (await db.q<Row>('select id, client_id, status from bookings where id = $1', [id]))[0];
+  const cur = (await db.q<Row>('select id, client_id, status, guards_requested from bookings where id = $1', [id]))[0];
   const isOwner = cur && cur.client_id === s.userId;
   if (!cur || (s.role === 'client' && !isOwner)) throw notFound(); // do not reveal other clients' records
   if (s.role === 'client') {
@@ -72,13 +76,16 @@ export async function transitionBooking(s: Session, id: string, a: { action: str
   };
   const rule = rules[a.action];
   if (!rule.from.includes(cur.status)) throw conflict(`This booking is ${cur.status.replace('_', ' ')}, so it cannot be changed that way.`);
-  let guardId: string | null = null;
+  let guardIds: string[] = [];
   if (a.action === 'assign') {
-    if (!a.guardId) throw new HttpError(400, 'validation', 'Choose a guard.');
-    const g = await db.q('select 1 from guards where id = $1 and status = $2', [a.guardId, 'active']);
-    if (!g.length) throw new HttpError(400, 'validation', 'That guard is not available.');
-    guardId = a.guardId;
+    // The admin assigns exactly as many guards as the client asked for.
+    guardIds = [...new Set(a.guardIds ?? (a.guardId ? [a.guardId] : []))];
+    const need = cur.guards_requested as number;
+    if (guardIds.length !== need) throw new HttpError(400, 'validation', need === 1 ? 'Choose a guard.' : `This booking asks for ${need} guards. Choose ${need}.`);
+    const g = await db.q('select 1 from guards where id = any($1::uuid[]) and status = $2', [guardIds, 'active']);
+    if (g.length !== need) throw new HttpError(400, 'validation', 'One of those guards is not available.');
   }
+  const guardId = guardIds[0] ?? null;
   return db.tx(async (q) => {
     // The WHERE on the current status makes the change safe against two people acting at once.
     const upd = await q(
@@ -87,7 +94,8 @@ export async function transitionBooking(s: Session, id: string, a: { action: str
       [id, cur.status, rule.to, guardId],
     );
     if (!upd.length) throw conflict('Someone else just changed this booking. Refresh and try again.');
-    await audit(q, { actor: { id: s.userId, role: s.role }, action: `booking.${a.action}`, entity: 'booking', entityId: id, ip, meta: { from: cur.status, to: rule.to, guardId } });
+    for (const gid of guardIds) await q('insert into booking_guards (booking_id, guard_id) values ($1,$2) on conflict do nothing', [id, gid]);
+    await audit(q, { actor: { id: s.userId, role: s.role }, action: `booking.${a.action}`, entity: 'booking', entityId: id, ip, meta: { from: cur.status, to: rule.to, ...(guardIds.length ? { guardIds } : {}) } });
     const out = await q<Row>(`select ${COLS} ${FROM} where b.id = $1`, [id]);
     return shape(out[0], s.role !== 'client');
   });

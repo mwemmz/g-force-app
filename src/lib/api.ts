@@ -5,17 +5,18 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T = unknown>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T = unknown>(path: string, opts: { method?: string; body?: unknown; timeoutMs?: number; keepPage?: boolean } = {}): Promise<T> {
   const res = await fetch('/api' + path, {
     method: opts.method ?? (opts.body === undefined ? 'GET' : 'POST'),
     headers: opts.body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     credentials: 'same-origin',
     cache: 'no-store',
+    signal: opts.timeoutMs ? AbortSignal.timeout(opts.timeoutMs) : undefined,
   });
   const j = await res.json().catch(() => null);
   if (!res.ok) {
-    if (res.status === 401 && !path.startsWith('/auth/login') && typeof window !== 'undefined') window.location.href = '/';
+    if (res.status === 401 && !opts.keepPage && !path.startsWith('/auth/login') && typeof window !== 'undefined') window.location.href = '/';
     const e = j?.error;
     throw new ApiError(res.status, e?.code ?? 'error', e?.message ?? 'Something went wrong. Please try again.', e?.issues, e?.requestId);
   }

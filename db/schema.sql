@@ -166,3 +166,292 @@ do $$
             execute 'revoke all on all functions in schema public from authenticated';
           end if;
         end $$;
+
+-- migration 002_booking_site_location
+alter table bookings add column site_lat double precision check (site_lat is null or site_lat between -90 and 90);
+
+alter table bookings add column site_lng double precision check (site_lng is null or site_lng between -180 and 180);
+
+alter table bookings add constraint bookings_site_pin_both check ((site_lat is null) = (site_lng is null));
+
+-- migration 003_support_chat
+create table support_threads (
+        id uuid primary key default gen_random_uuid(),
+        client_id uuid not null unique references users(id) on delete cascade,
+        status text not null default 'open' check (status in ('open','needs_staff','answered','closed')),
+        due_at timestamptz,
+        created_at timestamptz not null default now(),
+        updated_at timestamptz not null default now()
+      );
+
+create index support_threads_queue on support_threads (status, due_at);
+
+create table support_messages (
+        id uuid primary key default gen_random_uuid(),
+        seq bigint generated always as identity,
+        thread_id uuid not null references support_threads(id) on delete cascade,
+        sender text not null check (sender in ('client','assistant','staff')),
+        staff_id uuid references users(id) on delete set null,
+        body text not null check (char_length(body) between 1 and 2000),
+        created_at timestamptz not null default now()
+      );
+
+create index support_messages_thread on support_messages (thread_id, seq);
+
+alter table support_threads enable row level security;
+
+alter table support_messages enable row level security;
+
+-- migration 004_voice_calls
+create table calls (
+        id uuid primary key default gen_random_uuid(),
+        client_id uuid not null references users(id) on delete cascade,
+        staff_id uuid references users(id) on delete set null,
+        alert_id uuid references alerts(id) on delete set null,
+        initiated_by text not null check (initiated_by in ('client','staff')),
+        status text not null default 'ringing' check (status in ('ringing','active','ended','declined','missed')),
+        end_reason text,
+        created_at timestamptz not null default now(),
+        answered_at timestamptz,
+        ended_at timestamptz,
+        client_seen_at timestamptz,
+        staff_seen_at timestamptz
+      );
+
+create unique index calls_one_live_per_client on calls (client_id) where status in ('ringing','active');
+
+create index calls_queue on calls (status, created_at);
+
+create table call_signals (
+        seq bigint generated always as identity primary key,
+        call_id uuid not null references calls(id) on delete cascade,
+        from_side text not null check (from_side in ('client','staff')),
+        kind text not null check (kind in ('offer','answer','ice')),
+        payload text not null check (char_length(payload) <= 8000),
+        created_at timestamptz not null default now()
+      );
+
+create index call_signals_call on call_signals (call_id, seq);
+
+alter table calls enable row level security;
+
+alter table call_signals enable row level security;
+
+-- migration 005_recordings_and_guard_login
+alter table users drop constraint users_role_check;
+
+alter table users add constraint users_role_check check (role in ('client','operator','supervisor','admin','guard'));
+
+alter table users add column guard_id uuid references guards(id) on delete set null;
+
+create unique index users_one_login_per_guard on users (guard_id) where guard_id is not null;
+
+alter table calls add column recorded boolean not null default false;
+
+create table recordings (
+        id uuid primary key default gen_random_uuid(),
+        kind text not null check (kind in ('voicemail','call','shift_note')),
+        owner_id uuid not null references users(id) on delete cascade,
+        guard_id uuid references guards(id) on delete set null,
+        call_id uuid references calls(id) on delete set null,
+        shift text check (shift in ('start','end')),
+        site text check (site is null or char_length(site) <= 120),
+        duration_s integer not null check (duration_s between 1 and 7200),
+        mime text not null check (mime in ('audio/webm','audio/ogg','audio/mp4')),
+        size_bytes integer not null check (size_bytes between 100 and 8388608),
+        audio bytea not null,
+        transcript text check (transcript is null or char_length(transcript) <= 20000),
+        report text check (report is null or char_length(report) <= 30000),
+        transcript_status text not null default 'pending' check (transcript_status in ('pending','done')),
+        created_at timestamptz not null default now()
+      );
+
+create index recordings_recent on recordings (created_at desc);
+
+create index recordings_owner on recordings (owner_id, created_at desc);
+
+create unique index recordings_one_per_call on recordings (call_id) where kind = 'call';
+
+alter table recordings enable row level security;
+
+-- migration 006_guard_backup_alerts
+alter table alerts drop constraint alerts_type_check;
+
+alter table alerts add constraint alerts_type_check check (type in ('panic','intruder','fire','medical','other','backup'));
+
+-- migration 007_clients_checkins_ratings_groups
+create table client_notes (
+        id uuid primary key default gen_random_uuid(),
+        client_id uuid not null references users(id) on delete cascade,
+        author_id uuid references users(id) on delete set null,
+        body text not null check (char_length(body) between 1 and 1000),
+        created_at timestamptz not null default now()
+      );
+
+create index client_notes_client on client_notes (client_id, created_at desc);
+
+create table guard_checkins (
+        id uuid primary key default gen_random_uuid(),
+        guard_id uuid not null references guards(id) on delete cascade,
+        user_id uuid references users(id) on delete set null,
+        kind text not null check (kind in ('in','out')),
+        site text check (site is null or char_length(site) <= 120),
+        lat double precision check (lat is null or lat between -90 and 90),
+        lng double precision check (lng is null or lng between -180 and 180),
+        note text check (note is null or char_length(note) <= 300),
+        at timestamptz not null default now()
+      );
+
+create index guard_checkins_guard on guard_checkins (guard_id, at desc);
+
+create index guard_checkins_recent on guard_checkins (at desc);
+
+create table ratings (
+        id uuid primary key default gen_random_uuid(),
+        booking_id uuid not null unique references bookings(id) on delete cascade,
+        client_id uuid not null references users(id) on delete cascade,
+        guard_id uuid references guards(id) on delete set null,
+        stars integer not null check (stars between 1 and 5),
+        comment text check (comment is null or char_length(comment) <= 1000),
+        created_at timestamptz not null default now()
+      );
+
+create index ratings_recent on ratings (created_at desc);
+
+create index ratings_guard on ratings (guard_id);
+
+create table chat_groups (
+        id uuid primary key default gen_random_uuid(),
+        name text not null check (char_length(name) between 2 and 80),
+        description text check (description is null or char_length(description) <= 300),
+        kind text not null check (kind in ('all_clients','all_individual','all_corporate','special')),
+        posting text not null default 'staff_only' check (posting in ('staff_only','everyone')),
+        archived boolean not null default false,
+        created_by uuid references users(id) on delete set null,
+        created_at timestamptz not null default now()
+      );
+
+create table chat_group_members (
+        group_id uuid not null references chat_groups(id) on delete cascade,
+        user_id uuid not null references users(id) on delete cascade,
+        added_at timestamptz not null default now(),
+        primary key (group_id, user_id)
+      );
+
+create index chat_group_members_user on chat_group_members (user_id);
+
+create table chat_messages (
+        id uuid primary key default gen_random_uuid(),
+        seq bigint generated always as identity,
+        group_id uuid not null references chat_groups(id) on delete cascade,
+        sender_id uuid references users(id) on delete set null,
+        body text not null check (char_length(body) between 1 and 2000),
+        pinned boolean not null default false,
+        deleted_at timestamptz,
+        created_at timestamptz not null default now()
+      );
+
+create index chat_messages_group on chat_messages (group_id, seq);
+
+create table chat_reads (
+        group_id uuid not null references chat_groups(id) on delete cascade,
+        user_id uuid not null references users(id) on delete cascade,
+        last_seq bigint not null default 0,
+        primary key (group_id, user_id)
+      );
+
+create table notif_seen (
+        user_id uuid primary key references users(id) on delete cascade,
+        seen_at timestamptz not null default now()
+      );
+
+alter table client_notes enable row level security;
+
+alter table guard_checkins enable row level security;
+
+alter table ratings enable row level security;
+
+alter table chat_groups enable row level security;
+
+alter table chat_group_members enable row level security;
+
+alter table chat_messages enable row level security;
+
+alter table chat_reads enable row level security;
+
+alter table notif_seen enable row level security;
+
+-- migration 008_push_notifications
+create table push_subscriptions (
+        id uuid primary key default gen_random_uuid(),
+        user_id uuid not null references users(id) on delete cascade,
+        session_id uuid not null references sessions(id) on delete cascade,
+        endpoint text not null unique check (char_length(endpoint) <= 1000),
+        p256dh text not null check (char_length(p256dh) <= 200),
+        auth text not null check (char_length(auth) <= 100),
+        created_at timestamptz not null default now()
+      );
+
+create index push_subscriptions_user on push_subscriptions (user_id);
+
+create table app_keys (name text primary key, value text not null);
+
+alter table push_subscriptions enable row level security;
+
+alter table app_keys enable row level security;
+
+-- migration 009_guard_onboarding
+create table guard_profiles (
+        guard_id uuid primary key references guards(id) on delete cascade,
+        national_id_enc text,
+        national_id_hash text unique,
+        email text check (email is null or char_length(email) <= 254),
+        gender text check (gender is null or gender in ('male','female')),
+        date_of_birth date,
+        home_address text check (home_address is null or char_length(home_address) <= 240),
+        emergency_name text not null check (char_length(emergency_name) between 2 and 120),
+        emergency_phone text not null check (char_length(emergency_phone) <= 20),
+        start_date date,
+        onboarded_by uuid references users(id) on delete set null,
+        created_at timestamptz not null default now()
+      );
+
+create table guard_documents (
+        guard_id uuid not null references guards(id) on delete cascade,
+        kind text not null check (kind in ('portrait','id')),
+        mime text not null check (mime in ('image/jpeg','image/png','application/pdf')),
+        data bytea not null,
+        created_at timestamptz not null default now(),
+        primary key (guard_id, kind)
+      );
+
+alter table guard_profiles enable row level security;
+
+alter table guard_documents enable row level security;
+
+-- migration 010_guard_bookings_and_tracking
+alter table bookings add column start_time time;
+
+alter table bookings add column duration_hours integer check (duration_hours is null or duration_hours between 1 and 720);
+
+create table booking_guards (
+        booking_id uuid not null references bookings(id) on delete cascade,
+        guard_id uuid not null references guards(id),
+        primary key (booking_id, guard_id)
+      );
+
+create index booking_guards_guard on booking_guards (guard_id);
+
+insert into booking_guards (booking_id, guard_id) select id, assigned_guard_id from bookings where assigned_guard_id is not null;
+
+create table guard_locations (
+        guard_id uuid primary key references guards(id) on delete cascade,
+        lat double precision not null check (lat between -90 and 90),
+        lng double precision not null check (lng between -180 and 180),
+        accuracy_m real,
+        at timestamptz not null default now()
+      );
+
+alter table booking_guards enable row level security;
+
+alter table guard_locations enable row level security;

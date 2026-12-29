@@ -68,8 +68,9 @@ export async function bookingsCsv(from?: string, to?: string) {
   const db = await getDb();
   const rows = await db.q<Row>(
     `select b.id, b.status, b.services, b.site_name, to_char(b.start_date,'YYYY-MM-DD') as start_date, to_char(b.end_date,'YYYY-MM-DD') as end_date,
-            b.guards_requested, b.created_at, u.full_name as client_name, g.full_name as guard_name
-       from bookings b join users u on u.id = b.client_id left join guards g on g.id = b.assigned_guard_id
+            b.guards_requested, b.created_at, u.full_name as client_name,
+            (select string_agg(x.full_name, '; ' order by x.full_name) from booking_guards bg join guards x on x.id = bg.guard_id where bg.booking_id = b.id) as guard_name
+       from bookings b join users u on u.id = b.client_id
       where b.created_at >= $1::date and b.created_at < ($2::date + 1) order by b.created_at desc limit 5000`, [start, end]);
   return toCsv(
     ['Booking ID', 'Status', 'Client', 'Site', 'Services', 'Start', 'End', 'Guards requested', 'Assigned guard', 'Created'],
@@ -81,7 +82,7 @@ export async function assignmentsCsv() {
   const db = await getDb();
   const rows = await db.q<Row>(
     `select g.full_name as guard, g.phone, g.status as guard_status, b.id as booking_id, b.status, b.site_name, u.full_name as client
-       from guards g left join bookings b on b.assigned_guard_id = g.id and b.status in ('assigned','in_progress')
+       from guards g left join (booking_guards bg join bookings b on b.id = bg.booking_id and b.status in ('assigned','in_progress')) on bg.guard_id = g.id
        left join users u on u.id = b.client_id order by g.full_name limit 5000`);
   return toCsv(['Guard', 'Phone', 'Guard status', 'Booking ID', 'Booking status', 'Site', 'Client'], rows.map((r) => [r.guard, r.phone, r.guard_status, r.booking_id, r.status, r.site_name, r.client]));
 }

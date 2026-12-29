@@ -9,7 +9,7 @@ import type { PageUser } from '@/server/page-session';
 // Phone-first column for every client screen. `footer` replaces the tab bar with two action buttons that stay at the bottom.
 export default function ClientShell({ user, footer, bleed = false, children }: { user: PageUser; footer?: React.ReactNode; bleed?: boolean; children: React.ReactNode }) {
   const sos = (
-    <Link href="/client-dashboard#emergency-sos" aria-label="Go to the emergency button" className="flex min-h-10 items-center gap-2 rounded-lg bg-danger-solid px-4 text-xs font-extrabold text-white transition-[transform,opacity] duration-150 ease-strong hover:opacity-90 active:scale-[0.97]">
+    <Link href="/client-dashboard/sos" aria-label="Open the emergency screen" className="flex min-h-10 items-center gap-2 rounded-lg bg-danger-solid px-4 text-xs font-extrabold text-white transition-[transform,opacity] duration-150 ease-strong hover:opacity-90 active:scale-[0.97]">
       <AlertTriangle size={15} aria-hidden />Emergency
     </Link>
   );

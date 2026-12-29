@@ -403,4 +403,30 @@ export const MIGRATIONS: { id: string; statements: string[] }[] = [
       `alter table guard_documents enable row level security`,
     ],
   },
+  {
+    id: '010_guard_bookings_and_tracking',
+    statements: [
+      // A booking for guards can say when on the day it starts and for how long.
+      `alter table bookings add column start_time time`,
+      `alter table bookings add column duration_hours integer check (duration_hours is null or duration_hours between 1 and 720)`,
+      // A booking can have several guards. bookings.assigned_guard_id stays as the first of them.
+      `create table booking_guards (
+        booking_id uuid not null references bookings(id) on delete cascade,
+        guard_id uuid not null references guards(id),
+        primary key (booking_id, guard_id)
+      )`,
+      `create index booking_guards_guard on booking_guards (guard_id)`,
+      `insert into booking_guards (booking_id, guard_id) select id, assigned_guard_id from bookings where assigned_guard_id is not null`,
+      // Only the latest position of a guard who is on a job. No movement history is kept.
+      `create table guard_locations (
+        guard_id uuid primary key references guards(id) on delete cascade,
+        lat double precision not null check (lat between -90 and 90),
+        lng double precision not null check (lng between -180 and 180),
+        accuracy_m real,
+        at timestamptz not null default now()
+      )`,
+      `alter table booking_guards enable row level security`,
+      `alter table guard_locations enable row level security`,
+    ],
+  },
 ];

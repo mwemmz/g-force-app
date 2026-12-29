@@ -7,6 +7,7 @@ import React from 'react';
 import Link from 'next/link';
 import { CalendarClock, MapPin, MessageSquare, Phone, ShieldCheck, ShieldOff, Siren } from '@/components/icons';
 import { usePoll } from '@/lib/usePoll';
+import LiveTracking, { type Tracking } from './LiveTracking';
 import { serviceLabel } from '@/lib/services';
 import { fmtSec, firstResponse, initials, isoDay, shortDate, typeLabel, type Alert } from '@/lib/clientData';
 
@@ -26,11 +27,15 @@ function Tile({ tone, label, value, sub }: { tone: 'white' | 'dark' | 'gold'; la
 export default function ClientGuardStatus() {
   const b = usePoll<Booking[]>('/bookings?limit=50&offset=0', 10000);
   const a = usePoll<Alert[]>('/alerts?limit=100&offset=0', 10000);
+  const t = usePoll<Tracking>('/tracking', 5000);
+  const live = <LiveTracking data={t.data} error={t.error} />;
   if (b.loading) return <section aria-label="Assigned guard" className="gf-panel p-6"><p className="text-sm text-muted-foreground">Checking...</p></section>;
 
   const onDuty = (b.data ?? []).filter((x) => ['in_progress', 'assigned'].includes(x.status) && x.guard);
   const main = findActive(b.data);
   if (!main || !main.guard) {
+    // A guard sent to an emergency shows here even without a booking.
+    if (t.data?.guards.length) return live;
     return (
       <section aria-label="Assigned guard" className="gf-panel p-6 md:mx-auto md:max-w-2xl md:p-10">
         <span className="grid h-12 w-12 place-items-center rounded-full bg-foreground/10 text-muted-foreground"><ShieldOff size={22} aria-hidden /></span>
@@ -52,12 +57,14 @@ export default function ClientGuardStatus() {
   const others = onDuty.filter((x) => x.id !== main.id);
 
   return (
+    <div className="space-y-6">
+    {live}
     <div className="space-y-6 lg:grid lg:grid-cols-5 lg:items-start lg:gap-6 lg:space-y-0">
       <PhotoPanel label="Assigned guard" src={IMG.guard.src} position={IMG.guard.position} className="p-5 lg:col-span-3 lg:p-8">
         <div className="flex items-center gap-4 lg:gap-6">
           <span className="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-primary text-2xl font-extrabold text-primary-foreground ring-4 ring-primary/25 lg:h-28 lg:w-28 lg:text-4xl">{initials(g.name)}</span>
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-2 rounded-full bg-positive/15 px-3 py-1 text-2xs font-bold text-positive"><i className="h-2 w-2 animate-pulse rounded-full bg-positive" />On duty at your site</p>
+            <p className="inline-flex items-center gap-2 rounded-full bg-positive/15 px-3 py-1 text-2xs font-bold text-positive"><i className="h-2 w-2 rounded-full bg-positive" />{main.status === 'in_progress' ? 'On duty at your site' : 'Assigned to you'}</p>
             <h1 className="mt-2 text-2xl font-extrabold leading-tight text-foreground lg:text-4xl">{g.name}</h1>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin size={14} aria-hidden />{main.siteName}{main.siteAddress ? `, ${main.siteAddress}` : ''}</p>
           </div>
@@ -101,6 +108,7 @@ export default function ClientGuardStatus() {
           </section>
         )}
       </div>
+    </div>
     </div>
   );
 }

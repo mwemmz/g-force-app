@@ -10,6 +10,7 @@ import { usePoll } from '@/lib/usePoll';
 import { turnOff } from '@/lib/push';
 import ClientTabBar from './ClientTabBar';
 import StaffTabBar from './StaffTabBar';
+import StaffAlarm from './StaffAlarm';
 import ThemeToggle from './ThemeToggle';
 import { useTheme } from '@/lib/theme';
 
@@ -132,6 +133,7 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
         {variant === 'admin'
           ? <div className="sticky top-0 z-20 hidden h-[72px] shrink-0 items-center justify-between gap-3 border-b border-chrome-border bg-chrome px-6 text-white md:flex"><p className="truncate text-lg font-bold">{items.find((i) => i.active)?.label ?? 'G-Force'}</p>{badge}</div>
           : badge && <div className="sticky top-0 z-20 hidden h-14 items-center justify-end border-b border-border bg-card px-6 md:flex">{badge}</div>}
+        {variant === 'admin' && !(pathname === '/admin-dashboard' && tab === 'overview') && <StaffAlarm />}
         {children}
       </div>
       {variant === 'admin' && <StaffTabBar items={items} onMore={() => setOpen(true)} moreBadge={(badges?.needsStaff ?? 0) + (badges?.notifications ?? 0)} />}

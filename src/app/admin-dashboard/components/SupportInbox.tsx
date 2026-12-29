@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { api, errorText, fmtDateTime } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
-import { ErrorNote } from '@/components/ui/Field';
+import { ErrorNote, inputCls } from '@/components/ui/Field';
 
 type Row = { id: string; status: string; dueAt: string | null; updatedAt: string; client: { name: string; type: string | null; company: string | null }; lastQuestion: string | null };
 type Thread = { id: string; status: string; dueAt: string | null; clientName: string; messages: { id: string; sender: string; body: string; createdAt: string }[] };
@@ -61,7 +61,7 @@ export default function SupportInbox() {
             </ol>
             <ErrorNote text={err} />
             <label className="sr-only" htmlFor="staff-reply">Your reply</label>
-            <textarea id="staff-reply" value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={2000} placeholder="Write your reply" className="mt-3 w-full resize-none rounded-lg border border-border bg-[#0b1426] px-3 py-2.5 text-sm text-foreground placeholder:text-foreground/40 focus:border-[#f4b400] focus:outline-none" />
+            <textarea id="staff-reply" value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={2000} placeholder="Write your reply" className={`${inputCls} mt-3 resize-none`} />
             <div className="mt-2 flex gap-2">
               <button disabled={busy || !text.trim()} onClick={() => reply(false)} className="h-11 rounded-lg bg-[#f4b400] px-5 text-sm font-extrabold text-[#05080f] disabled:opacity-50">Send reply</button>
               <button disabled={busy || !text.trim()} onClick={() => reply(true)} className="h-11 rounded-lg border border-border px-5 text-sm font-bold text-foreground disabled:opacity-50">Reply and close</button>

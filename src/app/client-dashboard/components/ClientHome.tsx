@@ -22,7 +22,7 @@ const STATUS: Record<string, string> = { requested: 'was requested', confirmed: 
 const when = (t: number) => { const d = new Date(t); const same = d.toDateString() === new Date().toDateString(); return same ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
 
 // Home: a map of your site and any alerts, who is guarding it, and a plain record of what has happened.
-export default function ClientHome({ name }: { name: string }) {
+export default function ClientHome({ name, controlPhone }: { name: string; controlPhone?: string }) {
   const b = usePoll<Booking[]>('/bookings?limit=50&offset=0', 10000);
   const a = usePoll<Alert[]>('/alerts?limit=100&offset=0', 10000);
   const bookings = b.data ?? [];
@@ -112,7 +112,7 @@ export default function ClientHome({ name }: { name: string }) {
             </ol>
           )}
         </section>
-        <div id="emergency-sos" className="scroll-mt-6"><ClientSOSButton /></div>
+        <div id="emergency-sos" className="scroll-mt-6"><ClientSOSButton phone={controlPhone} /></div>
       </div>
       </div>
     </div>

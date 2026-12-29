@@ -5,6 +5,7 @@ import { api, errorText, fmtDateTime, fmtDuration } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
 import Pill from '@/components/ui/Pill';
 import SituationBoard from './SituationBoard';
+import AlertMap from './AlertMap';
 import BookingRow, { type Booking, type Guard } from './BookingRow';
 import { ListPanel, ListRow, type BarTone } from '@/components/ui/ListPanel';
 import { requestCall } from '@/components/CallDock';
@@ -43,6 +44,7 @@ export default function OpsBoard({ canCancel, canManageStaff = false }: { canCan
   const recent = usePoll<Alert[]>('/alerts?limit=20&offset=0', 8000);
   const [err, setErr] = useState<string | null>(null);
   const [pick, setPick] = useState<Record<string, string>>({});
+  const [maps, setMaps] = useState<Record<string, boolean>>({});
   const guards = (gd.data ?? []).filter((g) => g.status === 'active');
   const k = ov.data?.kpis;
 
@@ -61,9 +63,12 @@ export default function OpsBoard({ canCancel, canManageStaff = false }: { canCan
 
   const alertRow = (a: Alert) => {
     const isOpen = OPEN.includes(a.status);
+    // The map is open by itself on the most urgent emergency; the others open with a tap.
+    const showMap = isOpen && (maps[a.id] ?? open[0]?.id === a.id);
     return (
       <ListRow key={a.id} tone={ALERT_TONE[a.status] ?? 'mute'} highlight={a.status === 'triggered'} aside={
         <>
+          {isOpen && <button className={btnGhost} aria-expanded={showMap} onClick={() => setMaps({ ...maps, [a.id]: !showMap })}>{showMap ? 'Hide map' : 'Map and route'}</button>}
           {isOpen && <button className={btnGhost} onClick={() => requestCall({ clientId: a.client.id, alertId: a.id })}>Call in app</button>}
           {a.status === 'triggered' && <button className={btnDanger} onClick={() => act(`/alerts/${a.id}/transition`, { action: 'acknowledge' })}>Acknowledge</button>}
           {a.status === 'acknowledged' && (
@@ -93,6 +98,7 @@ export default function OpsBoard({ canCancel, canManageStaff = false }: { canCan
           {isOpen && a.client.phone && <> · <a className="underline" href={`tel:${a.client.phone}`}>{a.client.phone}</a></>}
           {a.guard && <> · Guard: {a.guard.name}</>}
         </p>
+        {showMap && <AlertMap alertId={a.id} canDispatch={a.status === 'triggered' || a.status === 'acknowledged'} onDispatch={(guardId) => act(`/alerts/${a.id}/transition`, { action: 'dispatch', guardId })} />}
       </ListRow>
     );
   };
