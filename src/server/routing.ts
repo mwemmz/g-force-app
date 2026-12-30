@@ -24,7 +24,7 @@ async function fromService(a: Point, b: Point): Promise<Route | null> {
   const { orsKey, osrmUrl } = env.routing;
   if (!orsKey && !osrmUrl) return null;
   const url = orsKey
-    ? `https://api.openrouteservice.org/v2/directions/driving-car?start=${a.lng},${a.lat}&end=${b.lng},${b.lat}`
+    ? `https://api.heigit.org/openrouteservice/v2/directions/driving-car?start=${a.lng},${a.lat}&end=${b.lng},${b.lat}`
     : `${osrmUrl}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`;
   const res = await fetch(url, { headers: orsKey ? { Authorization: orsKey } : undefined, signal: AbortSignal.timeout(4000), cache: 'no-store' });
   if (!res.ok) throw new Error(`routing ${res.status}`);
