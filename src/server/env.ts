@@ -31,6 +31,9 @@ const schema = z.object({
   CONTROL_ROOM_LOCATION: z.string().regex(/^-?\d{1,2}(\.\d+)?,\s*-?\d{1,3}(\.\d+)?$/, 'use latitude,longitude').optional(), // where routes start when no guard position is known
   ORS_API_KEY: z.string().min(10).optional(), // openrouteservice.org key
   ROUTING_URL: z.string().url().optional(), // or an OSRM server, ideally your own
+  // Google Maps. The browser key draws the map (lock it to your web address); the server key asks for routes. Keep them separate.
+  GOOGLE_MAPS_BROWSER_KEY: z.preprocess((v) => v || undefined, z.string().min(10).optional()),
+  GOOGLE_MAPS_SERVER_KEY: z.preprocess((v) => v || undefined, z.string().min(10).optional()),
   SEED_DEMO: z.enum(['true', 'false']).optional(),
 });
 
@@ -74,7 +77,9 @@ export const env = {
     : null,
   controlRoomPhone: raw.CONTROL_ROOM_PHONE,
   controlRoomLocation: raw.CONTROL_ROOM_LOCATION ? ((v) => ({ lat: v[0], lng: v[1] }))(raw.CONTROL_ROOM_LOCATION.split(',').map(Number)) : null,
-  routing: { orsKey: isTest ? undefined : raw.ORS_API_KEY, osrmUrl: isTest ? undefined : raw.ROUTING_URL?.replace(/\/$/, '') },
+  mapsBrowserKey: raw.GOOGLE_MAPS_BROWSER_KEY ?? null,
+  // Google routes may only be shown on a Google map, so the server key is used only when the map key is there too.
+  routing: { googleKey: isTest || !raw.GOOGLE_MAPS_BROWSER_KEY ? undefined : raw.GOOGLE_MAPS_SERVER_KEY, orsKey: isTest ? undefined : raw.ORS_API_KEY, osrmUrl: isTest ? undefined : raw.ROUTING_URL?.replace(/\/$/, '') },
   calls: {
     stun: (raw.STUN_URLS ?? 'stun:stun.cloudflare.com:3478').split(',').map((s) => s.trim()).filter(Boolean),
     turn: (raw.TURN_URLS ?? '').split(',').map((s) => s.trim()).filter(Boolean),

@@ -15,7 +15,8 @@ type Data = {
   alert: { status: string; address: string | null; location: Point | null };
   guard: { name: string; phone: string; position: (Point & { at: string; live: boolean }) | null } | null;
   origin: { kind: 'assigned' | 'chosen' | 'nearest' | 'base'; name: string; position: Point } | null;
-  route: { points: [number, number][]; distanceM: number; durationS: number; approximate: boolean } | null;
+  route: { points: [number, number][]; distanceM: number; durationS: number; approximate: boolean; source?: 'google' } | null;
+  arrived: boolean;
   available: { id: string; name: string; position: Point | null; source: 'live' | 'checkin' | null; at: string | null; distanceM: number | null }[];
 };
 
@@ -31,7 +32,7 @@ export default function AlertMap({ alertId, canDispatch, onDispatch, tall = fals
   if (alert.location) pins.push({ id: 'alert', ...alert.location, label: 'Emergency', kind: 'alert' });
   if (origin) pins.push({ id: `from-${origin.kind}-${origin.name}`, ...origin.position, label: origin.name, kind: origin.kind === 'base' ? 'site' : 'guard' });
   if (!guard) available.slice(0, 8).forEach((g) => { if (g.position && g.name !== origin?.name) pins.push({ id: g.id, lat: g.position.lat, lng: g.position.lng, label: g.name, kind: 'spare' }); });
-  const lines: Line[] = route ? [{ points: route.points, dashed: route.approximate }] : [];
+  const lines: Line[] = route ? [{ points: route.points, dashed: route.approximate, google: route.source === 'google' }] : [];
 
   const fromText = !origin ? null
     : origin.kind === 'assigned' ? `Route for ${origin.name}${guard?.position?.live ? '' : ' (from their last known position)'}`
@@ -49,6 +50,7 @@ export default function AlertMap({ alertId, canDispatch, onDispatch, tall = fals
         </p>
       )}
       {!route && alert.location && <p className="text-xs text-foreground">No guard or control room position to route from. <a className="font-bold underline" target="_blank" rel="noopener noreferrer" href={directions(alert.location)}>Open directions</a></p>}
+      {data.arrived && <p className="text-sm font-bold text-foreground">The guard says they have arrived.</p>}
       {guard ? (
         <p className="text-xs text-foreground"><strong>{guard.name}</strong> ({guard.phone}): {!guard.position ? 'live location unavailable. Phone the guard.' : !guard.position.live ? `last seen ${fmtDateTime(guard.position.at)}.` : `sharing their location (${fmtDateTime(guard.position.at)}).`}</p>
       ) : (

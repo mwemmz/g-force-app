@@ -16,7 +16,7 @@ export type Tracking = {
   guards: {
     name: string; phone: string; reason: 'alert' | 'booking'; site: string | null; destination: Point | null;
     position: (Point & { at: string; live: boolean }) | null; hidden: 'not_started' | 'other_call' | 'no_signal' | null;
-    route: { points: [number, number][]; distanceM: number; durationS: number; approximate: boolean } | null;
+    route: { points: [number, number][]; distanceM: number; durationS: number; approximate: boolean; source?: 'google' } | null;
   }[];
 };
 const WHY = {
@@ -32,7 +32,7 @@ export default function LiveTracking({ data, error }: { data: Tracking | null; e
   data.guards.forEach((g, i) => {
     if (g.destination && !pins.some((p) => p.lat === g.destination!.lat && p.lng === g.destination!.lng)) pins.push({ id: `d${i}`, ...g.destination, label: g.reason === 'alert' ? 'You' : g.site ?? 'Your site', kind: g.reason === 'alert' ? 'alert' : 'site' });
     if (g.position) pins.push({ id: `g${i}`, lat: g.position.lat, lng: g.position.lng, label: g.name, kind: 'guard' });
-    if (g.route) lines.push({ points: g.route.points, dashed: g.route.approximate });
+    if (g.route) lines.push({ points: g.route.points, dashed: g.route.approximate, google: g.route.source === 'google' });
   });
   return (
     <section aria-label="Where your guard is" className="gf-panel overflow-hidden !p-0">

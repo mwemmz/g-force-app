@@ -19,15 +19,18 @@ export function middleware(req: NextRequest) {
 
   // A fresh nonce per request: only scripts we render carry it, so injected scripts do not run.
   const nonce = btoa(crypto.randomUUID());
+  // Google Maps needs its own hosts (and eval, per Google's CSP guide). None of this is allowed until a map key is set.
+  const google = !!process.env.GOOGLE_MAPS_BROWSER_KEY;
+  const gHosts = google ? ' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com' : '';
   const csp = [
     `default-src 'self'`,
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${isProd ? '' : " 'unsafe-eval'"}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${isProd && !google ? '' : " 'unsafe-eval'"}`,
     `worker-src 'self' blob:`,
-    `style-src 'self' 'unsafe-inline'`,
-    `img-src 'self' data: blob: https://tile.openstreetmap.org`,
-    `font-src 'self' data:`,
+    `style-src 'self' 'unsafe-inline'${google ? ' https://fonts.googleapis.com' : ''}`,
+    `img-src 'self' data: blob: https://tile.openstreetmap.org${gHosts}`,
+    `font-src 'self' data:${google ? ' https://fonts.gstatic.com' : ''}`,
     // huggingface.co and hf.co host the speech model that devices download once to write voice notes out as text.
-    `connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co${isProd ? '' : ' ws: wss:'}`,
+    `connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co${gHosts}${google ? ' data: blob:' : ''}${isProd ? '' : ' ws: wss:'}`,
     `object-src 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,
@@ -42,7 +45,8 @@ export function middleware(req: NextRequest) {
 
   res.headers.set('Content-Security-Policy', csp);
   res.headers.set('X-Content-Type-Options', 'nosniff');
-  res.headers.set('Referrer-Policy', 'no-referrer');
+  // Google checks a map key against the site's address, so with a key set the address (never the page path) is sent to it.
+  res.headers.set('Referrer-Policy', google ? 'strict-origin-when-cross-origin' : 'no-referrer');
   res.headers.set('X-Frame-Options', 'DENY');
   res.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
   res.headers.set('Cross-Origin-Resource-Policy', 'same-origin');

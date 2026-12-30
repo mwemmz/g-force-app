@@ -3,6 +3,7 @@ import { getDb } from '../db';
 import { env } from '../env';
 import { HttpError, forbidden, notFound } from '../http';
 import type { Session } from '../auth';
+import { audit } from '../audit';
 import { getRoute, metres, type Point, type Route } from '../routing';
 
 type Row = Record<string, any>;
@@ -29,11 +30,16 @@ const routeFor = async (pos: Position | null, to: Point | null): Promise<Route |
 
 // ---- Guard side ----
 
+async function hasArrived(alertId: string): Promise<boolean> {
+  const db = await getDb();
+  return (await db.q(`select 1 from audit_log where action = 'alert.arrived' and entity_id = $1 limit 1`, [alertId])).length > 0;
+}
+
 /** What the guard is on right now: an emergency they were sent to comes first, then a booking. */
 export async function guardJob(guardId: string) {
   const db = await getDb();
-  const a = (await db.q<Row>(`select address_text, lat, lng from alerts where assigned_guard_id = $1 and status = 'dispatched' order by dispatched_at desc limit 1`, [guardId]))[0];
-  if (a) return { kind: 'alert' as const, address: (a.address_text as string | null) ?? null, lat: a.lat ?? null, lng: a.lng ?? null };
+  const a = (await db.q<Row>(`select id, address_text, lat, lng from alerts where assigned_guard_id = $1 and status = 'dispatched' order by dispatched_at desc limit 1`, [guardId]))[0];
+  if (a) return { kind: 'alert' as const, id: a.id as string, arrived: await hasArrived(a.id as string), address: (a.address_text as string | null) ?? null, lat: a.lat ?? null, lng: a.lng ?? null };
   const b = (await db.q<Row>(`select b.site_name, b.site_address, b.site_lat, b.site_lng from booking_guards bg join bookings b on b.id = bg.booking_id
       where bg.guard_id = $1 and ${ACTIVE_BOOKING} order by (b.status = 'in_progress') desc, b.start_date limit 1`, [guardId]))[0];
   if (b) return { kind: 'booking' as const, address: `${b.site_name}, ${b.site_address}`, lat: b.site_lat ?? null, lng: b.site_lng ?? null };
@@ -61,6 +67,26 @@ export async function saveLocation(s: Session, p: { lat: number; lng: number; ac
     on conflict (guard_id) do update set lat = excluded.lat, lng = excluded.lng, accuracy_m = excluded.accuracy_m, at = now()`,
     [guardId, p.lat, p.lng, p.accuracy ?? null]);
   return { sharing: true };
+}
+
+/** The road from the guard to their own job. Both ends come from the database, never from the request. */
+export async function guardRoute(s: Session) {
+  const guardId = await ownGuard(s);
+  const job = await guardJob(guardId);
+  const to = job ? point(job.lat, job.lng) : null;
+  const position = job ? await positionOf(guardId) : null;
+  return { position, route: await routeFor(position, to) };
+}
+
+/** The guard says they have reached the emergency they were sent to. Saying it twice records it once. */
+export async function markArrived(s: Session, ip: string) {
+  const job = await guardJob(await ownGuard(s));
+  if (job?.kind !== 'alert') throw new HttpError(409, 'conflict', 'You are not on an emergency.');
+  if (!job.arrived) {
+    const db = await getDb();
+    await db.tx(async (q) => { await audit(q, { actor: { id: s.userId, role: s.role }, action: 'alert.arrived', entity: 'alert', entityId: job.id, ip }); });
+  }
+  return { arrived: true };
 }
 
 // ---- Client side ----
@@ -167,5 +193,6 @@ export async function alertTracking(alertId: string, fromGuardId?: string) {
     origin,
     route: origin && to ? await getRoute(origin.position, to) : null,
     available,
+    arrived: await hasArrived(alertId),
   };
 }
