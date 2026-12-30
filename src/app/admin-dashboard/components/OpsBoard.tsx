@@ -5,6 +5,7 @@ import { api, errorText, fmtDateTime, fmtDuration } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
 import Pill from '@/components/ui/Pill';
 import SituationBoard from './SituationBoard';
+import Link from 'next/link';
 import AlertMap from './AlertMap';
 import BookingRow, { type Booking, type Guard } from './BookingRow';
 import { ListPanel, ListRow, type BarTone } from '@/components/ui/ListPanel';
@@ -108,6 +109,7 @@ export default function OpsBoard({ canCancel, canManageStaff = false }: { canCan
       {k && <SituationBoard k={k} cover={cover} canManageStaff={canManageStaff} oldestUnansweredAt={open.filter((a) => a.status === 'triggered').map((a) => a.triggeredAt).sort()[0] ?? null} />}
       <ErrorNote text={err ?? ov.error} />
 
+      {open.length > 0 && <Link href="/admin-dashboard?tab=map" className={`${btnGhost} mx-3 inline-block md:mx-6`}>Open the live map and route</Link>}
       {/* Phones show this only when something is open, so the screen stays short. */}
       <ListPanel title={open.length ? 'Emergencies' : 'Latest emergencies'} label="Emergencies" href="/history-audit" className={open.length ? '' : 'hidden md:block'}
         empty={!ov.data ? 'Loading...' : !open.length && !closed.length ? 'No emergencies yet.' : null}>

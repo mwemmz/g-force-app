@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
 
-type Job = { kind: 'alert' | 'booking'; address: string | null } | null;
+type Job = { kind: 'alert' | 'booking'; address: string | null; lat?: number | null; lng?: number | null } | null;
 
 // While the guard has a job, their position goes to the control room every 10 seconds. A web page can only do this while it is open.
 export default function JobShare() {
@@ -39,6 +39,10 @@ export default function JobShare() {
     <section aria-label="Your job" aria-live="polite" className="space-y-3 rounded-2xl border-2 border-[#f4b400] p-5 text-center">
       <p className="font-display text-2xl font-extrabold text-white">{job.kind === 'alert' ? 'Emergency: go now' : 'Your job'}</p>
       <p className="text-xl text-white">{job.address ?? 'Ask the control room for the address.'}</p>
+      {job.lat != null && job.lng != null && (
+        <a className="block rounded-xl bg-[#f4b400] px-4 py-4 text-xl font-extrabold text-[#05080f]" target="_blank" rel="noopener noreferrer"
+          href={`https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${job.lat},${job.lng}`}>Show me the way</a>
+      )}
       {state === 'on' && <p className="text-lg font-bold text-[#7ee2a8]">Your location is being shared. Keep this screen open.</p>}
       {state === 'starting' && <p className="text-lg text-white/80">Finding your location. If your phone asks, tap Allow.</p>}
       {state === 'no_location' && <p className="text-lg font-bold text-[#ffb3ae]">Location is off. Turn it on for this site in your phone settings, then open this page again.</p>}

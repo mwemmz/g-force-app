@@ -75,3 +75,7 @@ Then hPanel -> Advanced -> Cron Jobs -> Custom, schedule `* * * * *`, command (u
 
 ## Backups
 Download a database backup from hPanel after the first set-up and test that it restores. Recordings and ID documents are inside the database, so it grows with use.
+
+## Map routes
+
+Set `ORS_API_KEY` (free at openrouteservice.org) for road routes; without it the map draws a straight dashed line and says it is a guess. Set `CONTROL_ROOM_LOCATION` as `latitude,longitude` so there is still a route when no guard position is known.
