@@ -9,7 +9,7 @@ import {
   Moon as PhMoon, MicrophoneSlash, ChatText, ChatCircle, List, CircleNotch, SquaresFour, House, Heartbeat, Flame as PhFlame, DownloadSimple,
   Copy as PhCopy, CaretDoubleRight, CaretDoubleLeft, CaretLeft, CheckCircle, Check as PhCheck, CalendarPlus as PhCalendarPlus, CalendarDots,
   Bell as PhBell, Pulse, Star as PhStar, MapPinLine, Gear, Buildings, MagnifyingGlass, PushPin, ChatsCircle, ArrowLeft as PhArrowLeft,
-  Camera as PhCamera, FileText as PhFileText,
+  Camera as PhCamera, FileText as PhFileText, MapTrifold,
 } from '@phosphor-icons/react';
 import type { IconProps, IconWeight } from '@phosphor-icons/react';
 
@@ -36,4 +36,5 @@ export const Trash2 = make(Trash), Copy = make(PhCopy), Download = make(Download
 export const Sun = make(PhSun), Moon = make(PhMoon);
 export const Star = make(PhStar), MapPinned = make(MapPinLine), Settings = make(Gear), Building2 = make(Buildings), Search = make(MagnifyingGlass, 'bold');
 export const Pin = make(PushPin), Messages = make(ChatsCircle), ArrowLeft = make(PhArrowLeft, 'bold');
+export const MapView = make(MapTrifold);
 export const Camera = make(PhCamera), FileText = make(PhFileText);

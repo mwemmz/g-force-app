@@ -53,3 +53,7 @@ The free web service sleeps after 15 minutes without traffic and takes about a m
 
 ## Not live yet
 SMS escalation (provider not chosen), custom domain, data residency in Zambia.
+
+## Map routes
+
+Set `ORS_API_KEY` (free at openrouteservice.org) for road routes; without it the map draws a straight dashed line and says it is a guess. Set `CONTROL_ROOM_LOCATION` as `latitude,longitude` so there is still a route when no guard position is known.

@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Activity, Bell, Building2, CalendarCheck, ChevronsLeft, ChevronsRight, ClipboardList, Home, LayoutDashboard, LogOut, Menu, MessageCircle, Messages, MapPinned, Mic, Settings, Shield, Star, UserRound, Users, X } from '@/components/icons';
+import { Activity, Bell, Building2, CalendarCheck, ChevronsLeft, ChevronsRight, ClipboardList, Home, LayoutDashboard, LogOut, Menu, MessageCircle, Messages, MapPinned, MapView, Mic, Settings, Shield, Star, UserRound, Users, X } from '@/components/icons';
 import { api } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
 import { turnOff } from '@/lib/push';
@@ -28,7 +28,7 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
   const groups = usePoll<{ unread: number }[]>(variant === 'client' ? '/chat/groups' : null, 20000).data;
   const unread = groups?.reduce((n, g) => n + g.unread, 0) ?? 0;
   const ctype = sp.get('type');
-  const badges = usePoll<{ pendingBookings: number; needsStaff: number; notifications: number }>(variant === 'admin' ? '/ops/badges' : null, 15000).data;
+  const badges = usePoll<{ openAlerts: number; pendingBookings: number; needsStaff: number; notifications: number }>(variant === 'admin' ? '/ops/badges' : null, 15000).data;
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -62,6 +62,7 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
     { id: 'c-all', label: 'All Clients', icon: Users, href: '/admin-dashboard?tab=clients', active: tab === 'clients' && !ctype, group: 'Clients' },
     { id: 'messages', label: 'Client groups', icon: Messages, href: '/admin-dashboard?tab=messages', active: tab === 'messages', group: 'Communication' },
     { id: 'support', label: 'Client questions', icon: MessageCircle, href: '/admin-dashboard?tab=support', active: tab === 'support', group: 'Communication', badge: badges?.needsStaff },
+    { id: 'map', label: 'Live map', icon: MapView, href: '/admin-dashboard?tab=map', active: tab === 'map', group: 'Operations', badge: badges?.openAlerts },
     { id: 'bookings', label: 'Bookings', icon: CalendarCheck, href: '/admin-dashboard?tab=bookings', active: tab === 'bookings', group: 'Operations', badge: badges?.pendingBookings },
     { id: 'checkins', label: 'Guard Check-ins', icon: MapPinned, href: '/admin-dashboard?tab=checkins', active: tab === 'checkins', group: 'Operations' },
     { id: 'ratings', label: 'Ratings & Feedback', icon: Star, href: '/admin-dashboard?tab=ratings', active: tab === 'ratings', group: 'Operations' },
@@ -133,7 +134,7 @@ export default function AppShell({ variant, name, role, subtitle, badge, hideTab
         {variant === 'admin'
           ? <div className="sticky top-0 z-20 hidden h-[72px] shrink-0 items-center justify-between gap-3 border-b border-chrome-border bg-chrome px-6 text-white md:flex"><p className="truncate text-lg font-bold">{items.find((i) => i.active)?.label ?? 'G-Force'}</p>{badge}</div>
           : badge && <div className="sticky top-0 z-20 hidden h-14 items-center justify-end border-b border-border bg-card px-6 md:flex">{badge}</div>}
-        {variant === 'admin' && !(pathname === '/admin-dashboard' && tab === 'overview') && <StaffAlarm />}
+        {variant === 'admin' && !(pathname === '/admin-dashboard' && (tab === 'overview' || tab === 'map')) && <StaffAlarm />}
         {children}
       </div>
       {variant === 'admin' && <StaffTabBar items={items} onMore={() => setOpen(true)} moreBadge={(badges?.needsStaff ?? 0) + (badges?.notifications ?? 0)} />}

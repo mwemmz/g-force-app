@@ -28,6 +28,7 @@ const schema = z.object({
   RECORDING_RETENTION_DAYS: z.coerce.number().int().min(7).max(3650).default(90),
   CONTROL_ROOM_PHONE: z.string().max(30).optional(),
   // Road routes on the maps. Off unless one of these is set; without them the map shows a straight line.
+  CONTROL_ROOM_LOCATION: z.string().regex(/^-?\d{1,2}(\.\d+)?,\s*-?\d{1,3}(\.\d+)?$/, 'use latitude,longitude').optional(), // where routes start when no guard position is known
   ORS_API_KEY: z.string().min(10).optional(), // openrouteservice.org key
   ROUTING_URL: z.string().url().optional(), // or an OSRM server, ideally your own
   SEED_DEMO: z.enum(['true', 'false']).optional(),
@@ -72,6 +73,7 @@ export const env = {
     ? { baseUrl: raw.LLM_BASE_URL ?? 'https://api.x.ai/v1', key: raw.LLM_API_KEY, model: raw.LLM_MODEL }
     : null,
   controlRoomPhone: raw.CONTROL_ROOM_PHONE,
+  controlRoomLocation: raw.CONTROL_ROOM_LOCATION ? ((v) => ({ lat: v[0], lng: v[1] }))(raw.CONTROL_ROOM_LOCATION.split(',').map(Number)) : null,
   routing: { orsKey: isTest ? undefined : raw.ORS_API_KEY, osrmUrl: isTest ? undefined : raw.ROUTING_URL?.replace(/\/$/, '') },
   calls: {
     stun: (raw.STUN_URLS ?? 'stun:stun.cloudflare.com:3478').split(',').map((s) => s.trim()).filter(Boolean),

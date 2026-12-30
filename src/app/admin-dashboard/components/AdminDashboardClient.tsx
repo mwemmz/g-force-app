@@ -13,6 +13,7 @@ import CheckinsPanel from './CheckinsPanel';
 import RatingsPanel from './RatingsPanel';
 import MessagesPanel from './MessagesPanel';
 import NotificationsPanel from './NotificationsPanel';
+import LiveMap from './LiveMap';
 import SettingsPanel from './SettingsPanel';
 import StaffBand from '@/components/StaffBand';
 import CallDock from '@/components/CallDock';
@@ -33,6 +34,7 @@ export default function AdminDashboardClient({ role, canWriteGuards, canCancel }
     bookings: ['Bookings', 'Confirm requests, assign a guard, then start and finish the job'],
     checkins: ['Guard check-ins', 'Who is at their post right now'],
     ratings: ['Ratings and feedback', 'How clients rate our guards'],
+    map: ['Live map', 'Emergencies, the route to each one, and where your guards are'],
     notifications: ['Notifications', 'What needs your attention'],
     settings: ['Settings', 'Your account and system set-up'],
   };
@@ -45,6 +47,7 @@ export default function AdminDashboardClient({ role, canWriteGuards, canCancel }
     : tab === 'messages' ? <MessagesPanel canManage={role === 'admin' || role === 'supervisor'} />
     : tab === 'bookings' ? <BookingsPanel canCancel={canCancel} />
     : tab === 'checkins' ? <CheckinsPanel />
+    : tab === 'map' ? <LiveMap />
     : tab === 'ratings' ? <RatingsPanel />
     : tab === 'notifications' ? <NotificationsPanel />
     : tab === 'settings' ? <SettingsPanel />

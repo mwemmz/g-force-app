@@ -109,3 +109,43 @@ describe('who can see where a guard is', () => {
     expect((await get('', 'tracking')).status).toBe(401);
   });
 });
+
+describe('the control-room map and the route to an emergency', () => {
+  const look = async (id: string, from?: string) => call((await R('tracking/alert/[id]')).GET, req('GET', `/api/x${from ? `?from=${from}` : ''}`, { cookie: cookies.top }), { id });
+  const raise = async () => (await post(cookies.tb, 'alerts', { type: 'panic', lat: -15.42, lng: 28.33 })).body.data.id as string;
+  const resolve = (id: string) => post(cookies.top, 'alerts/[id]/transition', { action: 'false_alarm' }, { id });
+
+  it('draws a route before anyone is dispatched: nearest free guard, or the one the operator picks', async () => {
+    const db = await getDb();
+    await db.q(`insert into guard_checkins (guard_id, user_id, kind, lat, lng) select $1, id, 'in', -15.421, 28.331 from users where email = 'tg0@test.example'`, [guards[0]]);
+    await db.q(`insert into guard_checkins (guard_id, user_id, kind, lat, lng) select $1, id, 'in', -15.50, 28.40 from users where email = 'tg1@test.example'`, [guards[1]]);
+    const id = await raise();
+    const first = (await look(id)).body.data;
+    expect(first.origin).toMatchObject({ kind: 'nearest', name: 'Track Guard 0' });
+    expect(first.route.points[0]).toEqual([-15.421, 28.331]);
+    expect(first.route.points.at(-1)).toEqual([-15.42, 28.33]);
+    expect((await look(id, guards[1])).body.data.origin).toMatchObject({ kind: 'chosen', name: 'Track Guard 1' });
+    expect((await look(id, 'not-a-uuid')).status).toBe(400);
+    await post(cookies.top, 'alerts/[id]/transition', { action: 'acknowledge' }, { id });
+    await post(cookies.top, 'alerts/[id]/transition', { action: 'dispatch', guardId: guards[1] }, { id });
+    expect((await look(id, guards[0])).body.data.origin).toMatchObject({ kind: 'assigned', name: 'Track Guard 1' });
+    await post(cookies.top, 'alerts/[id]/transition', { action: 'resolve' }, { id });
+    const closed = (await look(id)).body.data;
+    expect(closed.route).toBeNull();
+    expect(closed.available).toHaveLength(0);
+  });
+  it('gives the fleet to staff only', async () => {
+    const fleet = (await get(cookies.top, 'tracking/fleet')).body.data;
+    expect(fleet.guards.find((g: any) => g.id === guards[0])).toMatchObject({ source: 'checkin', position: { lat: -15.421, lng: 28.331 } });
+    expect((await get(cookies.ta, 'tracking/fleet')).status).toBe(403);
+    expect((await get(cookies.tg0, 'tracking/fleet')).status).toBe(403);
+    expect((await get('', 'tracking/fleet')).status).toBe(401);
+  });
+  it('has no route when the client sent no location', async () => {
+    const id = (await post(cookies.ta, 'alerts', { type: 'panic' })).body.data.id;
+    const d = (await look(id)).body.data;
+    expect(d.route).toBeNull();
+    expect(d.origin).toBeNull();
+    await resolve(id);
+  });
+});

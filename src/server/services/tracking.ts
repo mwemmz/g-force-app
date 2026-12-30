@@ -1,5 +1,6 @@
 import 'server-only';
 import { getDb } from '../db';
+import { env } from '../env';
 import { HttpError, forbidden, notFound } from '../http';
 import type { Session } from '../auth';
 import { getRoute, metres, type Point, type Route } from '../routing';
@@ -104,7 +105,37 @@ export async function clientTracking(s: Session) {
 
 // ---- Control room ----
 
-export async function alertTracking(alertId: string) {
+type GuardRow = { id: string; name: string; position: Point | null; source: 'live' | 'checkin' | null; at: string | null; busy: boolean };
+
+/** Every active guard with their last known position: live while on a job, otherwise their last check-in of the past 12 hours. */
+async function roster(): Promise<GuardRow[]> {
+  const db = await getDb();
+  const rows = await db.q<Row>(`select g.id, g.full_name, l.lat as live_lat, l.lng as live_lng, l.at as live_at, c.lat as in_lat, c.lng as in_lng, c.at as in_at,
+        exists (select 1 from alerts x where x.assigned_guard_id = g.id and x.status = 'dispatched') as busy
+      from guards g
+      left join guard_locations l on l.guard_id = g.id and l.at > now() - ($1 || ' seconds')::interval
+      left join lateral (select lat, lng, at from guard_checkins where guard_id = g.id and lat is not null and at > now() - interval '12 hours' order by at desc limit 1) c on true
+     where g.status = 'active' order by g.full_name limit 200`, [String(LOST_SECONDS)]);
+  return rows.map((r) => {
+    const live = point(r.live_lat, r.live_lng);
+    const p = live ?? point(r.in_lat, r.in_lng);
+    return { id: r.id, name: r.full_name, position: p, source: live ? 'live' : p ? 'checkin' : null, at: live ? r.live_at : p ? r.in_at : null, busy: !!r.busy };
+  });
+}
+
+/** The whole picture for the map screen: where every guard is and where the control room is. */
+export async function fleetMap() {
+  return { base: env.controlRoomLocation, guards: await roster() };
+}
+
+/** Where the drawn route starts. */
+export type Origin = { kind: 'assigned' | 'chosen' | 'nearest' | 'base'; name: string; position: Point };
+
+/**
+ * One emergency, with a road route to it from the moment it arrives. The route starts at the guard sent to it;
+ * before anyone is sent, at the nearest free guard (or the one the operator picks); with no guard position at all, at the control room.
+ */
+export async function alertTracking(alertId: string, fromGuardId?: string) {
   const db = await getDb();
   const a = (await db.q<Row>(`select a.id, a.status, a.address_text, a.lat, a.lng, a.assigned_guard_id, g.full_name as guard_name, g.phone as guard_phone
       from alerts a left join guards g on g.id = a.assigned_guard_id where a.id = $1`, [alertId]))[0];
@@ -113,22 +144,28 @@ export async function alertTracking(alertId: string) {
   const open = ['triggered', 'acknowledged', 'dispatched'].includes(a.status);
   const position = open && a.assigned_guard_id ? await positionOf(a.assigned_guard_id) : null;
 
-  // Available: active guards who are not already on an emergency. Position: live if they are on a job, otherwise their last check-in today.
-  const rows = !open ? [] : await db.q<Row>(`select g.id, g.full_name, l.lat as live_lat, l.lng as live_lng, l.at as live_at, c.lat as in_lat, c.lng as in_lng, c.at as in_at
-      from guards g
-      left join guard_locations l on l.guard_id = g.id and l.at > now() - ($1 || ' seconds')::interval
-      left join lateral (select lat, lng, at from guard_checkins where guard_id = g.id and lat is not null and at > now() - interval '12 hours' order by at desc limit 1) c on true
-     where g.status = 'active' and not exists (select 1 from alerts x where x.assigned_guard_id = g.id and x.status = 'dispatched')
-     order by g.full_name limit 100`, [String(LOST_SECONDS)]);
-  const available = rows.map((r) => {
-    const live = point(r.live_lat, r.live_lng);
-    const p = live ?? point(r.in_lat, r.in_lng);
-    return { id: r.id as string, name: r.full_name as string, position: p, source: live ? ('live' as const) : p ? ('checkin' as const) : null, at: (live ? r.live_at : p ? r.in_at : null) as string | null, distanceM: p && to ? Math.round(metres(p, to)) : null };
-  }).sort((x, y) => (x.distanceM ?? Infinity) - (y.distanceM ?? Infinity));
+  const all = open ? await roster() : [];
+  const available = all.filter((g) => !g.busy).map(({ busy, ...g }) => ({ ...g, distanceM: g.position && to ? Math.round(metres(g.position, to)) : null }))
+    .sort((x, y) => (x.distanceM ?? Infinity) - (y.distanceM ?? Infinity));
+
+  let origin: Origin | null = null;
+  if (open && to) {
+    if (a.assigned_guard_id) {
+      const last = position ?? all.find((g) => g.id === a.assigned_guard_id)?.position;
+      if (last) origin = { kind: 'assigned', name: a.guard_name, position: { lat: last.lat, lng: last.lng } };
+    } else {
+      const chosen = available.find((g) => g.id === fromGuardId && g.position);
+      const g = chosen ?? available.find((x) => x.position);
+      if (g?.position) origin = { kind: chosen ? 'chosen' : 'nearest', name: g.name, position: g.position };
+    }
+    if (!origin && env.controlRoomLocation) origin = { kind: 'base', name: 'Control room', position: env.controlRoomLocation };
+  }
 
   return {
     alert: { status: a.status as string, address: a.address_text as string | null, location: to },
-    guard: a.assigned_guard_id ? { name: a.guard_name as string, phone: a.guard_phone as string, position, route: await routeFor(position, to) } : null,
+    guard: a.assigned_guard_id ? { name: a.guard_name as string, phone: a.guard_phone as string, position } : null,
+    origin,
+    route: origin && to ? await getRoute(origin.position, to) : null,
     available,
   };
 }

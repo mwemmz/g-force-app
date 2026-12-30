@@ -5,7 +5,7 @@ import type { TabItem } from './ClientTabBar';
 
 /** Phone navigation for the control room: the four places used most, with everything else under More. */
 export default function StaffTabBar({ items, onMore, moreBadge }: { items: TabItem[]; onMore: () => void; moreBadge?: number }) {
-  const main: [string, string][] = [['ops', 'Home'], ['bookings', 'Bookings'], ['messages', 'Groups'], ['c-all', 'Clients']];
+  const main: [string, string][] = [['ops', 'Home'], ['map', 'Map'], ['bookings', 'Bookings'], ['c-all', 'Clients']];
   const tabs = main.map(([id, short]) => ({ ...items.find((i) => i.id === id)!, label: short }));
   const inMain = tabs.some((t) => t.active);
   const cell = 'relative flex h-14 w-full flex-col items-center justify-center gap-0.5 text-2xs font-bold';
