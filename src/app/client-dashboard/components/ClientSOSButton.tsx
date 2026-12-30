@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Check, Flame, HeartPulse, Phone, ShieldAlert } from '@/components/icons';
 import { ApiError, errorText, fmtDateTime } from '@/lib/api';
-import { sendSos, type SentAlert } from '@/lib/sendSos';
+import { addLocation, sendSos, type SentAlert } from '@/lib/sendSos';
 import { dial } from '@/lib/dial';
 import { usePoll } from '@/lib/usePoll';
 import { requestCall } from '@/components/CallDock';
@@ -38,6 +38,7 @@ export default function ClientSOSButton({ phone, startAsking = false }: { phone?
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState<{ text: string; signedOut: boolean } | null>(null);
   const [sent, setSent] = useState<SentAlert | null>(null);
+  const [locating, setLocating] = useState(false);
   const listed = data?.find((a) => OPEN.includes(a.status));
   // The reply to sending shows at once; after that the list is the truth, including when the control room closes it.
   const open: Alert | SentAlert | null = listed ?? (sent && !data?.some((a) => a.id === sent.id) ? sent : null);
@@ -45,11 +46,21 @@ export default function ClientSOSButton({ phone, startAsking = false }: { phone?
 
   async function send() {
     setSending(true); setFailed(null); setAsking(false);
-    try { setSent(await sendSos(type)); void reload(); }
+    try {
+      const a = await sendSos(type);
+      setSent(a); void reload();
+      if (a.lat === null) void locate(a.id);
+    }
     catch (e) {
       const signedOut = e instanceof ApiError && e.status === 401;
       setFailed({ signedOut, text: signedOut ? 'You have been signed out.' : errorText(e) });
     } finally { setSending(false); }
+  }
+
+  async function locate(id: string) {
+    setLocating(true);
+    if (await addLocation(id)) { setSent((s) => (s && s.id === id ? { ...s, lat: 0 } : s)); await reload(); }
+    setLocating(false);
   }
 
   const callNumber = phone ? (
@@ -73,7 +84,8 @@ export default function ClientSOSButton({ phone, startAsking = false }: { phone?
         <div role="status" className="rounded-xl border border-danger/40 bg-danger/10 p-4">
           <Steps at={2} done={open.status === 'dispatched' ? 2 : 1} />
           <p className="mt-3 text-sm font-bold text-foreground">{open.status === 'triggered' ? 'Waiting for an operator to answer.' : open.status === 'acknowledged' ? 'An operator has seen your alert and is arranging help.' : `${open.guard?.name ?? 'A guard'} has been assigned to you.`}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Raised {fmtDateTime(open.triggeredAt)}. {open.lat === null ? 'Your location was not sent: tell the control room where you are.' : 'Your location was sent.'}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Raised {fmtDateTime(open.triggeredAt)}. {open.lat !== null ? 'Your location was sent.' : locating ? 'Finding your location. Allow it if your phone asks, and tell the control room where you are.' : 'Your location was not sent: tell the control room where you are.'}</p>
+          {open.lat === null && !locating && <button onClick={() => void locate(open.id)} className={`${big} mt-3 border border-foreground/25 text-foreground`}>Send my location</button>}
           {open.status === 'dispatched' && <a href="/client-dashboard/assigned-guard" className="mt-2 inline-block text-sm font-bold text-foreground underline underline-offset-4">See your guard on the map</a>}
         </div>
       ) : failed ? (

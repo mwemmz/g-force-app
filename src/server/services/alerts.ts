@@ -57,6 +57,24 @@ export async function createAlert(s: Session, a: { type: string; addressText?: s
   });
 }
 
+/**
+ * Adds a location to your own open alert that was sent without one. It is found by owner as well as id, so nobody can
+ * place another person's alert, and it is only written while empty, so a position already on file is never moved.
+ */
+export async function addAlertLocation(s: Session, id: string, p: { lat: number; lng: number }, ip: string) {
+  const db = await getDb();
+  return db.tx(async (q) => {
+    const upd = await q(`update alerts set lat = $3, lng = $4 where id = $1 and client_id = $2 and lat is null
+        and status in ('triggered','acknowledged','dispatched')`, [id, s.userId, p.lat, p.lng]);
+    if (!upd.length) {
+      if (!(await q('select 1 from alerts where id = $1 and client_id = $2', [id, s.userId])).length) throw notFound();
+      return { saved: false };
+    }
+    await audit(q, { actor: { id: s.userId, role: s.role }, action: 'alert.located', entity: 'alert', entityId: id, ip });
+    return { saved: true };
+  });
+}
+
 export async function listAlerts(s: Session, o: { limit: number; offset: number; status?: string }) {
   const db = await getDb();
   const staff = can(s.role, 'alert:read_all');

@@ -41,8 +41,8 @@ export default function AlertMap({ alertId, canDispatch, onDispatch, tall = fals
   return (
     <div className="mt-2 space-y-2">
       {error && <p role="alert" className="text-xs font-bold text-danger">Connection lost. The positions shown may be old.</p>}
-      {!alert.location && <p className="rounded-lg border border-border bg-muted px-3 py-2 text-xs font-bold text-foreground">The client&rsquo;s location is not available, so there is no route. {alert.address ? `Address on file: ${alert.address}.` : ''} Call them to confirm where they are.</p>}
-      {pins.length > 0 && <div className={`relative overflow-hidden rounded-lg border border-border ${tall ? 'h-[55dvh] min-h-72' : 'h-64'}`}><SiteMap label="Map of the emergency, the route to it and guards" pins={pins} lines={lines} className="absolute inset-0" /></div>}
+      {!alert.location && <p className="rounded-lg border border-border bg-muted px-3 py-2 text-xs font-bold text-foreground">The client&rsquo;s location is not available, so there is no route. {alert.address ? `Address on file: ${alert.address}.` : ''} Call them to confirm where they are. It appears on the map if their phone sends it.</p>}
+      <div className={`relative overflow-hidden rounded-lg border border-border ${tall ? 'h-[55dvh] min-h-72' : 'h-64'}`}><SiteMap label="Map of the emergency, the route to it and guards" pins={pins} lines={lines} className="absolute inset-0" /></div>
       {route && fromText && (
         <p className="rounded-lg border border-border bg-muted px-3 py-2 text-sm text-foreground"><strong>{fromText}.</strong> {etaText(route)}.{' '}
           {alert.location && <a className="font-bold underline" target="_blank" rel="noopener noreferrer" href={directions(alert.location, origin?.position)}>Open turn-by-turn directions</a>}
