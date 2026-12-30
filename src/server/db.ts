@@ -68,11 +68,18 @@ async function connect(): Promise<Db> {
 
 /** Applies pending migrations. Used automatically for the embedded dev database, and by `npm run db:migrate`. */
 export async function migrate(db: Db): Promise<void> {
-  await db.q('create table if not exists schema_migrations (id text primary key, applied_at timestamptz not null default now())');
+  // The same lock guards creating this table, so two processes starting on an empty database do not collide.
+  await db.tx(async (q) => {
+    await q('select pg_advisory_xact_lock(727001)');
+    await q('create table if not exists schema_migrations (id text primary key, applied_at timestamptz not null default now())');
+  });
   for (const m of MIGRATIONS) {
     const done = await db.q('select 1 from schema_migrations where id = $1', [m.id]);
     if (done.length) continue;
     await db.tx(async (q) => {
+      // Two server processes can start at once: only one applies each migration, the other waits and skips it.
+      await q('select pg_advisory_xact_lock(727001)');
+      if ((await q('select 1 from schema_migrations where id = $1', [m.id])).length) return;
       for (const stmt of m.statements) await q(stmt);
       await q('insert into schema_migrations (id) values ($1)', [m.id]);
     });
