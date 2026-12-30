@@ -24,7 +24,7 @@ type Overview = {
 
 const TYPE_LABEL: Record<string, string> = { panic: 'Panic', intruder: 'Intruder', fire: 'Fire', medical: 'Medical', other: 'Other', backup: 'Guard needs backup' };
 const ACTION_TEXT: Record<string, string> = {
-  'alert.triggered': 'Emergency raised', 'alert.acknowledge': 'Emergency acknowledged', 'alert.dispatch': 'Guard dispatched', 'alert.resolve': 'Emergency resolved',
+  'alert.triggered': 'Emergency raised', 'alert.located': 'Location received', 'alert.acknowledge': 'Emergency acknowledged', 'alert.dispatch': 'Guard dispatched', 'alert.resolve': 'Emergency resolved',
   'alert.false_alarm': 'Marked false alarm', 'alert.escalated': 'Escalated to on-call supervisor', 'booking.created': 'Booking requested', 'booking.confirm': 'Booking confirmed',
   'booking.assign': 'Guard assigned to booking', 'booking.start': 'Booking started', 'booking.complete': 'Booking completed', 'booking.cancel': 'Booking cancelled',
   'guard.created': 'Guard added', 'guard.updated': 'Guard updated',

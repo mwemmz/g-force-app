@@ -100,6 +100,11 @@ export const alertCreateBody = z
   .strict()
   .refine((b) => (b.lat === undefined) === (b.lng === undefined), 'Send both coordinates or neither');
 
+export const alertLocationBody = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+}).strict();
+
 export const alertTransitionBody = z
   .object({
     action: z.enum(['acknowledge', 'dispatch', 'resolve', 'false_alarm']),
