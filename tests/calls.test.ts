@@ -19,7 +19,7 @@ beforeAll(async () => {
   const db = await getDb();
   // Client A has an open emergency; client B has nothing; client C has a live booking.
   await db.q(`insert into alerts (client_id, type) values ($1,'panic')`, [id.a]);
-  await db.q(`insert into bookings (client_id, services, site_name, site_address, start_date, end_date, guards_requested, status) values ($1, '{patrol}', 'Site C', '1 Road, Lusaka', '2027-01-01', '2027-02-01', 1, 'in_progress')`, [id.c]);
+  await db.q(`insert into bookings (client_id, services, site_name, site_address, start_date, end_date, guards_requested, status) values ($1, '["patrol"]', 'Site C', '1 Road, Lusaka', '2027-01-01', '2027-02-01', 1, 'in_progress')`, [id.c]);
 });
 
 describe('voice calls: set-up and access', () => {
@@ -113,7 +113,7 @@ describe('voice calls: staff calling out and expiry', () => {
   });
   it('unanswered calls become missed, and silent active calls end', async () => {
     const db = await getDb();
-    await db.q(`update calls set created_at = now() - interval '2 minutes' where status = 'ringing'`);
+    await db.q(`update calls set created_at = now(6) - interval 2 minute where status = 'ringing'`);
     const q = await call((await R('calls')).GET, X('b', 'GET', '/api/calls'));
     expect(q.body.data.calls).toEqual([]);
     expect((await db.q<{ status: string }>(`select status from calls where client_id = $1 order by created_at desc limit 1`, [id.b]))[0].status).toBe('missed');

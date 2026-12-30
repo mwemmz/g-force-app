@@ -31,28 +31,30 @@ export async function incidents(from?: string, to?: string) {
   return db.q<Row>(
     `select a.id, a.type, a.status, a.triggered_at, a.acknowledged_at, a.dispatched_at, a.resolved_at, a.escalated_at,
             u.full_name as client_name, g.full_name as guard_name,
-            extract(epoch from (a.acknowledged_at - a.triggered_at))::int as ack_seconds,
-            extract(epoch from (a.resolved_at - a.triggered_at))::int as resolve_seconds
+            cast(round(timestampdiff(microsecond, a.triggered_at, a.acknowledged_at) / 1000000) as signed) as ack_seconds,
+            cast(round(timestampdiff(microsecond, a.triggered_at, a.resolved_at) / 1000000) as signed) as resolve_seconds
        from alerts a join users u on u.id = a.client_id left join guards g on g.id = a.assigned_guard_id
-      where a.triggered_at >= $1::date and a.triggered_at < ($2::date + 1) order by a.triggered_at desc limit 5000`, [start, end]);
+      where a.triggered_at >= $1 and a.triggered_at < date_add($2, interval 1 day) order by a.triggered_at desc limit 5000`, [start, end]);
 }
 
 export async function summary(from?: string, to?: string) {
   const { start, end } = range(from, to);
   const db = await getDb();
-  const [alertsByType, alertStats, bookingsByStatus, bookingsPerDay] = await Promise.all([
-    db.q<Row>(`select type, count(*)::int as n from alerts where triggered_at >= $1::date and triggered_at < ($2::date + 1) group by type order by n desc`, [start, end]),
-    db.q<Row>(`select count(*)::int as total,
-        coalesce(round(avg(extract(epoch from (acknowledged_at - triggered_at))))::int, 0) as avg_ack,
-        coalesce(round(percentile_cont(0.9) within group (order by extract(epoch from (acknowledged_at - triggered_at))))::int, 0) as p90_ack,
-        coalesce(round(avg(extract(epoch from (resolved_at - triggered_at))))::int, 0) as avg_resolve,
-        count(*) filter (where escalated_at is not null)::int as escalated,
-        count(*) filter (where status = 'false_alarm')::int as false_alarms
-       from alerts where triggered_at >= $1::date and triggered_at < ($2::date + 1)`, [start, end]),
-    db.q<Row>(`select status, count(*)::int as n from bookings where created_at >= $1::date and created_at < ($2::date + 1) group by status`, [start, end]),
-    db.q<Row>(`select to_char(created_at::date,'YYYY-MM-DD') as day, count(*)::int as n from bookings where created_at >= $1::date and created_at < ($2::date + 1) group by 1 order by 1`, [start, end]),
+  const [alertsByType, alertStats, p90, bookingsByStatus, bookingsPerDay] = await Promise.all([
+    db.q<Row>(`select type, count(*) as n from alerts where triggered_at >= $1 and triggered_at < date_add($2, interval 1 day) group by type order by n desc`, [start, end]),
+    db.q<Row>(`select count(*) as total,
+        cast(coalesce(round(avg(timestampdiff(microsecond, triggered_at, acknowledged_at) / 1000000)), 0) as signed) as avg_ack,
+        cast(coalesce(round(avg(timestampdiff(microsecond, triggered_at, resolved_at) / 1000000)), 0) as signed) as avg_resolve,
+        cast(coalesce(sum(escalated_at is not null), 0) as signed) as escalated,
+        cast(coalesce(sum(status = 'false_alarm'), 0) as signed) as false_alarms
+       from alerts where triggered_at >= $1 and triggered_at < date_add($2, interval 1 day)`, [start, end]),
+    // 90th percentile of the time to acknowledge.
+    db.q<Row>(`select cast(round(percentile_cont(0.9) within group (order by timestampdiff(microsecond, triggered_at, acknowledged_at) / 1000000) over ()) as signed) as p90_ack
+        from alerts where acknowledged_at is not null and triggered_at >= $1 and triggered_at < date_add($2, interval 1 day) limit 1`, [start, end]),
+    db.q<Row>(`select status, count(*) as n from bookings where created_at >= $1 and created_at < date_add($2, interval 1 day) group by status`, [start, end]),
+    db.q<Row>(`select date_format(created_at,'%Y-%m-%d') as day, count(*) as n from bookings where created_at >= $1 and created_at < date_add($2, interval 1 day) group by 1 order by 1`, [start, end]),
   ]);
-  return { from: start, to: end, alerts: { byType: alertsByType, ...alertStats[0] }, bookings: { byStatus: bookingsByStatus, perDay: bookingsPerDay } };
+  return { from: start, to: end, alerts: { byType: alertsByType, ...alertStats[0], p90_ack: p90[0]?.p90_ack ?? 0 }, bookings: { byStatus: bookingsByStatus, perDay: bookingsPerDay } };
 }
 
 export async function incidentsCsv(from?: string, to?: string) {
@@ -67,11 +69,11 @@ export async function bookingsCsv(from?: string, to?: string) {
   const { start, end } = range(from, to);
   const db = await getDb();
   const rows = await db.q<Row>(
-    `select b.id, b.status, b.services, b.site_name, to_char(b.start_date,'YYYY-MM-DD') as start_date, to_char(b.end_date,'YYYY-MM-DD') as end_date,
+    `select b.id, b.status, b.services, b.site_name, date_format(b.start_date,'%Y-%m-%d') as start_date, date_format(b.end_date,'%Y-%m-%d') as end_date,
             b.guards_requested, b.created_at, u.full_name as client_name,
-            (select string_agg(x.full_name, '; ' order by x.full_name) from booking_guards bg join guards x on x.id = bg.guard_id where bg.booking_id = b.id) as guard_name
+            (select group_concat(x.full_name order by x.full_name separator '; ') from booking_guards bg join guards x on x.id = bg.guard_id where bg.booking_id = b.id) as guard_name
        from bookings b join users u on u.id = b.client_id
-      where b.created_at >= $1::date and b.created_at < ($2::date + 1) order by b.created_at desc limit 5000`, [start, end]);
+      where b.created_at >= $1 and b.created_at < date_add($2, interval 1 day) order by b.created_at desc limit 5000`, [start, end]);
   return toCsv(
     ['Booking ID', 'Status', 'Client', 'Site', 'Services', 'Start', 'End', 'Guards requested', 'Assigned guard', 'Created'],
     rows.map((r) => [r.id, r.status, r.client_name, r.site_name, (r.services as string[]).map(serviceLabel).join('; '), r.start_date, r.end_date, r.guards_requested, r.guard_name, r.created_at]),
@@ -105,14 +107,14 @@ export async function opsOverview() {
   const db = await getDb();
   const [k, activity] = await Promise.all([
     db.q<Row>(`select
-        (select count(*)::int from alerts where status in ('triggered','acknowledged','dispatched')) as open_alerts,
-        (select count(*)::int from alerts where status = 'triggered') as unacknowledged,
-        (select count(*)::int from alerts where escalated_at is not null and status = 'triggered') as escalated_open,
-        (select count(*)::int from bookings where status = 'requested') as pending_bookings,
-        (select count(*)::int from bookings where status in ('assigned','in_progress')) as active_bookings,
-        (select count(*)::int from guards where status = 'active') as active_guards,
-        (select coalesce(round(avg(extract(epoch from (acknowledged_at - triggered_at))))::int, 0) from alerts where triggered_at > now() - interval '24 hours' and acknowledged_at is not null) as avg_ack_24h,
-        (select count(*)::int from users where role in ('supervisor','admin') and on_call and status = 'active') as on_call_supervisors`),
+        (select count(*) from alerts where status in ('triggered','acknowledged','dispatched')) as open_alerts,
+        (select count(*) from alerts where status = 'triggered') as unacknowledged,
+        (select count(*) from alerts where escalated_at is not null and status = 'triggered') as escalated_open,
+        (select count(*) from bookings where status = 'requested') as pending_bookings,
+        (select count(*) from bookings where status in ('assigned','in_progress')) as active_bookings,
+        (select count(*) from guards where status = 'active') as active_guards,
+        (select cast(coalesce(round(avg(timestampdiff(microsecond, triggered_at, acknowledged_at) / 1000000)), 0) as signed) from alerts where triggered_at > now(6) - interval 24 hour and acknowledged_at is not null) as avg_ack_24h,
+        (select count(*) from users where role in ('supervisor','admin') and on_call and status = 'active') as on_call_supervisors`),
     db.q<Row>(`select l.id, l.at, l.action, l.entity, l.entity_id, l.actor_role, l.meta, u.full_name as actor_name
         from audit_log l left join users u on u.id = l.actor_id
        where l.action like 'alert.%' or l.action like 'booking.%' or l.action like 'guard.%' order by l.id desc limit 15`),

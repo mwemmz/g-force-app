@@ -51,7 +51,7 @@ describe('push alerts', () => {
     expect((await subscribe('b', sub('b1'))).status).toBe(200);
     expect((await subscribe('a', { ...sub('x'), endpoint: 'https://internal.example/x' })).status).toBe(400);
     expect((await subscribe('sup', sub('s1'))).status).toBe(403);
-    const n = await (await getDb()).q<{ n: number }>('select count(*)::int as n from push_subscriptions');
+    const n = await (await getDb()).q<{ n: number }>('select count(*) as n from push_subscriptions');
     expect(n[0].n).toBe(2);
   });
   it('alerts group members when G-Force posts, without the message text or group name', async () => {

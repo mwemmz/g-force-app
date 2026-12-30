@@ -8,5 +8,5 @@ export default defineConfig({
       'server-only': fileURLToPath(new URL('./tests/empty.ts', import.meta.url)),
     },
   },
-  test: { environment: 'node', include: ['tests/**/*.test.ts'], testTimeout: 30000, hookTimeout: 60000, pool: 'forks', fileParallelism: false },
+  test: { environment: 'node', include: ['tests/**/*.test.ts'], setupFiles: ['tests/db-setup.ts'], testTimeout: 30000, hookTimeout: 60000, pool: 'forks', fileParallelism: false },
 });

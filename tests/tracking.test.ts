@@ -96,9 +96,9 @@ describe('who can see where a guard is', () => {
     const db = await getDb();
     const find = async () => (await tracking('ta')).guards.find((g: any) => g.name === 'Track Guard 1');
     await move('tg1');
-    await db.q(`update guard_locations set at = now() - interval '3 minutes'`);
+    await db.q(`update guard_locations set at = now(6) - interval 3 minute`);
     expect(await find()).toMatchObject({ position: { live: false }, route: null });
-    await db.q(`update guard_locations set at = now() - interval '20 minutes'`);
+    await db.q(`update guard_locations set at = now(6) - interval 20 minute`);
     expect(await find()).toMatchObject({ position: null, hidden: 'no_signal' });
   });
   it('keeps the other roles out', async () => {

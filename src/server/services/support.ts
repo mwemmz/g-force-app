@@ -25,8 +25,8 @@ async function threadFor(clientId: string) {
   const db = await getDb();
   const got = await db.q<Row>('select id, status, due_at from support_threads where client_id = $1', [clientId]);
   if (got[0]) return got[0];
-  const made = await db.q<Row>(`insert into support_threads (client_id) values ($1) on conflict (client_id) do update set client_id = excluded.client_id returning id, status, due_at`, [clientId]);
-  return made[0];
+  await db.q(`insert into support_threads (client_id) values ($1) on duplicate key update client_id = client_id`, [clientId]);
+  return (await db.q<Row>('select id, status, due_at from support_threads where client_id = $1', [clientId]))[0];
 }
 
 export async function clientThread(s: Session) {
@@ -68,8 +68,8 @@ export async function clientSend(s: Session, body: string, ip: string) {
   const db = await getDb();
   const t = await threadFor(s.userId);
   const recent = await db.q<{ n: number; d: number }>(
-    `select count(*) filter (where created_at > now() - interval '10 minutes')::int as n, count(*)::int as d
-       from support_messages where thread_id = $1 and sender = 'client' and created_at > now() - interval '1 day'`, [t.id]);
+    `select cast(coalesce(sum(created_at > now(6) - interval 10 minute), 0) as signed) as n, count(*) as d
+       from support_messages where thread_id = $1 and sender = 'client' and created_at > now(6) - interval 1 day`, [t.id]);
   if (recent[0].n >= 8 || recent[0].d >= 60) throw new HttpError(429, 'rate_limited', 'You have sent a lot of messages. Please wait a few minutes, or call the control room for anything urgent.');
 
   await addMessage(t.id, 'client', body);
@@ -89,9 +89,9 @@ export async function clientSend(s: Session, body: string, ip: string) {
   }
   await addMessage(t.id, 'assistant', reply);
   if (handoff) {
-    await db.q(`update support_threads set status = 'needs_staff', due_at = coalesce(case when status = 'needs_staff' then due_at end, now() + interval '24 hours'), updated_at = now() where id = $1`, [t.id]);
+    await db.q(`update support_threads set status = 'needs_staff', due_at = coalesce(case when status = 'needs_staff' then due_at end, now(6) + interval 24 hour), updated_at = now(6) where id = $1`, [t.id]);
   } else {
-    await db.q(`update support_threads set status = case when status = 'needs_staff' then status else 'open' end, updated_at = now() where id = $1`, [t.id]);
+    await db.q(`update support_threads set status = case when status = 'needs_staff' then status else 'open' end, updated_at = now(6) where id = $1`, [t.id]);
   }
   return clientThread(s);
 }
@@ -103,7 +103,7 @@ export async function listThreads(status?: string) {
     `select t.id, t.status, t.due_at, t.updated_at, u.full_name, u.client_type, u.company_name,
             (select body from support_messages m where m.thread_id = t.id and m.sender = 'client' order by m.seq desc limit 1) as last_question
        from support_threads t join users u on u.id = t.client_id
-      where ($1::text is null or t.status = $1) order by (t.status = 'needs_staff') desc, t.due_at asc nulls last, t.updated_at desc limit 100`, [status ?? null]);
+      where ($1 is null or t.status = $1) order by (t.status = 'needs_staff') desc, t.due_at is null, t.due_at, t.updated_at desc limit 100`, [status ?? null]);
   return rows.map((r) => ({ id: r.id, status: r.status, dueAt: r.due_at, updatedAt: r.updated_at, client: { name: r.full_name, type: r.client_type, company: r.company_name }, lastQuestion: r.last_question }));
 }
 
@@ -120,7 +120,7 @@ export async function staffReply(s: Session, id: string, body: string, close: bo
   const t = await db.q<Row>('select id, client_id from support_threads where id = $1', [id]);
   if (!t[0]) throw notFound();
   await addMessage(id, 'staff', body, s.userId);
-  await db.q(`update support_threads set status = $2, due_at = null, updated_at = now() where id = $1`, [id, close ? 'closed' : 'answered']);
+  await db.q(`update support_threads set status = $2, due_at = null, updated_at = now(6) where id = $1`, [id, close ? 'closed' : 'answered']);
   await audit(db.q, { actor: { id: s.userId, role: s.role }, action: 'support.staff_reply', entity: 'support_thread', entityId: id, ip, meta: { closed: close } });
   notify([t[0].client_id as string], { body: 'G-Force replied to your question.', url: '/client-dashboard/ask', tag: 'gf-ask' });
   return staffThread(id);
@@ -128,6 +128,6 @@ export async function staffReply(s: Session, id: string, body: string, close: bo
 
 export async function openCount() {
   const db = await getDb();
-  const r = await db.q<{ n: number }>(`select count(*)::int as n from support_threads where status = 'needs_staff'`);
+  const r = await db.q<{ n: number }>(`select count(*) as n from support_threads where status = 'needs_staff'`);
   return r[0]?.n ?? 0;
 }

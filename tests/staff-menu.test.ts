@@ -21,7 +21,7 @@ beforeAll(async () => {
   let n = 0;
   for (const [k, e] of [['g', 'sg@test.example'], ['ci', 'si@test.example'], ['cc', 'sc@test.example'], ['cc2', 'sc2@test.example'], ['op', 'sop@test.example'], ['sup', 'ssup@test.example']]) ck[k] = (await signIn(e, '10.9.0.' + ++n)).cookie;
   const b = await db.q<{ id: string }>(`insert into bookings (client_id, status, services, site_name, site_address, start_date, end_date, guards_requested, assigned_guard_id)
-    values ($1,'done','{static}','Roma Home','Roma, Lusaka', current_date, current_date, 1, $2) returning id`, [id.ci, guardId]);
+    values ($1,'done','["static"]','Roma Home','Roma, Lusaka', current_date, current_date, 1, $2) returning id`, [id.ci, guardId]);
   bookingId = b[0].id;
 });
 
@@ -94,7 +94,7 @@ describe('ratings', () => {
   it('an unfinished booking cannot be rated', async () => {
     const db = await getDb();
     const b = await db.q<{ id: string }>(`insert into bookings (client_id, status, services, site_name, site_address, start_date, end_date, guards_requested)
-      values ($1,'confirmed','{static}','Open Site','Somewhere, Lusaka', current_date, current_date, 1) returning id`, [id.ci]);
+      values ($1,'confirmed','["static"]','Open Site','Somewhere, Lusaka', current_date, current_date, 1) returning id`, [id.ci]);
     expect((await call((await R('ratings')).POST, X('ci', 'POST', '/api/ratings', { bookingId: b[0].id, stars: 3 }))).status).toBe(409);
   });
 });

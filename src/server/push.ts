@@ -27,7 +27,7 @@ async function keys(): Promise<{ publicKey: string; privateKey: string }> {
   let value = await read();
   if (!value) {
     const k = webpush.generateVAPIDKeys();
-    await db.q(`insert into app_keys (name, value) values ('vapid', $1) on conflict (name) do nothing`, [encrypt(JSON.stringify(k), 'vapid')]);
+    await db.q(`insert into app_keys (name, value) values ('vapid', $1) on duplicate key update name = name`, [encrypt(JSON.stringify(k), 'vapid')]);
     value = (await read())!;
   }
   return JSON.parse(decrypt(value, 'vapid'));
@@ -39,10 +39,10 @@ export async function subscribe(s: Session, b: { endpoint: string; keys: { p256d
   const db = await getDb();
   await db.q(
     `insert into push_subscriptions (user_id, session_id, endpoint, p256dh, auth) values ($1,$2,$3,$4,$5)
-     on conflict (endpoint) do update set user_id = excluded.user_id, session_id = excluded.session_id, p256dh = excluded.p256dh, auth = excluded.auth`,
+     on duplicate key update user_id = values(user_id), session_id = values(session_id), p256dh = values(p256dh), auth = values(auth)`,
     [s.userId, s.sessionId, b.endpoint, b.keys.p256dh, b.keys.auth]);
   // Keep the newest ten devices for one person.
-  await db.q(`delete from push_subscriptions where user_id = $1 and id not in (select id from push_subscriptions where user_id = $1 order by created_at desc limit 10)`, [s.userId]);
+  await db.q(`delete from push_subscriptions where user_id = $1 and id not in (select id from (select id from push_subscriptions where user_id = $1 order by created_at desc limit 10) newest)`, [s.userId]);
   return { ok: true };
 }
 
@@ -70,7 +70,7 @@ async function deliver(userIds: string[], alert: Alert) {
   const db = await getDb();
   const subs = await db.q<Sub>(
     `select p.id, p.endpoint, p.p256dh, p.auth from push_subscriptions p join users u on u.id = p.user_id
-      where p.user_id = any($1::uuid[]) and u.status = 'active'`, [userIds]);
+      where p.user_id in ($1) and u.status = 'active'`, [userIds]);
   const payload = JSON.stringify(alert);
   // Fifty at a time, so a large group does not open hundreds of connections at once.
   for (let i = 0; i < subs.length; i += 50) {

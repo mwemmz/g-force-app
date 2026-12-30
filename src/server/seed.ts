@@ -4,10 +4,10 @@ import type { Db } from './db';
 import { hashPassword } from './auth';
 import { randomPassword } from './crypto';
 
-// TEST DATA ONLY. This runs only against the embedded development database (never when DATABASE_URL is set).
+// TEST DATA ONLY. Runs only outside production, and only with SEED_DEMO=true.
 // Passwords are random per database and written to .data/dev-credentials.txt (git-ignored). None are hard-coded.
 export async function seedDemo(db: Db): Promise<void> {
-  const has = await db.q<{ n: number }>('select count(*)::int as n from users');
+  const has = await db.q<{ n: number }>('select count(*) as n from users');
   if (has[0].n > 0) return;
   const accounts = [
     { email: 'admin@gforce.example', name: 'Demo Admin', role: 'admin', phone: '+260970000001' },
@@ -22,7 +22,7 @@ export async function seedDemo(db: Db): Promise<void> {
     const pw = randomPassword();
     const r = await db.q<{ id: string }>(
       `insert into users (email, full_name, phone, role, client_type, company_name, password_hash, on_call, consent_at, consent_version)
-       values ($1,$2,$3,$4,$5,$6,$7,$8, case when $4 = 'client' then now() end, case when $4 = 'client' then 'v1-2026-12' end) returning id`,
+       values ($1,$2,$3,$4,$5,$6,$7,$8, case when $4 = 'client' then now(6) end, case when $4 = 'client' then 'v1-2026-12' end) returning id`,
       [a.email, a.name, a.phone, a.role, a.type ?? null, a.company ?? null, await hashPassword(pw), !!a.onCall],
     );
     ids[a.email] = r[0].id;
@@ -45,8 +45,8 @@ export async function seedDemo(db: Db): Promise<void> {
   const bk = (client: string, status: string, services: string[], site: string, addr: string, off: number, guard: string | null, guards: number, lat: number, lng: number) =>
     db.q(
       `insert into bookings (client_id, status, services, site_name, site_address, start_date, end_date, guards_requested, assigned_guard_id, created_at, site_lat, site_lng)
-       values ($1,$2,$3::text[],$4,$5, current_date + $6::int, current_date + $6::int + 30, $8, $7, now() - ($6::int * -1 || ' days')::interval, $9, $10)`,
-      [client, status, services, site, addr, off, guard, guards, lat, lng],
+       values ($1,$2,$3,$4,$5, date_add(current_date, interval $6 day), date_add(current_date, interval $6 + 30 day), $8, $7, now(6) + interval $6 day, $9, $10)`,
+      [client, status, JSON.stringify(services), site, addr, off, guard, guards, lat, lng],
     );
   await bk(c1, 'in_progress', ['patrol'], 'Kabulonga residence', 'Kabulonga Road, Lusaka', -10, gid[0], 1, -15.4010, 28.3340);
   await bk(c2, 'assigned', ['access', 'cctv'], 'Demo Mall, east entrance', 'Great East Road, Lusaka', -2, gid[1], 4, -15.3985, 28.3300);
@@ -58,11 +58,11 @@ export async function seedDemo(db: Db): Promise<void> {
   const al = (client: string, type: string, status: string, minsAgo: number, ack: number | null, res: number | null, guard: string | null, addr: string, lat: number, lng: number) =>
     db.q(
       `insert into alerts (client_id, type, status, address_text, triggered_at, acknowledged_at, resolved_at, assigned_guard_id, dispatched_at, lat, lng)
-       values ($1,$2,$3,$4, now() - ($5 || ' minutes')::interval,
-         case when $6::int is not null then now() - ($5 || ' minutes')::interval + ($6::int || ' seconds')::interval end,
-         case when $7::int is not null then now() - ($5 || ' minutes')::interval + ($7::int || ' seconds')::interval end,
-         $8, case when $8::uuid is not null then now() - ($5 || ' minutes')::interval + (coalesce($6::int, 30) + 20 || ' seconds')::interval end, $9, $10)`,
-      [client, type, status, addr, String(minsAgo), ack, res, guard, lat, lng],
+       values ($1,$2,$3,$4, now(6) - interval $5 minute,
+         now(6) - interval $5 minute + interval $6 second,
+         now(6) - interval $5 minute + interval $7 second,
+         $8, case when $8 is not null then now(6) - interval $5 minute + interval (coalesce($6, 30) + 20) second end, $9, $10)`,
+      [client, type, status, addr, minsAgo, ack, res, guard, lat, lng],
     );
   await al(c2, 'intruder', 'resolved', 60 * 24 * 3, 42, 900, gid[1], 'Great East Road, Lusaka', -15.3988, 28.3306);
   await al(c1, 'panic', 'resolved', 60 * 24 * 2, 25, 600, gid[0], 'Kabulonga Road, Lusaka', -15.4012, 28.3338);

@@ -33,7 +33,8 @@ export async function updateGuard(s: Session, id: string, g: { fullName?: string
   if (g.site !== undefined) add('site', g.site);
   if (g.status !== undefined) add('status', g.status);
   return db.tx(async (q) => {
-    const r = await q<Row>(`update guards set ${sets.join(', ')}, updated_at = now() where id = $1 returning *`, p);
+    await q(`update guards set ${sets.join(', ')}, updated_at = now(6) where id = $1`, p);
+    const r = await q<Row>('select * from guards where id = $1', [id]);
     if (!r.length) throw notFound();
     await audit(q, { actor: { id: s.userId, role: s.role }, action: 'guard.updated', entity: 'guard', entityId: id, ip, meta: { fields: Object.keys(g) } });
     return shape(r[0]);

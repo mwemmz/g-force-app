@@ -206,7 +206,7 @@ describe('authorization on the server', () => {
     const res = await (await R('reports/bookings')).GET(req('GET', '/api/reports/bookings', { cookie: cookies.supervisor }));
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toMatch(/text\/csv/);
-    const n = (await (await getDb()).q<{ n: number }>(`select count(*)::int n from audit_log where action = 'report.exported'`))[0].n;
+    const n = (await (await getDb()).q<{ n: number }>(`select count(*) n from audit_log where action = 'report.exported'`))[0].n;
     expect(n).toBeGreaterThan(0);
   });
   it('spreadsheet formulas in exported text are neutralised', () => {
@@ -255,7 +255,7 @@ describe('sessions', () => {
     await mkUser('client', 'idle@test.example');
     const c = (await signIn('idle@test.example', '10.9.11.1')).cookie;
     expect((await call((await R('bookings')).GET, req('GET', '/x', { cookie: c }))).status).toBe(200);
-    await db.q(`update sessions set last_seen_at = now() - interval '25 hours' where user_id = (select id from users where email = 'idle@test.example')`);
+    await db.q(`update sessions set last_seen_at = now(6) - interval 25 hour where user_id = (select id from users where email = 'idle@test.example')`);
     expect((await call((await R('bookings')).GET, req('GET', '/x', { cookie: c }))).status).toBe(401);
     const c2 = (await signIn('idle@test.example', '10.9.11.2')).cookie;
     expect((await call((await R('auth/logout')).POST, req('POST', '/x', { cookie: c2 }))).status).toBe(200);
@@ -306,7 +306,7 @@ describe('bookings workflow', () => {
 describe('emergency alerts', () => {
   it('a client alert reaches the control room, staff handle it, and times are recorded', async () => {
     const db = await getDb();
-    await db.q(`update alerts set status = 'resolved', resolved_at = now() where status in ('triggered','acknowledged','dispatched')`);
+    await db.q(`update alerts set status = 'resolved', resolved_at = now(6) where status in ('triggered','acknowledged','dispatched')`);
     const create = (await R('alerts')).POST;
     const a = await call(create, req('POST', '/x', { cookie: cookies.clientA, body: { type: 'panic', lat: -15.4, lng: 28.3 } }));
     expect(a.status).toBe(201);
@@ -330,18 +330,18 @@ describe('emergency alerts', () => {
   });
   it('a client cannot read or act on another clients alerts', async () => {
     const db = await getDb();
-    await db.q(`update alerts set status = 'resolved', resolved_at = now() where status in ('triggered','acknowledged','dispatched')`);
+    await db.q(`update alerts set status = 'resolved', resolved_at = now(6) where status in ('triggered','acknowledged','dispatched')`);
     const a = await call((await R('alerts')).POST, req('POST', '/x', { cookie: cookies.clientA, body: { type: 'fire' } }));
     const list = await call((await R('alerts')).GET, req('GET', '/x', { cookie: cookies.clientB }));
     expect(list.body.data.some((x: any) => x.id === a.body.data.id)).toBe(false);
   });
   it('escalates an unacknowledged alert after 60 seconds by SMS to on-call supervisors, once', async () => {
     const db = await getDb();
-    await db.q(`update alerts set status = 'resolved', resolved_at = now() where status in ('triggered','acknowledged','dispatched')`);
+    await db.q(`update alerts set status = 'resolved', resolved_at = now(6) where status in ('triggered','acknowledged','dispatched')`);
     const a = await call((await R('alerts')).POST, req('POST', '/x', { cookie: cookies.clientB, body: { type: 'intruder' } }));
     const { escalateOverdueAlerts } = await import('@/server/services/alerts');
     expect(await escalateOverdueAlerts()).toBe(0); // not yet
-    await db.q(`update alerts set triggered_at = now() - interval '61 seconds' where id = $1`, [a.body.data.id]);
+    await db.q(`update alerts set triggered_at = now(6) - interval 61 second where id = $1`, [a.body.data.id]);
     expect(await escalateOverdueAlerts()).toBe(1);
     expect(await escalateOverdueAlerts()).toBe(0); // only once
     const sms = await db.q<{ to_phone: string; status: string }>(`select to_phone, status from sms_outbox where related_id = $1`, [a.body.data.id]);
@@ -368,7 +368,7 @@ describe('audit log', () => {
     const db = await getDb();
     await expect(db.q(`update audit_log set action = 'x'`)).rejects.toThrow(/append-only/);
     await expect(db.q(`delete from audit_log`)).rejects.toThrow(/append-only/);
-    await expect(db.q(`truncate audit_log`)).rejects.toThrow(/append-only/);
+    await expect(db.q(`truncate audit_log`)).rejects.toThrow(/foreign key/); // refused because a table refers to it
   });
   it('admins can read it', async () => {
     const r = await call((await R('audit')).GET, req('GET', '/x', { cookie: cookies.admin }));

@@ -35,13 +35,13 @@ export async function listGroups(s: Session) {
   const db = await getDb();
   const staff = can(s.role, 'chat:post');
   const base = `select g.*,
-      case g.kind when 'special' then (select count(*)::int from chat_group_members m join users mu on mu.id = m.user_id where m.group_id = g.id and mu.status = 'active')
-        when 'all_individual' then (select count(*)::int from users where role = 'client' and status = 'active' and client_type = 'individual')
-        when 'all_corporate' then (select count(*)::int from users where role = 'client' and status = 'active' and client_type = 'corporate')
-        else (select count(*)::int from users where role = 'client' and status = 'active') end as member_count,
+      case g.kind when 'special' then (select count(*) from chat_group_members m join users mu on mu.id = m.user_id where m.group_id = g.id and mu.status = 'active')
+        when 'all_individual' then (select count(*) from users where role = 'client' and status = 'active' and client_type = 'individual')
+        when 'all_corporate' then (select count(*) from users where role = 'client' and status = 'active' and client_type = 'corporate')
+        else (select count(*) from users where role = 'client' and status = 'active') end as member_count,
       (select body from chat_messages x where x.group_id = g.id and x.deleted_at is null order by seq desc limit 1) as last_body,
       (select created_at from chat_messages x where x.group_id = g.id and x.deleted_at is null order by seq desc limit 1) as last_at,
-      (select count(*)::int from chat_messages x where x.group_id = g.id and x.deleted_at is null and x.sender_id is distinct from $1
+      (select count(*) from chat_messages x where x.group_id = g.id and x.deleted_at is null and not (x.sender_id <=> $1)
          and x.seq > coalesce((select last_seq from chat_reads r where r.group_id = g.id and r.user_id = $1), 0)) as unread`;
   const rows = staff
     ? await db.q<Row>(`${base} from chat_groups g order by g.archived, coalesce((select max(created_at) from chat_messages x where x.group_id = g.id), g.created_at) desc limit 200`, [s.userId])
@@ -57,7 +57,7 @@ export async function createGroup(s: Session, b: { name: string; description?: s
     if (dup.length) throw new HttpError(409, 'conflict', 'A group with this name already exists.');
     const r = await q<Row>(`insert into chat_groups (name, description, kind, posting, created_by) values ($1,$2,$3,$4,$5) returning id`, [b.name, b.description || null, b.kind, b.posting, s.userId]);
     if (b.kind === 'special' && b.memberIds?.length) {
-      await q(`insert into chat_group_members (group_id, user_id) select $1, u.id from users u where u.id = any($2::uuid[]) and u.role = 'client' on conflict do nothing`, [r[0].id, b.memberIds]);
+      await q(`insert into chat_group_members (group_id, user_id) select $1, u.id from users u where u.id in ($2) and u.role = 'client' on duplicate key update added_at = added_at`, [r[0].id, b.memberIds]);
     }
     await audit(q, { actor: { id: s.userId, role: s.role }, action: 'chat.group_created', entity: 'chat_group', entityId: r[0].id, ip, meta: { kind: b.kind, posting: b.posting } });
     return { id: r[0].id };
@@ -74,8 +74,8 @@ export async function updateGroup(s: Session, id: string, b: { name?: string; de
       await q(`update chat_groups set name = coalesce($2, name), description = case when $3 then $4 else description end, posting = coalesce($5, posting), archived = coalesce($6, archived) where id = $1`,
         [id, b.name ?? null, b.description !== undefined, b.description ?? null, b.posting ?? null, b.archived ?? null]);
     }
-    if (b.addMembers?.length) await q(`insert into chat_group_members (group_id, user_id) select $1, u.id from users u where u.id = any($2::uuid[]) and u.role = 'client' on conflict do nothing`, [id, b.addMembers]);
-    if (b.removeMembers?.length) await q(`delete from chat_group_members where group_id = $1 and user_id = any($2::uuid[])`, [id, b.removeMembers]);
+    if (b.addMembers?.length) await q(`insert into chat_group_members (group_id, user_id) select $1, u.id from users u where u.id in ($2) and u.role = 'client' on duplicate key update added_at = added_at`, [id, b.addMembers]);
+    if (b.removeMembers?.length) await q(`delete from chat_group_members where group_id = $1 and user_id in ($2)`, [id, b.removeMembers]);
     await audit(q, { actor: { id: s.userId, role: s.role }, action: 'chat.group_updated', entity: 'chat_group', entityId: id, ip, meta: { fields: Object.keys(b), added: b.addMembers?.length ?? 0, removed: b.removeMembers?.length ?? 0 } });
     return { ok: true };
   });
@@ -87,16 +87,16 @@ export async function getGroup(s: Session, id: string, after?: number) {
   const db = await getDb();
   const staff = can(s.role, 'chat:post');
   const rows = await db.q<Row>(
-    `select * from (select m.id, m.seq::int as seq, m.body, m.pinned, m.created_at, m.sender_id, u.full_name, u.role, u.company_name
-        from chat_messages m left join users u on u.id = m.sender_id where m.group_id = $1 and m.deleted_at is null and ($2::bigint is null or m.seq > $2)
+    `select * from (select m.id, m.seq as seq, m.body, m.pinned, m.created_at, m.sender_id, u.full_name, u.role, u.company_name
+        from chat_messages m left join users u on u.id = m.sender_id where m.group_id = $1 and m.deleted_at is null and ($2 is null or m.seq > $2)
         order by m.seq desc limit 100) t order by seq`, [id, after ?? null]);
   const top = rows.length ? rows[rows.length - 1].seq : null;
-  if (top) await db.q(`insert into chat_reads (group_id, user_id, last_seq) values ($1,$2,$3) on conflict (group_id, user_id) do update set last_seq = greatest(chat_reads.last_seq, excluded.last_seq)`, [id, s.userId, top]);
+  if (top) await db.q(`insert into chat_reads (group_id, user_id, last_seq) values ($1,$2,$3) on duplicate key update last_seq = greatest(last_seq, values(last_seq))`, [id, s.userId, top]);
   const members = staff && g.kind === 'special'
     ? await db.q<Row>(`select u.id, u.full_name, u.company_name, u.client_type from chat_group_members m join users u on u.id = m.user_id where m.group_id = $1 order by u.full_name`, [id])
     : [];
   const memberCount = staff
-    ? (await db.q<Row>(`select count(*)::int as n from chat_groups g join users u on u.role = 'client' and u.status = 'active' and ${IS_MEMBER} where g.id = $1`, [id]))[0].n
+    ? (await db.q<Row>(`select count(*) as n from chat_groups g join users u on u.role = 'client' and u.status = 'active' and ${IS_MEMBER} where g.id = $1`, [id]))[0].n
     : undefined;
   return {
     group: { memberCount, id: g.id, name: g.name, description: g.description, kind: g.kind, kindLabel: KIND_LABEL[g.kind], posting: g.posting, archived: g.archived },
@@ -120,11 +120,11 @@ export async function sendMessage(s: Session, id: string, b: { body: string; pin
   if (b.pinned && !staff) throw forbidden();
   const db = await getDb();
   const lim = staff ? 60 : 12;
-  const recent = await db.q<Row>(`select count(*)::int as n from chat_messages where sender_id = $1 and created_at > now() - interval '10 minutes'`, [s.userId]);
+  const recent = await db.q<Row>(`select count(*) as n from chat_messages where sender_id = $1 and created_at > now(6) - interval 10 minute`, [s.userId]);
   if (recent[0].n >= lim) throw tooMany('You are sending messages very quickly. Please wait a few minutes.');
   const saved = await db.tx(async (q) => {
-    const r = await q<Row>(`insert into chat_messages (group_id, sender_id, body, pinned) values ($1,$2,$3,$4) returning id, seq::int as seq, created_at`, [id, s.userId, b.body, !!b.pinned]);
-    await q(`insert into chat_reads (group_id, user_id, last_seq) values ($1,$2,$3) on conflict (group_id, user_id) do update set last_seq = greatest(chat_reads.last_seq, excluded.last_seq)`, [id, s.userId, r[0].seq]);
+    const r = await q<Row>(`insert into chat_messages (group_id, sender_id, body, pinned) values ($1,$2,$3,$4) returning id, seq as seq, created_at`, [id, s.userId, b.body, !!b.pinned]);
+    await q(`insert into chat_reads (group_id, user_id, last_seq) values ($1,$2,$3) on duplicate key update last_seq = greatest(last_seq, values(last_seq))`, [id, s.userId, r[0].seq]);
     // Message text is never written to the audit log.
     await audit(q, { actor: { id: s.userId, role: s.role }, action: 'chat.message', entity: 'chat_group', entityId: id, ip, meta: { groupName: g.name, pinned: !!b.pinned } });
     return { id: r[0].id, seq: r[0].seq, at: r[0].created_at };
@@ -140,7 +140,7 @@ export async function sendMessage(s: Session, id: string, b: { body: string; pin
 export async function deleteMessage(s: Session, groupId: string, messageId: string, ip: string) {
   const db = await getDb();
   return db.tx(async (q) => {
-    const r = await q<Row>(`update chat_messages set deleted_at = now() where id = $1 and group_id = $2 and deleted_at is null returning id`, [messageId, groupId]);
+    const r = await q<Row>(`update chat_messages set deleted_at = now(6) where id = $1 and group_id = $2 and deleted_at is null`, [messageId, groupId]);
     if (!r.length) throw notFound();
     await audit(q, { actor: { id: s.userId, role: s.role }, action: 'chat.message_deleted', entity: 'chat_group', entityId: groupId, ip });
     return { ok: true };

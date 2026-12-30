@@ -6,7 +6,7 @@ const nextConfig = {
   reactStrictMode: true,
   distDir: process.env.DIST_DIR || '.next',
   // Native / WASM packages must not be bundled.
-  serverExternalPackages: ['@node-rs/argon2', '@electric-sql/pglite', 'pg'],
+  serverExternalPackages: ['@node-rs/argon2', 'mariadb'],
   // No remote image hosts: the app serves its own images only.
   images: { remotePatterns: [], minimumCacheTTL: 60 },
   // The speech model library ships Node-only parts that the browser build must skip.

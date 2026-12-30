@@ -13,7 +13,7 @@ const arg = (n: string) => { const i = process.argv.indexOf('--' + n); return i 
   const pw = randomPassword();
   const db = await getDb();
   await db.q('insert into users (email, full_name, role, password_hash, must_change_password) values ($1,$2,$3,$4,true)', [email, name, role, await hashPassword(pw)]);
-  await db.q(`insert into audit_log (action, entity, meta) values ('user.created_cli', 'user', $1::jsonb)`, [JSON.stringify({ role })]);
+  await db.q(`insert into audit_log (action, entity, meta) values ('user.created_cli', 'user', $1)`, [JSON.stringify({ role })]);
   console.log(`Created ${role} ${email}\nOne-time password (shown once): ${pw}`);
   process.exit(0);
 })().catch((e) => { console.error(e.message); process.exit(1); });

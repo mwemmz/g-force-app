@@ -25,9 +25,9 @@ export async function feed(s: Session) {
     `select l.id, l.at, l.action, l.actor_role, l.meta, l.entity_id,
             g.full_name as guard_name, c.name as group_name
        from audit_log l
-       left join guards g on l.action like 'checkin.%' and g.id::text = l.entity_id
-       left join chat_groups c on l.action = 'chat.message' and c.id::text = l.entity_id
-      where l.action = any($1::text[])
+       left join guards g on l.action like 'checkin.%' and g.id = l.entity_id
+       left join chat_groups c on l.action = 'chat.message' and c.id = l.entity_id
+      where l.action in ($1)
         and not (l.action = 'chat.message' and l.actor_role <> 'client')
         and not (l.action = 'booking.cancel' and l.actor_role <> 'client')
       order by l.id desc limit 60`, [ACTIONS]);
@@ -45,7 +45,7 @@ export async function feed(s: Session) {
 
 export async function markSeen(s: Session) {
   const db = await getDb();
-  await db.q(`insert into notif_seen (user_id, seen_at) values ($1, now()) on conflict (user_id) do update set seen_at = now()`, [s.userId]);
+  await db.q(`insert into notif_seen (user_id, seen_at) values ($1, now(6)) on duplicate key update seen_at = now(6)`, [s.userId]);
   return { ok: true };
 }
 
@@ -54,10 +54,10 @@ export async function badges(s: Session) {
   const db = await getDb();
   const seen = (await db.q<Row>('select seen_at from notif_seen where user_id = $1', [s.userId]))[0]?.seen_at ?? new Date(Date.now() - 86_400_000);
   const r = await db.q<Row>(
-    `select (select count(*)::int from alerts where status in ('triggered','acknowledged','dispatched')) as open_alerts,
-            (select count(*)::int from bookings where status = 'requested') as pending_bookings,
-            (select count(*)::int from support_threads where status = 'needs_staff') as needs_staff,
-            (select count(*)::int from audit_log where action = any($1::text[]) and not (action = 'chat.message' and actor_role <> 'client') and not (action = 'booking.cancel' and actor_role <> 'client')
-               and at > $2::timestamptz) as notifications`, [ACTIONS, seen]);
+    `select (select count(*) from alerts where status in ('triggered','acknowledged','dispatched')) as open_alerts,
+            (select count(*) from bookings where status = 'requested') as pending_bookings,
+            (select count(*) from support_threads where status = 'needs_staff') as needs_staff,
+            (select count(*) from audit_log where action in ($1) and not (action = 'chat.message' and actor_role <> 'client') and not (action = 'booking.cancel' and actor_role <> 'client')
+               and at > $2) as notifications`, [ACTIONS, seen]);
   return { openAlerts: r[0].open_alerts, pendingBookings: r[0].pending_bookings, needsStaff: r[0].needs_staff, notifications: r[0].notifications };
 }

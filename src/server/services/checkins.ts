@@ -33,7 +33,7 @@ export async function checkIn(s: Session, b: { kind: 'in' | 'out'; lat?: number;
     const last = (await q<Row>(`select kind, at from guard_checkins where guard_id = $1 order by at desc limit 1`, [g.id]))[0];
     if (b.kind === 'in' && last?.kind === 'in') throw conflict('You are already checked in.');
     if (b.kind === 'out' && last?.kind !== 'in') throw conflict('You are not checked in.');
-    const recent = await q<Row>(`select count(*)::int as n from guard_checkins where guard_id = $1 and at > now() - interval '1 hour'`, [g.id]);
+    const recent = await q<Row>(`select count(*) as n from guard_checkins where guard_id = $1 and at > now(6) - interval 1 hour`, [g.id]);
     if (recent[0].n >= 12) throw tooMany();
     const hasLoc = b.lat !== undefined && b.lng !== undefined;
     const r = await q<Row>(
@@ -54,7 +54,7 @@ export async function listCheckins(o: { guardId?: string; limit: number }) {
   const [recent, now] = await Promise.all([
     db.q<Row>(`select c.id, c.guard_id, c.kind, c.site, c.lat, c.lng, c.note, c.at, g.full_name as guard_name from guard_checkins c join guards g on g.id = c.guard_id ${where} order by c.at desc limit $${p.length}`, p),
     db.q<Row>(`select g.id as guard_id, g.full_name as guard_name, g.site as guard_site, l.kind, l.at, l.site from guards g
-                 left join lateral (select kind, at, site from guard_checkins where guard_id = g.id order by at desc limit 1) l on true
+                 left join guard_checkins l on l.id = (select id from guard_checkins where guard_id = g.id order by at desc limit 1)
                 where g.status = 'active' order by g.full_name`),
   ]);
   return {

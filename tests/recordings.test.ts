@@ -32,9 +32,9 @@ beforeAll(async () => {
   id.ad = await mkUser('admin', 'rad@test.example');
   let n = 0;
   for (const [k, e] of [['c', 'rc@test.example'], ['c2', 'rc2@test.example'], ['g', 'rg@test.example'], ['gx', 'rgx@test.example'], ['op', 'rop@test.example'], ['op2', 'rop2@test.example'], ['sup', 'rsup@test.example'], ['ad', 'rad@test.example']]) ck[k] = (await signIn(e, '10.9.0.' + ++n)).cookie;
-  const m = await db.q<{ id: string }>(`insert into calls (client_id, initiated_by, status, ended_at, end_reason) values ($1,'client','missed', now(), 'no_answer') returning id`, [id.c]);
+  const m = await db.q<{ id: string }>(`insert into calls (client_id, initiated_by, status, ended_at, end_reason) values ($1,'client','missed', now(6), 'no_answer') returning id`, [id.c]);
   missedCall = m[0].id;
-  const o = await db.q<{ id: string }>(`insert into calls (client_id, staff_id, initiated_by, status, recorded, answered_at) values ($1,$2,'client','active', true, now()) returning id`, [id.c2, id.op]);
+  const o = await db.q<{ id: string }>(`insert into calls (client_id, staff_id, initiated_by, status, recorded, answered_at) values ($1,$2,'client','active', true, now(6)) returning id`, [id.c2, id.op]);
   okCall = o[0].id;
 });
 
@@ -146,7 +146,7 @@ describe('call recordings', () => {
   });
   it('a call that was not marked as recorded cannot get a recording', async () => {
     const db = await getDb();
-    const c = await db.q<{ id: string }>(`insert into calls (client_id, staff_id, initiated_by, status, recorded, answered_at) values ($1,$2,'client','ended', false, now()) returning id`, [id.c, id.op]);
+    const c = await db.q<{ id: string }>(`insert into calls (client_id, staff_id, initiated_by, status, recorded, answered_at) values ($1,$2,'client','ended', false, now(6)) returning id`, [id.c, id.op]);
     expect((await call((await R('recordings')).POST, upload('op', { kind: 'call', durationSeconds: 30, callId: c[0].id }))).status).toBe(403);
   });
 });

@@ -12,6 +12,15 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-only-password
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=10s --health-retries=10
+    env:
+      TEST_DATABASE_SERVER: mysql://root:ci-only-password@127.0.0.1:3306
     steps:
       # Actions are pinned to full commit SHAs (supply chain). To upgrade, look up the new tag's SHA and update the comment.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

@@ -8,7 +8,7 @@ const building = process.env.NEXT_PHASE === 'phase-production-build';
 const isTest = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
 
 const schema = z.object({
-  DATABASE_URL: z.string().url().optional(),
+  DATABASE_URL: z.string().url().regex(/^(mysql|mariadb):\/\//, 'must start with mysql://').optional(),
   DATABASE_SSL: z.enum(['require', 'disable']).optional(),
   APP_ENCRYPTION_KEY: z.string().optional(), // base64 of 32 random bytes
   APP_ORIGIN: z.string().optional(), // comma-separated list of allowed origins, e.g. https://app.example.com
@@ -62,7 +62,8 @@ export const env = {
   isProd,
   isTest,
   databaseUrl: raw.DATABASE_URL,
-  databaseSsl: raw.DATABASE_SSL ?? (isProd ? 'require' : 'disable'),
+  // A database on the same machine (as on Hostinger) needs no encryption in transit. Anywhere else does.
+  databaseSsl: raw.DATABASE_SSL ?? (isProd && !/@(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(raw.DATABASE_URL ?? '') ? 'require' : 'disable'),
   encryptionKey: encryptionKey(),
   allowedOrigins: allowedOrigins(),
   cronSecret: raw.CRON_SECRET,
@@ -82,6 +83,6 @@ export const env = {
     policy: raw.CALL_ICE_POLICY,
   },
   recording: { calls: raw.CALL_RECORDING === 'on', retentionDays: raw.RECORDING_RETENTION_DAYS },
-  // Demo data is only ever created in the embedded development database, never in production.
-  seedDemo: !isProd && !isTest && !raw.DATABASE_URL && raw.SEED_DEMO !== 'false',
+  // Demo data only when asked for, and never in production.
+  seedDemo: !isProd && !isTest && raw.SEED_DEMO === 'true',
 };

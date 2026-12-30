@@ -10,7 +10,7 @@ type Row = Record<string, any>;
 export async function pendingRatings(s: Session) {
   const db = await getDb();
   const rows = await db.q<Row>(
-    `select b.id, b.site_name, to_char(b.end_date,'YYYY-MM-DD') as end_date, g.full_name as guard_name
+    `select b.id, b.site_name, date_format(b.end_date,'%Y-%m-%d') as end_date, g.full_name as guard_name
        from bookings b left join guards g on g.id = b.assigned_guard_id
       where b.client_id = $1 and b.status = 'done' and not exists (select 1 from ratings r where r.booking_id = b.id)
       order by b.updated_at desc limit 5`, [s.userId]);
@@ -39,10 +39,10 @@ export async function ratingOverview(o: { max?: number; limit: number }) {
   if (o.max) { p.push(o.max); where = `where r.stars <= $1`; }
   p.push(o.limit);
   const [sum, dist, byGuard, items] = await Promise.all([
-    db.q<Row>(`select count(*)::int as n, round(avg(stars)::numeric, 2)::float as avg, count(*) filter (where created_at > now() - interval '30 days')::int as n30,
-                      round((avg(stars) filter (where created_at > now() - interval '30 days'))::numeric, 2)::float as avg30 from ratings`),
-    db.q<Row>(`select stars, count(*)::int as n from ratings group by stars`),
-    db.q<Row>(`select g.id, g.full_name, count(r.id)::int as n, round(avg(r.stars)::numeric, 2)::float as avg from guards g join ratings r on r.guard_id = g.id group by g.id, g.full_name order by avg desc, n desc limit 30`),
+    db.q<Row>(`select count(*) as n, round(avg(stars), 2) as avg, cast(coalesce(sum(created_at > now(6) - interval 30 day), 0) as signed) as n30,
+                      round(avg(case when created_at > now(6) - interval 30 day then stars end), 2) as avg30 from ratings`),
+    db.q<Row>(`select stars, count(*) as n from ratings group by stars`),
+    db.q<Row>(`select g.id, g.full_name, count(r.id) as n, round(avg(r.stars), 2) as avg from guards g join ratings r on r.guard_id = g.id group by g.id, g.full_name order by avg desc, n desc limit 30`),
     db.q<Row>(`select r.id, r.stars, r.comment, r.created_at, u.full_name as client_name, u.company_name, b.site_name, g.full_name as guard_name
                  from ratings r join users u on u.id = r.client_id join bookings b on b.id = r.booking_id left join guards g on g.id = r.guard_id ${where} order by r.created_at desc limit $${p.length}`, p),
   ]);

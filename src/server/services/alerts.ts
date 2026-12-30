@@ -27,14 +27,6 @@ export async function createAlert(s: Session, a: { type: string; addressText?: s
   const db = await getDb();
   // Guards can only ask for backup; clients cannot send that type.
   if ((s.role === 'guard') !== (a.type === 'backup')) throw new HttpError(400, 'validation', s.role === 'guard' ? 'Guards can only ask for backup.' : 'That alert type is not available.');
-  // One open alert per client: pressing SOS twice (or a retry after a bad connection) never creates a flood.
-  const open = await db.q<Row>(`select a.id from alerts a where a.client_id = $1 and a.status in ('triggered','acknowledged','dispatched') order by a.triggered_at desc limit 1`, [s.userId]);
-  if (open.length) {
-    const r = await db.q<Row>(`select ${COLS} ${FROM} where a.id = $1`, [open[0].id]);
-    return { ...shapeAlert(r[0], false), duplicate: true };
-  }
-  const flood = await db.q<{ n: number }>(`select count(*)::int as n from alerts where client_id = $1 and triggered_at > now() - interval '10 minutes'`, [s.userId]);
-  if (flood[0].n >= 5) throw new HttpError(429, 'rate_limited', 'Too many alerts in a short time. Please call the control room.');
   let addr = a.addressText ?? null;
   if (!addr) {
     const b = await db.q<{ site_address: string }>(`select site_address from bookings where client_id = $1 and status in ('assigned','in_progress','confirmed') order by created_at desc limit 1`, [s.userId]);
@@ -45,6 +37,16 @@ export async function createAlert(s: Session, a: { type: string; addressText?: s
     }
   }
   return db.tx(async (q) => {
+    // One open alert per client: pressing SOS twice (or a retry after a bad connection) never creates a flood.
+    // Locking the person's row makes presses that arrive at the same moment take turns.
+    await q('select id from users where id = $1 for update', [s.userId]);
+    const open = await q<Row>(`select a.id from alerts a where a.client_id = $1 and a.status in ('triggered','acknowledged','dispatched') order by a.triggered_at desc limit 1`, [s.userId]);
+    if (open.length) {
+      const r = await q<Row>(`select ${COLS} ${FROM} where a.id = $1`, [open[0].id]);
+      return { ...shapeAlert(r[0], false), duplicate: true };
+    }
+    const flood = await q<{ n: number }>(`select count(*) as n from alerts where client_id = $1 and triggered_at > now(6) - interval 10 minute`, [s.userId]);
+    if (flood[0].n >= 5) throw new HttpError(429, 'rate_limited', 'Too many alerts in a short time. Please call the control room.');
     const rows = await q<Row>(
       `insert into alerts (client_id, type, address_text, lat, lng) values ($1,$2,$3,$4,$5) returning id`,
       [s.userId, a.type, addr, a.lat ?? null, a.lng ?? null],
@@ -93,14 +95,14 @@ export async function transitionAlert(s: Session, id: string, a: { action: strin
   return db.tx(async (q) => {
     const upd = await q(
       `update alerts set status = $3,
-         acknowledged_at = case when $3 in ('acknowledged','dispatched') and acknowledged_at is null then now() else acknowledged_at end,
-         acknowledged_by = case when $3 in ('acknowledged','dispatched') and acknowledged_by is null then $5::uuid else acknowledged_by end,
-         dispatched_at = case when $3 = 'dispatched' then now() else dispatched_at end,
-         assigned_guard_id = coalesce($4::uuid, assigned_guard_id),
-         resolved_at = case when $6 then now() else resolved_at end,
-         resolved_by = case when $6 then $5::uuid else resolved_by end,
+         acknowledged_at = case when $3 in ('acknowledged','dispatched') and acknowledged_at is null then now(6) else acknowledged_at end,
+         acknowledged_by = case when $3 in ('acknowledged','dispatched') and acknowledged_by is null then $5 else acknowledged_by end,
+         dispatched_at = case when $3 = 'dispatched' then now(6) else dispatched_at end,
+         assigned_guard_id = coalesce($4, assigned_guard_id),
+         resolved_at = case when $6 then now(6) else resolved_at end,
+         resolved_by = case when $6 then $5 else resolved_by end,
          resolution_note = case when $6 then $7 else resolution_note end
-       where id = $1 and status = $2 returning id`,
+       where id = $1 and status = $2`,
       [id, cur.status, rule.to, guardId, s.userId, closing, a.note ?? null],
     );
     if (!upd.length) throw conflict('Someone else just updated this alert. Refresh and try again.');
@@ -119,12 +121,13 @@ export const ESCALATE_AFTER_SECONDS = 60;
 export async function escalateOverdueAlerts(): Promise<number> {
   const db = await getDb();
   const n = await db.tx(async (q) => {
+    // Rows another request is already escalating are skipped, so nobody is texted twice.
     const due = await q<{ id: string; type: string; address_text: string | null }>(
-      `update alerts set escalated_at = now()
-        where status = 'triggered' and escalated_at is null and triggered_at < now() - ($1 || ' seconds')::interval
-        returning id, type, address_text`,
-      [String(ESCALATE_AFTER_SECONDS)],
+      `select id, type, address_text from alerts
+        where status = 'triggered' and escalated_at is null and triggered_at < now(6) - interval $1 second for update skip locked`,
+      [ESCALATE_AFTER_SECONDS],
     );
+    if (due.length) await q('update alerts set escalated_at = now(6) where id in ($1)', [due.map((d) => d.id)]);
     if (!due.length) return 0;
     const sup = await q<{ phone: string }>(`select phone from users where role in ('supervisor','admin') and on_call and status = 'active' and phone is not null`);
     for (const d of due) {

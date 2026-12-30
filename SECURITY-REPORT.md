@@ -1,5 +1,7 @@
 # Security review: G-Force platform, 16 Dec 2026
 
+> **Database changed to MariaDB (30 Dec 2026).** The review below was done on the PostgreSQL version. What differs now: there is no row-level security (the app's database user can read every table, so access control rests on the app), and the audit log is protected by two triggers and a foreign key that refuses TRUNCATE. A database user who can alter tables can remove all three. The test suite was re-run on MariaDB 10.11.
+
 Stack: Next.js 15.5.31 (App Router), React 19, TypeScript, Postgres (node-postgres; embedded PGlite for local development and tests only), zod, argon2id, TOTP.
 Standard: OWASP ASVS 5.0 Level 2 (staff sign-in, audit log and tamper-resistance are built to the higher end because the system handles emergencies and personal data).
 Scope: the repository as received (`G-Force-main.zip`) and everything added in this change. Run against a local instance only.

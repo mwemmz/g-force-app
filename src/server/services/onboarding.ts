@@ -54,7 +54,7 @@ export async function guardFile(s: Session, id: string, ip: string) {
   const db = await getDb();
   const full = can(s.role, 'guard:write');
   const [r] = await db.q<Row>(`select g.id, g.full_name, g.phone, g.role, g.site, g.status, p.guard_id as profile, p.national_id_enc, p.email, p.gender,
-      to_char(p.date_of_birth, 'YYYY-MM-DD') as dob, p.home_address, p.emergency_name, p.emergency_phone, to_char(p.start_date, 'YYYY-MM-DD') as start_date
+      date_format(p.date_of_birth,'%Y-%m-%d') as dob, p.home_address, p.emergency_name, p.emergency_phone, date_format(p.start_date,'%Y-%m-%d') as start_date
     from guards g left join guard_profiles p on p.guard_id = g.id where g.id = $1`, [id]);
   if (!r) throw notFound();
   const docs = (await db.q<Row>('select kind from guard_documents where guard_id = $1', [id])).map((d) => d.kind as DocKind);

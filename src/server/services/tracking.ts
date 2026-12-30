@@ -12,13 +12,13 @@ export const LIVE_SECONDS = 90;
 export const LOST_SECONDS = 600;
 
 // A booking is "active" while it is in progress, or assigned and today (Lusaka) falls inside its dates.
-const ACTIVE_BOOKING = `(b.status = 'in_progress' or (b.status = 'assigned' and (now() at time zone 'Africa/Lusaka')::date between b.start_date and b.end_date))`;
+const ACTIVE_BOOKING = `(b.status = 'in_progress' or (b.status = 'assigned' and date(utc_timestamp() + interval 2 hour) between b.start_date and b.end_date))`;
 
 export type Position = { lat: number; lng: number; at: string; live: boolean };
 
 async function positionOf(guardId: string): Promise<Position | null> {
   const db = await getDb();
-  const r = (await db.q<Row>(`select lat, lng, at, extract(epoch from (now() - at))::int as age from guard_locations where guard_id = $1`, [guardId]))[0];
+  const r = (await db.q<Row>(`select lat, lng, at, timestampdiff(microsecond, at, now(6)) / 1000000 as age from guard_locations where guard_id = $1`, [guardId]))[0];
   if (!r || r.age > LOST_SECONDS) return null;
   return { lat: r.lat, lng: r.lng, at: r.at, live: r.age <= LIVE_SECONDS };
 }
@@ -57,7 +57,7 @@ export async function saveLocation(s: Session, p: { lat: number; lng: number; ac
     return { sharing: false };
   }
   await db.q(`insert into guard_locations (guard_id, lat, lng, accuracy_m) values ($1,$2,$3,$4)
-    on conflict (guard_id) do update set lat = excluded.lat, lng = excluded.lng, accuracy_m = excluded.accuracy_m, at = now()`,
+    on duplicate key update lat = values(lat), lng = values(lng), accuracy_m = values(accuracy_m), at = now(6)`,
     [guardId, p.lat, p.lng, p.accuracy ?? null]);
   return { sharing: true };
 }
@@ -84,7 +84,7 @@ export async function clientTracking(s: Session) {
   }
   const rows = await db.q<Row>(`select g.id as guard_id, g.full_name, g.phone, b.site_name, b.site_lat, b.site_lng, ${ACTIVE_BOOKING} as active
       from bookings b join booking_guards bg on bg.booking_id = b.id join guards g on g.id = bg.guard_id
-     where b.client_id = $1 and b.status in ('assigned','in_progress') and b.end_date >= (now() at time zone 'Africa/Lusaka')::date - 1
+     where b.client_id = $1 and b.status in ('assigned','in_progress') and b.end_date >= date(utc_timestamp() + interval 2 hour) - interval 1 day
      order by active desc, b.start_date, g.full_name limit 20`, [s.userId]);
   for (const r of rows) {
     if (entries.some((e) => e.guardId === r.guard_id)) continue;
@@ -116,10 +116,10 @@ export async function alertTracking(alertId: string) {
   // Available: active guards who are not already on an emergency. Position: live if they are on a job, otherwise their last check-in today.
   const rows = !open ? [] : await db.q<Row>(`select g.id, g.full_name, l.lat as live_lat, l.lng as live_lng, l.at as live_at, c.lat as in_lat, c.lng as in_lng, c.at as in_at
       from guards g
-      left join guard_locations l on l.guard_id = g.id and l.at > now() - ($1 || ' seconds')::interval
-      left join lateral (select lat, lng, at from guard_checkins where guard_id = g.id and lat is not null and at > now() - interval '12 hours' order by at desc limit 1) c on true
+      left join guard_locations l on l.guard_id = g.id and l.at > now(6) - interval $1 second
+      left join guard_checkins c on c.id = (select id from guard_checkins where guard_id = g.id and lat is not null and at > now(6) - interval 12 hour order by at desc limit 1)
      where g.status = 'active' and not exists (select 1 from alerts x where x.assigned_guard_id = g.id and x.status = 'dispatched')
-     order by g.full_name limit 100`, [String(LOST_SECONDS)]);
+     order by g.full_name limit 100`, [LOST_SECONDS]);
   const available = rows.map((r) => {
     const live = point(r.live_lat, r.live_lng);
     const p = live ?? point(r.in_lat, r.in_lng);

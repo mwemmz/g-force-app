@@ -34,7 +34,7 @@ export async function createStaff(s: Session, u: { fullName: string; email: stri
       return { user: shape(r[0]), temporaryPassword: temp };
     });
   } catch (e) {
-    if ((e as { code?: string }).code === '23505' || /unique/i.test((e as Error).message)) throw conflict('A user with that email already exists.');
+    if ((e as { code?: string }).code === '23505') throw conflict('A user with that email already exists.');
     throw e;
   }
 }
@@ -46,18 +46,18 @@ export async function updateUser(s: Session, id: string, b: { status?: string; o
     const cur = await q<Row>('select * from users where id = $1', [id]);
     if (!cur.length) throw notFound();
     let temporaryPassword: string | undefined;
-    if (b.status) await q('update users set status = $2, updated_at = now() where id = $1', [id, b.status]);
+    if (b.status) await q('update users set status = $2, updated_at = now(6) where id = $1', [id, b.status]);
     if (b.onCall !== undefined) {
       if (cur[0].role === 'client' || cur[0].role === 'operator' || cur[0].role === 'guard') throw new HttpError(400, 'validation', 'Only supervisors and admins can be on call.');
-      await q('update users set on_call = $2, updated_at = now() where id = $1', [id, b.onCall]);
+      await q('update users set on_call = $2, updated_at = now(6) where id = $1', [id, b.onCall]);
     }
     if (b.resetMfa) {
-      await q('update users set mfa_secret_enc = null, mfa_pending_enc = null, mfa_enabled_at = null, mfa_last_step = null, updated_at = now() where id = $1', [id]);
+      await q('update users set mfa_secret_enc = null, mfa_pending_enc = null, mfa_enabled_at = null, mfa_last_step = null, updated_at = now(6) where id = $1', [id]);
       await q('delete from recovery_codes where user_id = $1', [id]);
     }
     if (b.resetPassword) {
       temporaryPassword = randomPassword();
-      await q('update users set password_hash = $2, must_change_password = true, updated_at = now() where id = $1', [id, await hashPassword(temporaryPassword)]);
+      await q('update users set password_hash = $2, must_change_password = true, updated_at = now(6) where id = $1', [id, await hashPassword(temporaryPassword)]);
     }
     // Any of these changes signs the person out everywhere.
     if (b.status === 'disabled' || b.resetMfa || b.resetPassword) await q('delete from sessions where user_id = $1', [id]);

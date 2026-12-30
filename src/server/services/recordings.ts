@@ -52,7 +52,7 @@ export async function createRecording(s: Session, m: RecordingMeta, audio: Buffe
       if (!c[0]) throw new HttpError(400, 'validation', 'That call is not one you can leave a message for.');
       callId = m.callId;
     }
-    const n = await db.q<{ n: number }>(`select count(*)::int as n from recordings where kind = 'voicemail' and owner_id = $1 and created_at > now() - interval '1 day'`, [s.userId]);
+    const n = await db.q<{ n: number }>(`select count(*) as n from recordings where kind = 'voicemail' and owner_id = $1 and created_at > now(6) - interval 1 day`, [s.userId]);
     if (n[0].n >= 10) throw new HttpError(429, 'rate_limited', 'Too many voice messages today. Please call or try again later.');
   } else if (m.kind === 'shift_note') {
     if (s.role !== 'guard') throw forbidden();
@@ -61,7 +61,7 @@ export async function createRecording(s: Session, m: RecordingMeta, audio: Buffe
     const g = await db.q<Row>(`select g.id, g.full_name, g.site from users u join guards g on g.id = u.guard_id where u.id = $1`, [s.userId]);
     if (!g[0]) throw new HttpError(409, 'conflict', 'Your login is not linked to a guard record yet. Ask the control room.');
     guardId = g[0].id; site = g[0].site; guardName = g[0].full_name;
-    const n = await db.q<{ n: number }>(`select count(*)::int as n from recordings where kind = 'shift_note' and owner_id = $1 and created_at > now() - interval '1 day'`, [s.userId]);
+    const n = await db.q<{ n: number }>(`select count(*) as n from recordings where kind = 'shift_note' and owner_id = $1 and created_at > now(6) - interval 1 day`, [s.userId]);
     if (n[0].n >= 6) throw new HttpError(429, 'rate_limited', 'Too many shift notes today.');
   } else {
     if (!isStaff(s.role) || !env.recording.calls) throw forbidden();
@@ -74,15 +74,19 @@ export async function createRecording(s: Session, m: RecordingMeta, audio: Buffe
   const transcript = m.transcript?.trim() || null;
   const report = m.kind === 'shift_note' && transcript ? formatShiftReport({ guardName, site, shift: m.shift!, at: new Date(), transcript }) : null;
   try {
-    const r = await db.q<Row>(
-      `insert into recordings (kind, owner_id, guard_id, call_id, shift, site, duration_s, mime, size_bytes, audio, transcript, report, transcript_status)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) returning id`,
-      [m.kind, s.userId, guardId, callId, m.kind === 'shift_note' ? m.shift : null, site, m.durationSeconds, mime, audio.length, audio, transcript, report, transcript ? 'done' : 'pending']);
+    const r = await db.tx(async (q) => {
+      const made = await q<Row>(
+        `insert into recordings (kind, owner_id, guard_id, call_id, shift, site, duration_s, mime, size_bytes, audio, transcript, report, transcript_status)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) returning id`,
+        [m.kind, s.userId, guardId, callId, m.kind === 'shift_note' ? m.shift : null, site, m.durationSeconds, mime, audio.length, audio, transcript, report, transcript ? 'done' : 'pending']);
+      if (m.kind === 'call') await q('insert into call_recordings (call_id, recording_id) values ($1,$2)', [callId, made[0].id]);
+      return made;
+    });
     // The audit log records that a recording exists, never what is in it.
     await audit(db.q, { actor: { id: s.userId, role: s.role }, action: 'recording.created', entity: 'recording', entityId: r[0].id, ip, meta: { kind: m.kind, seconds: m.durationSeconds } });
     return { id: r[0].id as string };
   } catch (e) {
-    if (/recordings_one_per_call|unique/i.test((e as Error).message)) throw new HttpError(409, 'conflict', 'This call already has a recording.');
+    if ((e as { code?: string }).code === '23505') throw new HttpError(409, 'conflict', 'This call already has a recording.');
     throw e;
   }
 }
@@ -93,7 +97,7 @@ export async function listRecordings(s: Session, q: { kind?: string; limit: numb
   const db = await getDb();
   const own = s.role === 'guard';
   const rows = await db.q<Row>(
-    `select ${LIST_COLS} ${LIST_FROM} where r.kind = any($1::text[]) ${own ? 'and r.owner_id = $3' : ''} order by r.created_at desc limit $2`,
+    `select ${LIST_COLS} ${LIST_FROM} where r.kind in ($1) ${own ? 'and r.owner_id = $3' : ''} order by r.created_at desc limit $2`,
     own ? [kinds, q.limit, s.userId] : [kinds, q.limit]);
   return { recordings: rows.map(shape) };
 }
@@ -122,7 +126,7 @@ export async function setTranscript(s: Session, id: string, transcript: string, 
     const g = r.guard_id ? await db.q<Row>('select full_name from guards where id = $1', [r.guard_id]) : [];
     report = formatShiftReport({ guardName: g[0]?.full_name ?? 'Guard', site: r.site, shift: r.shift, at: new Date(r.created_at), transcript });
   }
-  const u = await db.q<Row>(`update recordings set transcript = $2, report = $3, transcript_status = 'done' where id = $1 and transcript_status = 'pending' returning id`, [id, transcript, report]);
+  const u = await db.q<Row>(`update recordings set transcript = $2, report = $3, transcript_status = 'done' where id = $1 and transcript_status = 'pending'`, [id, transcript, report]);
   if (!u[0]) throw new HttpError(409, 'conflict', 'This recording already has a transcript.');
   await audit(db.q, { actor: { id: s.userId, role: s.role }, action: 'recording.transcribed', entity: 'recording', entityId: id, ip });
   return { ok: true };
@@ -140,6 +144,6 @@ export async function deleteRecording(s: Session, id: string, ip: string) {
 export async function purgeOldRecordings() {
   const db = await getDb();
   if (Math.random() > 0.02) return 0;
-  const r = await db.q<Row>(`delete from recordings where created_at < now() - ($1 || ' days')::interval returning id`, [String(env.recording.retentionDays)]);
+  const r = await db.q<Row>(`delete from recordings where created_at < now(6) - interval $1 day returning id`, [env.recording.retentionDays]);
   return r.length;
 }

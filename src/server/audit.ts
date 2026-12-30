@@ -17,7 +17,7 @@ export async function audit(q: Q, a: AuditInput): Promise<void> {
   const meta: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(a.meta ?? {})) if (!SECRET_KEYS.test(k)) meta[k] = v;
   await q(
-    `insert into audit_log (actor_id, actor_role, action, entity, entity_id, ip, meta) values ($1,$2,$3,$4,$5,$6,$7::jsonb)`,
+    `insert into audit_log (actor_id, actor_role, action, entity, entity_id, ip, meta) values ($1,$2,$3,$4,$5,$6,$7)`,
     [a.actor?.id ?? null, a.actor?.role ?? null, a.action, a.entity ?? null, a.entityId ?? null, a.ip ?? null, JSON.stringify(meta)],
   );
 }

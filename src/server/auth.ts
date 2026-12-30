@@ -57,7 +57,7 @@ export async function sessionFromToken(token: string | undefined | null): Promis
             u.id, u.email, u.full_name, u.phone, u.role, u.client_type, u.company_name, u.on_call,
             u.mfa_enabled_at, u.must_change_password
        from sessions s join users u on u.id = s.user_id
-      where s.token_hash = $1 and s.expires_at > now() and u.status = 'active'`,
+      where s.token_hash = $1 and s.expires_at > now(6) and u.status = 'active'`,
     [sha256(token)],
   );
   const r = rows[0];
@@ -67,7 +67,7 @@ export async function sessionFromToken(token: string | undefined | null): Promis
     await db.q('delete from sessions where id = $1', [r.sid]);
     return null;
   }
-  if (idleFor > 60_000) await db.q('update sessions set last_seen_at = now() where id = $1', [r.sid]);
+  if (idleFor > 60_000) await db.q('update sessions set last_seen_at = now(6) where id = $1', [r.sid]);
   const staff = isStaff(r.role);
   return {
     sessionId: r.sid, userId: r.id, role: r.role, email: r.email, fullName: r.full_name, phone: r.phone,
@@ -82,7 +82,7 @@ export async function createSession(q: Q, userId: string, role: Role, mfaVerifie
   const expires = new Date(Date.now() + policyFor(role).absoluteMs);
   await q(
     `insert into sessions (user_id, token_hash, mfa_verified, expires_at, ip, user_agent) values ($1,$2,$3,$4,$5,$6)`,
-    [userId, sha256(token), mfaVerified, expires.toISOString(), ip.slice(0, 64), ua ? ua.slice(0, 200) : null],
+    [userId, sha256(token), mfaVerified, expires, ip.slice(0, 64), ua ? ua.slice(0, 200) : null],
   );
   return { token, expires };
 }
@@ -92,19 +92,18 @@ export const cookieOptions = (expires: Date) => ({
 });
 
 // ---------------- rate limiting (stored in the database, so it holds across instances) ----------------
-const WINDOW = "interval '15 minutes'";
+const WINDOW = 'interval 15 minute';
 
 async function failures(q: Q, kind: string, key: string): Promise<number> {
   const rows = await q<{ n: number }>(
-    `select count(*)::int as n from auth_attempts
-      where kind = $1 and key = $2 and ok = false and at > now() - ${WINDOW}
-        and at > coalesce((select max(at) from auth_attempts where kind = $1 and key = $2 and ok), '-infinity'::timestamptz)`,
+    `select count(*) as n from auth_attempts where kind = $1 and \`key\` = $2 and ok = false and at > now(6) - ${WINDOW}
+       and at > coalesce((select max(at) from auth_attempts where kind = $1 and \`key\` = $2 and ok), cast('1000-01-01' as datetime))`,
     [kind, key],
   );
   return rows[0]?.n ?? 0;
 }
 const record = (q: Q, kind: string, key: string, ok: boolean) =>
-  q('insert into auth_attempts (kind, key, ok) values ($1,$2,$3)', [kind, key, ok]);
+  q('insert into auth_attempts (kind, `key`, ok) values ($1,$2,$3)', [kind, key, ok]);
 
 export class AuthError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
@@ -113,7 +112,7 @@ const TOO_MANY = new AuthError(429, 'rate_limited', 'Too many attempts. Please w
 const BAD_LOGIN = new AuthError(401, 'invalid_credentials', 'Incorrect email or password.');
 
 async function prune(q: Q) {
-  if (randomInt(50) === 0) await q(`delete from auth_attempts where at < now() - interval '2 days'`);
+  if (randomInt(50) === 0) await q(`delete from auth_attempts where at < now(6) - interval 2 day`);
 }
 
 // ---------------- login ----------------
@@ -128,7 +127,7 @@ export async function login(emailIn: string, passwordIn: string, ip: string, ua:
     throw TOO_MANY;
   }
   const rows = await db.q<{ id: string; password_hash: string; role: Role; status: string; must_change_password: boolean; mfa_enabled_at: Date | null; full_name: string }>(
-    'select id, password_hash, role, status, must_change_password, mfa_enabled_at, full_name from users where lower(email) = $1',
+    'select id, password_hash, role, status, must_change_password, mfa_enabled_at, full_name from users where email = $1',
     [email],
   );
   const u = rows[0];
@@ -166,7 +165,7 @@ export async function mfaBeginSetup(s: Session) {
   if (s.mfaEnabled) throw new AuthError(409, 'already_enabled', 'Two-step sign-in is already set up.');
   const db = await getDb();
   const secret = newTotpSecret();
-  await db.q('update users set mfa_pending_enc = $2, updated_at = now() where id = $1', [s.userId, encrypt(secret, s.userId)]);
+  await db.q('update users set mfa_pending_enc = $2, updated_at = now(6) where id = $1', [s.userId, encrypt(secret, s.userId)]);
   const uri = otpauthUri(secret, s.email);
   return { secret, otpauthUri: uri, qr: await QRCode.toDataURL(uri, { margin: 1, width: 220 }) };
 }
@@ -186,7 +185,7 @@ export async function mfaEnable(s: Session, code: string, ip: string) {
   const codes = Array.from({ length: 8 }, newRecoveryCode);
   await db.tx(async (q) => {
     await q(
-      `update users set mfa_secret_enc = $2, mfa_pending_enc = null, mfa_enabled_at = now(), mfa_last_step = $3, updated_at = now() where id = $1`,
+      `update users set mfa_secret_enc = $2, mfa_pending_enc = null, mfa_enabled_at = now(6), mfa_last_step = $3, updated_at = now(6) where id = $1`,
       [s.userId, encrypt(secret, s.userId), step],
     );
     await q('delete from recovery_codes where user_id = $1', [s.userId]);
@@ -217,14 +216,14 @@ export async function mfaVerifyLogin(s: Session, codeIn: string, ip: string) {
     if (step !== null) {
       // A code can only be used once: the step must be newer than the last accepted one.
       const upd = await db.q(
-        'update users set mfa_last_step = $2 where id = $1 and (mfa_last_step is null or mfa_last_step < $2) returning id',
+        'update users set mfa_last_step = $2 where id = $1 and (mfa_last_step is null or mfa_last_step < $2)',
         [s.userId, step],
       );
       ok = upd.length === 1;
     }
   } else {
     const upd = await db.q(
-      'update recovery_codes set used_at = now() where user_id = $1 and code_hash = $2 and used_at is null returning id',
+      'update recovery_codes set used_at = now(6) where user_id = $1 and code_hash = $2 and used_at is null',
       [s.userId, hashRecoveryCode(code)],
     );
     ok = upd.length === 1;
@@ -250,7 +249,7 @@ export async function changePassword(s: Session, current: string, next: string, 
   if (current === next) throw new AuthError(400, 'same_password', 'Choose a different password.');
   const h = await hashPassword(next);
   await db.tx(async (q) => {
-    await q('update users set password_hash = $2, must_change_password = false, updated_at = now() where id = $1', [s.userId, h]);
+    await q('update users set password_hash = $2, must_change_password = false, updated_at = now(6) where id = $1', [s.userId, h]);
     // Sign out every other session when the password changes.
     await q('delete from sessions where user_id = $1 and id <> $2', [s.userId, s.sessionId]);
     await audit(q, { actor: { id: s.userId, role: s.role }, action: 'auth.password_changed', entity: 'user', entityId: s.userId, ip });
@@ -273,7 +272,7 @@ export async function registerClient(i: RegisterInput, ip: string, ua: string | 
     return await db.tx(async (q) => {
       const rows = await q<{ id: string }>(
         `insert into users (email, full_name, phone, role, client_type, company_name, password_hash, consent_at, consent_version)
-         values ($1,$2,$3,'client',$4,$5,$6, now(), $7) returning id`,
+         values ($1,$2,$3,'client',$4,$5,$6, now(6), $7) returning id`,
         [i.email, i.fullName, i.phone, i.clientType, i.clientType === 'corporate' ? i.companyName ?? null : null, h, CONSENT_VERSION],
       );
       const id = rows[0].id;
@@ -282,7 +281,7 @@ export async function registerClient(i: RegisterInput, ip: string, ua: string | 
       return { token, expires };
     });
   } catch (e) {
-    if ((e as { code?: string }).code === '23505' || /unique/i.test((e as Error).message)) {
+    if ((e as { code?: string }).code === '23505') {
       // Same message whether or not the email exists, so the form cannot be used to probe for accounts.
       throw new AuthError(400, 'cannot_register', 'We could not create an account with these details.');
     }
