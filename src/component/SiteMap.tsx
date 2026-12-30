@@ -69,7 +69,8 @@ export default function SiteMap({ pins, lines, onPick, className = '', label }: 
   useEffect(draw, [pins, lines]);
 
   return (
-    <div className={className}>
+    // Leaflet stacks its layers very high; keeping them in their own context stops the map covering menus and dialogs.
+    <div className={`isolate ${className}`}>
       <div ref={host} role="region" aria-label={label} className="gf-map absolute inset-0 bg-card" />
     </div>
   );
