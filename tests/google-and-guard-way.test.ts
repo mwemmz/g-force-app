@@ -26,6 +26,12 @@ describe('Google routes', () => {
     expect(googleBody(a, b)).not.toHaveProperty('computeAlternativeRoutes');
     expect(readGoogleRoutes({ routes: Array(5).fill(reply.routes[0]) })).toHaveLength(3);
   });
+  it('reads the turns and moves them along with the guard', () => {
+    const turn = (lng: number, text: string) => ({ startLocation: { latLng: { latitude: -15.4, longitude: lng } }, navigationInstruction: { maneuver: 'TURN_LEFT', instructions: text } });
+    const [r] = readGoogleRoutes({ routes: [{ ...reply.routes[0], legs: [{ steps: [turn(28.30, 'Head east'), turn(28.31, 'Turn left'), { bad: true }, turn(28.32, 'Arrive')] }] }] });
+    expect(r.steps!.map((s) => [s.at, s.text])).toEqual([[0, 'Head east'], [1, 'Turn left'], [2, 'Arrive']]);
+    expect(remaining(r, { lat: -15.4, lng: 28.31 })!.steps!.map((s) => [s.at, s.text])).toEqual([[1, 'Arrive']]);
+  });
   it('shortens the route as the guard moves along it, and gives up when they leave it', () => {
     const r = readGoogleRoutes(reply)[0];
     const left = remaining(r, { lat: -15.4, lng: 28.31 })!;
