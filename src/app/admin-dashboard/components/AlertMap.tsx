@@ -20,8 +20,6 @@ type Data = {
   available: { id: string; name: string; position: Point | null; source: 'live' | 'checkin' | null; at: string | null; distanceM: number | null }[];
 };
 
-const directions = (to: Point, from?: Point) => `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${to.lat},${to.lng}${from ? `&origin=${from.lat},${from.lng}` : ''}`;
-
 export default function AlertMap({ alertId, canDispatch, onDispatch, tall = false }: { alertId: string; canDispatch: boolean; onDispatch: (guardId: string) => void; tall?: boolean }) {
   const [from, setFrom] = useState<string | null>(null);
   const { data, error } = usePoll<Data>(`/tracking/alert/${alertId}${from ? `?from=${from}` : ''}`, 5000);
@@ -45,11 +43,10 @@ export default function AlertMap({ alertId, canDispatch, onDispatch, tall = fals
       {!alert.location && <p className="rounded-lg border border-border bg-muted px-3 py-2 text-xs font-bold text-foreground">The client&rsquo;s location is not available, so there is no route. {alert.address ? `Address on file: ${alert.address}.` : ''} Call them to confirm where they are. It appears on the map if their phone sends it.</p>}
       <div className={`relative overflow-hidden rounded-lg border border-border ${tall ? 'h-[55dvh] min-h-72' : 'h-64'}`}><SiteMap label="Map of the emergency, the route to it and guards" pins={pins} lines={lines} className="absolute inset-0" /></div>
       {route && fromText && (
-        <p className="rounded-lg border border-border bg-muted px-3 py-2 text-sm text-foreground"><strong>{fromText}.</strong> {etaText(route)}.{' '}
-          {alert.location && <a className="font-bold underline" target="_blank" rel="noopener noreferrer" href={directions(alert.location, origin?.position)}>Open turn-by-turn directions</a>}
+        <p className="rounded-lg border border-border bg-muted px-3 py-2 text-sm text-foreground"><strong>{fromText}.</strong> {etaText(route)}.
         </p>
       )}
-      {!route && alert.location && <p className="text-xs text-foreground">No guard or control room position to route from. <a className="font-bold underline" target="_blank" rel="noopener noreferrer" href={directions(alert.location)}>Open directions</a></p>}
+      {!route && alert.location && <p className="text-xs text-foreground">No guard or control room position to route from.</p>}
       {data.arrived && <p className="text-sm font-bold text-foreground">The guard says they have arrived.</p>}
       {guard ? (
         <p className="text-xs text-foreground"><strong>{guard.name}</strong> ({guard.phone}): {!guard.position ? 'live location unavailable. Phone the guard.' : !guard.position.live ? `last seen ${fmtDateTime(guard.position.at)}.` : `sharing their location (${fmtDateTime(guard.position.at)}).`}</p>

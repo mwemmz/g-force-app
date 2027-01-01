@@ -111,7 +111,6 @@ function JobCard({ job, me, state, alarm, err, arrived }: { job: NonNullable<Job
               )}
             </>
           )}
-          <a className="inline-block text-base text-white/80 underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${to.lat},${to.lng}`}>Spoken directions in Google Maps</a>
         </>
       ) : <p className="text-lg font-bold text-[#ffb3ae]">No map position was sent. Call the control room.</p>}
       {job.kind === 'alert' && (job.arrived
