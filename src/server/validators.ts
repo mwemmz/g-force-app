@@ -105,6 +105,9 @@ export const alertLocationBody = z.object({
   lng: z.number().min(-180).max(180),
 }).strict();
 
+const spot = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).strict();
+export const guardRouteBody = z.object({ walk: z.boolean().default(false), stops: z.array(spot).max(3).default([]) }).strict();
+
 export const alertTransitionBody = z
   .object({
     action: z.enum(['acknowledge', 'dispatch', 'resolve', 'false_alarm']),

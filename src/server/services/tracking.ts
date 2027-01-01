@@ -4,7 +4,7 @@ import { env } from '../env';
 import { HttpError, forbidden, notFound } from '../http';
 import type { Session } from '../auth';
 import { audit } from '../audit';
-import { getRoute, metres, type Point, type Route } from '../routing';
+import { getChoices, getRoute, metres, type Point, type Route, type Trip } from '../routing';
 
 type Row = Record<string, any>;
 
@@ -69,13 +69,17 @@ export async function saveLocation(s: Session, p: { lat: number; lng: number; ac
   return { sharing: true };
 }
 
-/** The road from the guard to their own job. Both ends come from the database, never from the request. */
-export async function guardRoute(s: Session) {
+/**
+ * The ways from the guard to their own job. Both ends come from the database; the request can only say walking or driving
+ * and add stops on the way.
+ */
+export async function guardRoute(s: Session, trip: Trip) {
   const guardId = await ownGuard(s);
   const job = await guardJob(guardId);
   const to = job ? point(job.lat, job.lng) : null;
   const position = job ? await positionOf(guardId) : null;
-  return { position, route: await routeFor(position, to) };
+  const routes = position?.live && to ? await getChoices(position, to, trip) : [];
+  return { position, routes, options: !!env.routing.googleKey };
 }
 
 /** The guard says they have reached the emergency they were sent to. Saying it twice records it once. */

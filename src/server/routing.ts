@@ -19,28 +19,47 @@ const rough = (a: Point, b: Point): Route => {
 
 const cache = new Map<string, { at: number; route: Route }>();
 let calls: number[] = [];
-
-/** Google's reply, checked before any of it is used. */
-export function readGoogleRoute(j: any): Route | null {
-  const r = j?.routes?.[0];
-  const line = r?.polyline?.geoJsonLinestring?.coordinates;
-  const seconds = Number.parseFloat(r?.duration);
-  if (!Array.isArray(line) || line.length < 2 || line.length > 20_000 || !Number.isFinite(r?.distanceMeters) || !Number.isFinite(seconds)) return null;
-  const points = line.map((c: number[]) => [Number(c[1]), Number(c[0])] as [number, number]);
-  if (points.some((p) => !Number.isFinite(p[0]) || !Number.isFinite(p[1]))) return null;
-  return { points, distanceM: Math.round(r.distanceMeters), durationS: Math.round(seconds), approximate: false, source: 'google' };
+function mayCall(now: number) {
+  calls = calls.filter((t) => now - t < 60_000);
+  if (calls.length >= 30) return false;
+  calls.push(now);
+  return true;
 }
 
-async function fromGoogle(a: Point, b: Point, key: string): Promise<Route | null> {
+export type Trip = { walk?: boolean; stops?: Point[] };
+
+/** Google's reply, checked before any of it is used. The first route is the recommended one. */
+export function readGoogleRoutes(j: any): Route[] {
+  const list: any[] = Array.isArray(j?.routes) ? j.routes.slice(0, 3) : [];
+  return list.flatMap((r): Route[] => {
+    const line = r?.polyline?.geoJsonLinestring?.coordinates;
+    const seconds = Number.parseFloat(r?.duration);
+    if (!Array.isArray(line) || line.length < 2 || line.length > 20_000 || !Number.isFinite(r?.distanceMeters) || !Number.isFinite(seconds)) return [];
+    const points = line.map((c: number[]) => [Number(c[1]), Number(c[0])] as [number, number]);
+    if (points.some((p) => !Number.isFinite(p[0]) || !Number.isFinite(p[1]))) return [];
+    return [{ points, distanceM: Math.round(r.distanceMeters), durationS: Math.round(seconds), approximate: false, source: 'google' }];
+  });
+}
+
+/** What Google is asked. It takes no traffic setting for walking, and offers no other routes when there are stops. */
+export function googleBody(a: Point, b: Point, { walk = false, stops = [] }: Trip = {}, choices = false) {
   const at = (p: Point) => ({ location: { latLng: { latitude: p.lat, longitude: p.lng } } });
+  return {
+    origin: at(a), destination: at(b), polylineEncoding: 'GEO_JSON_LINESTRING',
+    ...(walk ? { travelMode: 'WALK' } : { travelMode: 'DRIVE', routingPreference: 'TRAFFIC_AWARE' }),
+    ...(stops.length ? { intermediates: stops.map(at) } : choices ? { computeAlternativeRoutes: true } : {}),
+  };
+}
+
+async function fromGoogle(a: Point, b: Point, key: string, trip: Trip = {}, choices = false): Promise<Route[]> {
   const res = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.polyline.geoJsonLinestring' },
-    body: JSON.stringify({ origin: at(a), destination: at(b), travelMode: 'DRIVE', routingPreference: 'TRAFFIC_AWARE', polylineEncoding: 'GEO_JSON_LINESTRING' }),
+    body: JSON.stringify(googleBody(a, b, trip, choices)),
     signal: AbortSignal.timeout(4000), cache: 'no-store',
   });
   if (!res.ok) throw new Error(`routing ${res.status}`);
-  return readGoogleRoute(await res.json());
+  return readGoogleRoutes(await res.json());
 }
 
 /**
@@ -60,7 +79,7 @@ export function remaining(route: Route, from: Point): Route | null {
 
 async function fromService(a: Point, b: Point): Promise<Route | null> {
   const { googleKey, orsKey, osrmUrl } = env.routing;
-  if (googleKey) return fromGoogle(a, b, googleKey);
+  if (googleKey) return (await fromGoogle(a, b, googleKey))[0] ?? null;
   if (!orsKey && !osrmUrl) return null;
   const url = orsKey
     ? `https://api.heigit.org/openrouteservice/v2/directions/driving-car?start=${a.lng},${a.lat}&end=${b.lng},${b.lat}`
@@ -91,10 +110,8 @@ export async function getRoute(from: Point, to: Point): Promise<Route> {
     const left = remaining(f.route, from);
     if (left) return left;
   }
-  calls = calls.filter((t) => now - t < 60_000);
-  if (calls.length >= 30) return rough(from, to);
+  if (!mayCall(now)) return rough(from, to);
   try {
-    calls.push(now);
     const r = (await fromService(from, to)) ?? rough(from, to);
     if (cache.size > 500) cache.clear();
     cache.set(key, { at: now, route: r });
@@ -104,7 +121,45 @@ export async function getRoute(from: Point, to: Point): Promise<Route> {
     }
     return r;
   } catch (e) {
-    console.error(JSON.stringify({ level: 'warn', msg: 'routing unavailable', err: (e as Error).message.slice(0, 120) }));
+    unavailable(e);
     return rough(from, to);
   }
+}
+const unavailable = (e: unknown) => console.error(JSON.stringify({ level: 'warn', msg: 'routing unavailable', err: (e as Error).message.slice(0, 120) }));
+
+export type Choice = Route & { id: string };
+const offered = new Map<string, { at: number; start: string; routes: Choice[] }>();
+let nextId = 0;
+
+/**
+ * The ways a guard can take: up to three by car, or one on foot or through their stops. Each keeps its id while it is
+ * being followed, so the one they picked stays picked. Without Google there is only the one ordinary route.
+ */
+export async function getChoices(from: Point, to: Point, trip: Trip = {}): Promise<Choice[]> {
+  const key = env.routing.googleKey;
+  if (!key) return [{ ...(await getRoute(from, to)), id: 'only' }];
+  const stops = trip.stops ?? [];
+  const wanted = [to, ...stops].map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join(';') + (trip.walk ? ' walk' : '');
+  const start = `${from.lat.toFixed(3)},${from.lng.toFixed(3)}`;
+  const now = Date.now();
+  const hit = offered.get(wanted);
+  if (hit) {
+    // Standing still, or a failed request: do not ask again for a minute.
+    if (now - hit.at < 60_000 && hit.start === start) return hit.routes;
+    if (now - hit.at < 120_000) {
+      const left = hit.routes.flatMap((r) => { const rest = r.approximate ? null : remaining(r, from); return rest ? [{ ...rest, id: r.id }] : []; });
+      if (left.length) return left;
+    }
+  }
+  const guess = (): Choice => {
+    const r = rough(from, to);
+    return { ...r, durationS: trip.walk ? Math.round((r.distanceM * 1.3) / (5 / 3.6)) : r.durationS, id: 'guess' };
+  };
+  if (!mayCall(now)) return [guess()];
+  let routes: Choice[] = [];
+  try { routes = (await fromGoogle(from, to, key, trip, true)).map((r) => ({ ...r, id: `r${++nextId}` })); } catch (e) { unavailable(e); }
+  if (!routes.length) routes = [guess()];
+  if (offered.size > 200) offered.clear();
+  offered.set(wanted, { at: now, start, routes });
+  return routes;
 }
