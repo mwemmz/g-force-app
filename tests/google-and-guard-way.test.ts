@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { call, mkUser, req, signIn } from './helpers';
 import { getDb } from '@/server/db';
-import { readGoogleRoute, remaining } from '@/server/routing';
+import { googleBody, readGoogleRoutes, remaining } from '@/server/routing';
 
 const R = async (p: string) => import(`@/app/api/${p}/route`);
 const cookies: Record<string, string> = {};
@@ -13,11 +13,21 @@ const get = async (who: string, path: string) => call((await R(path)).GET, req('
 describe('Google routes', () => {
   const reply = { routes: [{ distanceMeters: 2000, duration: '300s', polyline: { geoJsonLinestring: { coordinates: [[28.30, -15.40], [28.31, -15.40], [28.32, -15.40]] } } }] };
   it('reads a good reply and refuses a broken one', () => {
-    expect(readGoogleRoute(reply)).toMatchObject({ distanceM: 2000, durationS: 300, source: 'google', points: [[-15.4, 28.3], [-15.4, 28.31], [-15.4, 28.32]] });
-    for (const bad of [{}, { routes: [] }, { routes: [{ ...reply.routes[0], duration: 'soon' }] }]) expect(readGoogleRoute(bad)).toBeNull();
+    expect(readGoogleRoutes(reply)[0]).toMatchObject({ distanceM: 2000, durationS: 300, source: 'google', points: [[-15.4, 28.3], [-15.4, 28.31], [-15.4, 28.32]] });
+    for (const bad of [{}, { routes: [] }, { routes: [{ ...reply.routes[0], duration: 'soon' }] }]) expect(readGoogleRoutes(bad)).toEqual([]);
+  });
+  it('asks for other routes only by car with no stops, and for traffic only by car', () => {
+    const a = { lat: -15.4, lng: 28.3 }, b = { lat: -15.41, lng: 28.32 };
+    expect(googleBody(a, b, {}, true)).toMatchObject({ travelMode: 'DRIVE', routingPreference: 'TRAFFIC_AWARE', computeAlternativeRoutes: true });
+    const stopped = googleBody(a, b, { stops: [a] }, true);
+    expect(stopped).toHaveProperty('intermediates');
+    expect(stopped).not.toHaveProperty('computeAlternativeRoutes');
+    expect(googleBody(a, b, { walk: true })).not.toHaveProperty('routingPreference');
+    expect(googleBody(a, b)).not.toHaveProperty('computeAlternativeRoutes');
+    expect(readGoogleRoutes({ routes: Array(5).fill(reply.routes[0]) })).toHaveLength(3);
   });
   it('shortens the route as the guard moves along it, and gives up when they leave it', () => {
-    const r = readGoogleRoute(reply)!;
+    const r = readGoogleRoutes(reply)[0];
     const left = remaining(r, { lat: -15.4, lng: 28.31 })!;
     expect(left.distanceM).toBeGreaterThan(900);
     expect(left.distanceM).toBeLessThan(1100);
@@ -42,9 +52,13 @@ describe('the guard on the way', () => {
 
   it('gives only the sent guard a way there', async () => {
     await post('wg', 'guard/location', { lat: -15.40, lng: 28.31, accuracy: 10 });
-    expect((await get('wg', 'guard/route')).body.data.route.points.length).toBeGreaterThan(1);
-    expect((await get('wg2', 'guard/route')).body.data.route).toBeNull();
-    expect((await get('wc', 'guard/route')).status).toBe(403);
+    expect((await post('wg', 'guard/route', {})).body.data.routes[0].points.length).toBeGreaterThan(1);
+    expect((await post('wg2', 'guard/route', {})).body.data.routes).toEqual([]);
+    expect((await post('wc', 'guard/route', {})).status).toBe(403);
+    const spot = { lat: -15.4, lng: 28.3 };
+    for (const bad of [{ stops: [spot, spot, spot, spot] }, { stops: [{ lat: 200, lng: 0 }] }, { to: spot }]) {
+      expect((await post('wg', 'guard/route', bad)).status).toBe(400);
+    }
   });
   it('records arrival once, and only from the guard who was sent', async () => {
     expect((await post('wg2', 'guard/arrived', {})).status).toBe(409);

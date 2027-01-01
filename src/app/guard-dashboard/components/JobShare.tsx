@@ -2,14 +2,14 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { etaText } from '@/lib/eta';
+import { distanceText, etaText } from '@/lib/eta';
 import { useAlarm } from './useAlarm';
 import type { Line, Pin } from '@/components/SiteMap';
 import { api, errorText } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
+import { useRoutes } from './useRoutes';
 
 type Job = { kind: 'alert' | 'booking'; id?: string; arrived?: boolean; address: string | null; lat?: number | null; lng?: number | null } | null;
-type Way = { position: { lat: number; lng: number } | null; route: { points: [number, number][]; distanceM: number; durationS: number; approximate: boolean; source?: 'google' } | null };
 
 const SiteMap = dynamic(() => import('@/components/SiteMap'), { ssr: false, loading: () => <div className="h-full w-full bg-white/10" /> });
 
@@ -45,21 +45,36 @@ export default function JobShare() {
   }, [active]);
 
   if (!job) return null;
-  return <JobCard job={job} me={me} state={state} alarm={alarm} err={err} arrived={async () => {
+  return <JobCard key={job.id ?? job.address ?? job.kind} job={job} me={me} state={state} alarm={alarm} err={err} arrived={async () => {
     setErr(null);
     try { await api('/guard/arrived', { body: {} }); await reload(); } catch (e) { setErr(errorText(e)); }
   }} />;
 }
 
+const near = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => Math.hypot(a.lat - b.lat, a.lng - b.lng) * 111_000 < 80;
+const choice = (on: boolean) => `flex-1 rounded-xl border-2 px-2 py-3 text-lg font-bold ${on ? 'border-[#f4b400] bg-[#f4b400] text-[#05080f]' : 'border-white/30 text-white'}`;
+
 function JobCard({ job, me, state, alarm, err, arrived }: { job: NonNullable<Job>; me: { lat: number; lng: number } | null; state: 'starting' | 'on' | 'no_location' | 'no_network'; alarm: { ringing: boolean; stop: () => void }; err: string | null; arrived: () => void }) {
-  const { data: way } = usePoll<Way>('/guard/route', 8000);
+  const [more, setMore] = useState(false);
+  const [walk, setWalk] = useState(false);
+  const [stops, setStops] = useState<{ lat: number; lng: number }[]>([]);
+  const [adding, setAdding] = useState(false);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const way = useRoutes(walk, stops);
   const to = job.lat != null && job.lng != null ? { lat: job.lat, lng: job.lng } : null;
   const here = me ?? way?.position ?? null;
-  const route = way?.route ?? null;
+  const routes = way?.routes ?? [];
+  const route = routes.find((r) => r.id === chosen) ?? routes[0] ?? null;
+  // A stop that has been reached is dropped, so the route does not lead back to it.
+  useEffect(() => {
+    if (me) setStops((list) => (list.some((p) => near(p, me)) ? list.filter((p) => !near(p, me)) : list));
+  }, [me]);
   const pins: Pin[] = [];
   if (to) pins.push({ id: 'to', ...to, label: job.kind === 'alert' ? 'Emergency' : 'Your job', kind: job.kind === 'alert' ? 'alert' : 'site' });
   if (here) pins.push({ id: 'me', ...here, label: 'You', kind: 'guard' });
-  const lines: Line[] = route ? [{ points: route.points, dashed: route.approximate, google: route.source === 'google' }] : [];
+  stops.forEach((p, i) => pins.push({ id: `stop${i}`, ...p, label: `Stop ${i + 1}`, kind: 'spare' }));
+  const lines: Line[] = routes.map((r) => ({ points: r.points, dashed: r.approximate, google: r.source === 'google', faded: r.id !== route?.id }));
+  const pick = adding ? (lat: number, lng: number) => { setStops((list) => [...list, { lat, lng }].slice(0, 3)); setAdding(false); } : undefined;
   return (
     <section aria-label="Your job" aria-live="polite" className="space-y-3 rounded-2xl border-2 border-[#f4b400] p-5 text-center">
       <p className="font-display text-2xl font-extrabold text-white">{job.kind === 'alert' ? 'Emergency: go now' : 'Your job'}</p>
@@ -67,8 +82,35 @@ function JobCard({ job, me, state, alarm, err, arrived }: { job: NonNullable<Job
       {alarm.ringing && <button onClick={alarm.stop} className="block w-full rounded-xl bg-[#e2231a] px-4 py-5 text-2xl font-extrabold text-white motion-safe:animate-pulse">I am going</button>}
       {to ? (
         <>
-          <div className="relative h-[52dvh] min-h-72 overflow-hidden rounded-xl"><SiteMap label="Map of the way to your job" pins={pins} lines={lines} className="absolute inset-0" /></div>
-          {route && <p className="text-xl font-extrabold text-white">{etaText(route)}</p>}
+          {adding && <p className="text-lg font-bold text-[#f4b400]">Tap the map where you need to stop.</p>}
+          <div className="relative h-[52dvh] min-h-72 overflow-hidden rounded-xl"><SiteMap label="Map of the way to your job" pins={pins} lines={lines} onPick={pick} className="absolute inset-0" /></div>
+          {route && <p className="text-xl font-extrabold text-white">{etaText(route, walk)}</p>}
+          {routes.length > 1 && (
+            <div role="group" aria-label="Choose a way" className="flex gap-2">
+              {routes.map((r, i) => (
+                <button key={r.id} aria-pressed={r.id === route?.id} onClick={() => setChosen(r.id)} className={choice(r.id === route?.id)}>
+                  Way {i + 1}<span className="block text-sm">{Math.max(1, Math.round(r.durationS / 60))} min, {distanceText(r.distanceM)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {way?.options && (
+            <>
+              <button aria-expanded={more} onClick={() => setMore((v) => !v)} className="text-base text-white/80 underline">{more ? 'Fewer options' : 'Walking or a stop on the way'}</button>
+              {more && (
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <button aria-pressed={!walk} onClick={() => setWalk(false)} className={choice(!walk)}>Driving</button>
+                    <button aria-pressed={walk} onClick={() => setWalk(true)} className={choice(walk)}>Walking</button>
+                  </div>
+                  <div className="flex gap-2">
+                    <button disabled={stops.length >= 3} aria-pressed={adding} onClick={() => setAdding((v) => !v)} className={choice(adding)}>{adding ? 'Cancel' : 'Add a stop'}</button>
+                    {stops.length > 0 && <button onClick={() => { setStops([]); setAdding(false); }} className={choice(false)}>Remove stops</button>}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
           <a className="inline-block text-base text-white/80 underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${to.lat},${to.lng}`}>Spoken directions in Google Maps</a>
         </>
       ) : <p className="text-lg font-bold text-[#ffb3ae]">No map position was sent. Call the control room.</p>}
