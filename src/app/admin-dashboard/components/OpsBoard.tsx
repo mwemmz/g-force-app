@@ -95,7 +95,6 @@ export default function OpsBoard({ canCancel, canManageStaff = false }: { canCan
         </p>
         <p className="text-xs text-muted-foreground">
           {a.client.company ? `${a.client.company} (${a.client.name})` : a.client.name} · {a.addressText ?? 'No address on file'}
-          {isOpen && a.lat != null && a.lng != null && <> · <a className="underline" target="_blank" rel="noopener noreferrer" href={`https://www.openstreetmap.org/?mlat=${a.lat}&mlon=${a.lng}#map=17/${a.lat}/${a.lng}`}>Open map</a></>}
           {isOpen && a.client.phone && <> · <a className="underline" href={`tel:${a.client.phone}`}>{a.client.phone}</a></>}
           {a.guard && <> · Guard: {a.guard.name}</>}
         </p>
