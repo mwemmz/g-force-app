@@ -9,7 +9,7 @@ const remembered = (key: string, fallback: boolean) => {
 const chip = (on: boolean) => `rounded-lg px-3 py-2 text-sm font-bold shadow ${on ? 'bg-[#0b1530] text-white' : 'bg-white text-[#0b1530]'}`;
 
 /** The same pins and lines as the other map, drawn by Google Maps. */
-export default function GoogleMap({ pins, lines, onPick, className = '', label }: MapProps) {
+export default function GoogleMap({ pins, lines, onPick, className = '', label, follow }: MapProps) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
   const drawn = useRef<any[]>([]);
@@ -55,6 +55,7 @@ export default function GoogleMap({ pins, lines, onPick, className = '', label }
     ];
     // Re-frame only when what is shown changes, or something has moved off the screen.
     const all = [...pins.map((p) => ({ lat: p.lat, lng: p.lng })), ...paths.flatMap((l) => l.points.map(([lat, lng]) => ({ lat, lng })))];
+    if (follow) { framed.current = ''; return; }
     if (!all.length) return;
     const shown = pins.map((p) => p.id).join() + paths.length;
     const view = map.current.getBounds();
@@ -64,7 +65,17 @@ export default function GoogleMap({ pins, lines, onPick, className = '', label }
     const box = new g.LatLngBounds();
     all.forEach((p) => box.extend(p));
     map.current.fitBounds(box, 50);
-  }, [ready, pins, lines]);
+  }, [ready, pins, lines, follow]);
+
+  // While driving the map stays on the guard, close in, and one finger moves it.
+  const following = !!follow;
+  useEffect(() => {
+    if (!ready || !following) return;
+    map.current.setOptions?.({ gestureHandling: 'greedy' });
+    map.current.setZoom(17);
+    return () => { map.current.setOptions?.({ gestureHandling: 'cooperative' }); };
+  }, [ready, following]);
+  useEffect(() => { if (ready && follow) map.current.setCenter({ lat: follow.lat, lng: follow.lng }); }, [ready, follow]);
 
   return (
     <div className={`isolate ${className}`}>

@@ -8,6 +8,7 @@ import type { Line, Pin } from '@/components/SiteMap';
 import { api, errorText } from '@/lib/api';
 import { usePoll } from '@/lib/usePoll';
 import { useRoutes } from './useRoutes';
+import Drive, { say } from './Drive';
 
 type Job = { kind: 'alert' | 'booking'; id?: string; arrived?: boolean; address: string | null; lat?: number | null; lng?: number | null } | null;
 
@@ -60,6 +61,7 @@ function JobCard({ job, me, state, alarm, err, arrived }: { job: NonNullable<Job
   const [stops, setStops] = useState<{ lat: number; lng: number }[]>([]);
   const [adding, setAdding] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
+  const [driving, setDriving] = useState(false);
   const way = useRoutes(walk, stops);
   const to = job.lat != null && job.lng != null ? { lat: job.lat, lng: job.lng } : null;
   const here = me ?? way?.position ?? null;
@@ -75,6 +77,10 @@ function JobCard({ job, me, state, alarm, err, arrived }: { job: NonNullable<Job
   stops.forEach((p, i) => pins.push({ id: `stop${i}`, ...p, label: `Stop ${i + 1}`, kind: 'spare' }));
   const lines: Line[] = routes.map((r) => ({ points: r.points, dashed: r.approximate, google: r.source === 'google', faded: r.id !== route?.id }));
   const pick = adding ? (lat: number, lng: number) => { setStops((list) => [...list, { lat, lng }].slice(0, 3)); setAdding(false); } : undefined;
+  const stale = !!way?.received && Date.now() - way.received > 30_000;
+  const arrive = job.kind === 'alert' && !job.arrived
+    ? <button onClick={() => { setDriving(false); arrived(); }} className="block w-full rounded-xl bg-[#f4b400] px-4 py-4 text-xl font-extrabold text-[#05080f]">I have arrived</button>
+    : null;
   return (
     <section aria-label="Your job" aria-live="polite" className="space-y-3 rounded-2xl border-2 border-[#f4b400] p-5 text-center">
       <p className="font-display text-2xl font-extrabold text-white">{job.kind === 'alert' ? 'Emergency: go now' : 'Your job'}</p>
@@ -85,6 +91,13 @@ function JobCard({ job, me, state, alarm, err, arrived }: { job: NonNullable<Job
           {adding && <p className="text-lg font-bold text-[#f4b400]">Tap the map where you need to stop.</p>}
           <div className="relative h-[52dvh] min-h-72 overflow-hidden rounded-xl"><SiteMap label="Map of the way to your job" pins={pins} lines={lines} onPick={pick} className="absolute inset-0" /></div>
           {route && <p className="text-xl font-extrabold text-white">{etaText(route, walk)}</p>}
+          {route && !route.approximate && route.source === 'google' && (
+            // The first words are spoken from the tap itself, which phones require before they will talk.
+            <button onClick={() => { alarm.stop(); say('Starting directions'); setDriving(true); }} className="block w-full rounded-xl bg-[#2563eb] px-4 py-5 text-2xl font-extrabold text-white">Start</button>
+          )}
+          {driving && (
+            <Drive route={route} me={here} to={to} pins={pins} lines={lines} walk={walk} stale={stale} noSignal={state === 'no_location' || !me} onStop={() => setDriving(false)}>{arrive}</Drive>
+          )}
           {routes.length > 1 && (
             <div role="group" aria-label="Choose a way" className="flex gap-2">
               {routes.map((r, i) => (
@@ -113,9 +126,8 @@ function JobCard({ job, me, state, alarm, err, arrived }: { job: NonNullable<Job
           )}
         </>
       ) : <p className="text-lg font-bold text-[#ffb3ae]">No map position was sent. Call the control room.</p>}
-      {job.kind === 'alert' && (job.arrived
-        ? <p className="text-xl font-extrabold text-[#7ee2a8]">You told the control room you have arrived.</p>
-        : <button onClick={arrived} className="block w-full rounded-xl bg-[#f4b400] px-4 py-4 text-xl font-extrabold text-[#05080f]">I have arrived</button>)}
+      {job.arrived && <p className="text-xl font-extrabold text-[#7ee2a8]">You told the control room you have arrived.</p>}
+      {arrive}
       {err && <p role="alert" className="text-lg font-bold text-[#ffb3ae]">{err}</p>}
       {state === 'on' && <p className="text-lg font-bold text-[#7ee2a8]">Your location is being shared. Keep this screen open.</p>}
       {state === 'starting' && <p className="text-lg text-white/80">Finding your location. If your phone asks, tap Allow.</p>}

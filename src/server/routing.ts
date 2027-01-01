@@ -3,7 +3,9 @@ import { env } from './env';
 
 // Route between two points. Only the two coordinates are ever sent to the routing service: no names, ids or addresses.
 export type Point = { lat: number; lng: number };
-export type Route = { points: [number, number][]; distanceM: number; durationS: number; approximate: boolean; source?: 'google' };
+/** A turn on the way: `at` is the point of the route where it happens. */
+export type Step = { at: number; text: string; maneuver: string };
+export type Route = { points: [number, number][]; distanceM: number; durationS: number; approximate: boolean; source?: 'google'; steps?: Step[] };
 
 export function metres(a: Point, b: Point): number {
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -28,6 +30,26 @@ function mayCall(now: number) {
 
 export type Trip = { walk?: boolean; stops?: Point[] };
 
+/** The written turns of a route, each tied to the nearest point of its line. */
+function readSteps(legs: any, points: [number, number][]): Step[] {
+  const steps: Step[] = [];
+  let from = 0;
+  for (const s of (Array.isArray(legs) ? legs : []).flatMap((l: any) => (Array.isArray(l?.steps) ? l.steps : [])).slice(0, 400)) {
+    const text = s?.navigationInstruction?.instructions;
+    const lat = s?.startLocation?.latLng?.latitude, lng = s?.startLocation?.latLng?.longitude;
+    if (typeof text !== 'string' || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    // Turns come in order, so each is looked for from the one before.
+    let best = from, gap = Infinity;
+    for (let i = from; i < points.length; i++) {
+      const d = metres({ lat, lng }, { lat: points[i][0], lng: points[i][1] });
+      if (d < gap) { gap = d; best = i; }
+    }
+    from = best;
+    steps.push({ at: best, text: text.slice(0, 200), maneuver: String(s.navigationInstruction.maneuver ?? '') });
+  }
+  return steps;
+}
+
 /** Google's reply, checked before any of it is used. The first route is the recommended one. */
 export function readGoogleRoutes(j: any): Route[] {
   const list: any[] = Array.isArray(j?.routes) ? j.routes.slice(0, 3) : [];
@@ -37,7 +59,7 @@ export function readGoogleRoutes(j: any): Route[] {
     if (!Array.isArray(line) || line.length < 2 || line.length > 20_000 || !Number.isFinite(r?.distanceMeters) || !Number.isFinite(seconds)) return [];
     const points = line.map((c: number[]) => [Number(c[1]), Number(c[0])] as [number, number]);
     if (points.some((p) => !Number.isFinite(p[0]) || !Number.isFinite(p[1]))) return [];
-    return [{ points, distanceM: Math.round(r.distanceMeters), durationS: Math.round(seconds), approximate: false, source: 'google' }];
+    return [{ points, distanceM: Math.round(r.distanceMeters), durationS: Math.round(seconds), approximate: false, source: 'google', steps: readSteps(r.legs, points) }];
   });
 }
 
@@ -54,7 +76,7 @@ export function googleBody(a: Point, b: Point, { walk = false, stops = [] }: Tri
 async function fromGoogle(a: Point, b: Point, key: string, trip: Trip = {}, choices = false): Promise<Route[]> {
   const res = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.polyline.geoJsonLinestring' },
+    headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.polyline.geoJsonLinestring,routes.legs.steps.navigationInstruction,routes.legs.steps.startLocation' },
     body: JSON.stringify(googleBody(a, b, trip, choices)),
     signal: AbortSignal.timeout(4000), cache: 'no-store',
   });
@@ -74,7 +96,7 @@ export function remaining(route: Route, from: Point): Route | null {
   if (points.length < 2) points.push(route.points[route.points.length - 1]);
   const along = (list: [number, number][]) => list.slice(1).reduce((sum, [lat, lng], i) => sum + metres({ lat: list[i][0], lng: list[i][1] }, { lat, lng }), 0);
   const share = Math.min(1, along(points) / Math.max(1, along(route.points)));
-  return { ...route, points, distanceM: Math.round(route.distanceM * share), durationS: Math.round(route.durationS * share) };
+  return { ...route, points, steps: route.steps?.map((s) => ({ ...s, at: s.at - best })).filter((s) => s.at > 0), distanceM: Math.round(route.distanceM * share), durationS: Math.round(route.durationS * share) };
 }
 
 async function fromService(a: Point, b: Point): Promise<Route | null> {
