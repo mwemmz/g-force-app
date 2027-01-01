@@ -24,8 +24,9 @@ export default function LeafletMap({ pins, lines, onPick, className = '', label 
       const L = (await import('leaflet')).default;
       if (dead || !host.current || state.current.map) return;
       const map = L.map(host.current, { zoomControl: false, attributionControl: true, scrollWheelZoom: false }).setView(LUSAKA, 12);
+      // The credit OpenStreetMap requires, as plain text so a tap does not leave the app.
       // OpenStreetMap tiles. Dark look comes from a CSS filter on the tile pane (see .gf-map in tailwind.css).
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, referrerPolicy: 'origin', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, referrerPolicy: 'origin', attribution: '&copy; OpenStreetMap contributors (openstreetmap.org/copyright)' }).addTo(map);
       map.attributionControl.setPrefix(false); // no link out to the map library's own site
       L.control.zoom({ position: 'bottomright' }).addTo(map);
       map.on('click', (e) => pick.current?.(e.latlng.lat, e.latlng.lng));
